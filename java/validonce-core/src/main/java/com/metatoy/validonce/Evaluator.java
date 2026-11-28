@@ -145,7 +145,7 @@ public final class Evaluator {
         return d <= java.time.YearMonth.of(y, m).lengthOfMonth();
     }
 
-    private static Double parseDate(JsonNode v) {
+    static Double parseDate(JsonNode v) {
         if (!v.isTextual()) return null;
         Matcher m = DATE.matcher(v.textValue());
         if (!m.matches()) return null;
@@ -155,7 +155,7 @@ public final class Evaluator {
         return validDate(y, mo, d) ? (double) (y * 10000 + mo * 100 + d) : null;
     }
 
-    private static Double parseDateTime(JsonNode v) {
+    static Double parseDateTime(JsonNode v) {
         if (!v.isTextual()) return null;
         Matcher m = DATETIME.matcher(v.textValue());
         if (!m.matches()) return null;

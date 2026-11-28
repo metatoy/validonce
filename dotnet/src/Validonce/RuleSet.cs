@@ -30,7 +30,12 @@ public sealed record RuleSet(int Version, IReadOnlyList<Rule> Rules)
         if (xValidonce is not JsonObject o) throw new ValidonceFormatException("x-validonce must be an object");
         if (o["version"] is not JsonValue v || v.GetValueKind() != JsonValueKind.Number || Values.Num(v) != 1)
             throw new ValidonceFormatException("unsupported version: only version 1 is supported");
+        Rule.Closed(o, "x-validonce", "version", "rules");
         if (o["rules"] is not JsonArray arr) throw new ValidonceFormatException("'rules' must be an array");
-        return new RuleSet(1, arr.Select(Rule.Parse).ToList());
+        var rules = arr.Select(Rule.Parse).ToList();
+        var seen = new HashSet<string>(StringComparer.Ordinal);
+        foreach (var r in rules)
+            if (!seen.Add(r.Id)) throw new ValidonceFormatException($"duplicate rule id '{r.Id}'");
+        return new RuleSet(1, rules);
     }
 }

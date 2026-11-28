@@ -10,6 +10,7 @@ package validonce
 import (
 	"encoding/json"
 	"fmt"
+	"regexp"
 )
 
 // Kind names a rule kind.
@@ -131,6 +132,9 @@ type Issue struct {
 // ParseRuleSet decodes and validates a rule set. Unknown versions, kinds and malformed rules are
 // rejected, never skipped.
 func ParseRuleSet(data []byte) (RuleSet, error) {
+	if err := checkShape(data); err != nil {
+		return RuleSet{}, err
+	}
 	var rs RuleSet
 	if err := json.Unmarshal(data, &rs); err != nil {
 		return RuleSet{}, fmt.Errorf("validonce: %w", err)
@@ -149,14 +153,54 @@ func (rs RuleSet) Validate() error {
 	return ValidateRules(rs.Rules)
 }
 
+var idPattern = regexp.MustCompile(`^[A-Za-z0-9_.:-]+$`)
+
+// constantFits reports whether a compare constant passes its own type check: a number for number,
+// a string for string, and a valid date or datetime for those types. Otherwise the rule always passes.
+func constantFits(v any, typ string) bool {
+	switch typ {
+	case "number":
+		if _, isBool := v.(bool); isBool {
+			return false
+		}
+		if _, isStr := v.(string); isStr {
+			return false
+		}
+		_, ok := scalar(v)
+		return ok
+	case "string":
+		_, ok := v.(string)
+		return ok
+	case "date":
+		_, ok := parseDate(v)
+		return ok
+	default:
+		_, ok := parseDateTime(v)
+		return ok
+	}
+}
+
 var ops = map[string]bool{"lt": true, "le": true, "gt": true, "ge": true, "eq": true, "ne": true}
 var types = map[string]bool{"number": true, "string": true, "date": true, "datetime": true}
 
 // ValidateRules checks the structure of rules (kind-specific members, ops, types, conditions).
 func ValidateRules(rules []Rule) error {
+	ids := map[string]bool{}
 	for _, r := range rules {
 		if r.ID == "" || r.Message.Key == "" {
 			return fmt.Errorf("validonce: rule needs id and message.key")
+		}
+		if !idPattern.MatchString(r.ID) {
+			return fmt.Errorf("validonce: rule id %q may only contain letters, digits and _ . : -", r.ID)
+		}
+		if ids[r.ID] {
+			return fmt.Errorf("validonce: duplicate rule id %q", r.ID)
+		}
+		ids[r.ID] = true
+		for k, v := range r.Message.Params {
+			if _, ok := scalar(v); !ok && v != nil {
+				return fmt.Errorf("validonce: rule %q message.params[%q] must be a string, number, boolean or null", r.ID, k)
+			}
 		}
 		switch r.Kind {
 		case KindRequiredWhen:
@@ -179,14 +223,15 @@ func ValidateRules(rules []Rule) error {
 			if r.Right == nil || (!r.Right.HasValue && r.Right.Field == "") {
 				return fmt.Errorf("validonce: compare rule %q needs right", r.ID)
 			}
-			if r.Right.HasValue {
-				if _, ok := scalar(r.Right.Value); !ok {
-					return fmt.Errorf("validonce: compare rule %q: right.value must be a string, number or boolean", r.ID)
-				}
+			if r.Right.HasValue && !constantFits(r.Right.Value, r.Type) {
+				return fmt.Errorf("validonce: compare rule %q: right.value %v is not a valid %s constant", r.ID, r.Right.Value, r.Type)
 			}
 		case KindAtLeastOneOf, KindExactlyOneOf, KindAllOrNone:
 			seen := map[string]bool{}
 			for _, f := range r.Fields {
+				if f == "" {
+					return fmt.Errorf("validonce: %s rule %q has an empty field name", r.Kind, r.ID)
+				}
 				seen[f] = true
 			}
 			if len(r.Fields) < 2 || len(seen) != len(r.Fields) {
@@ -216,8 +261,8 @@ func checkCondition(c Condition, where string) error {
 	}
 	if c.In != nil {
 		n++
-		if c.In.Field == "" {
-			err = fmt.Errorf("validonce: %s.in needs field", where)
+		if c.In.Field == "" || len(c.In.Values) == 0 {
+			err = fmt.Errorf("validonce: %s.in needs field and a non-empty values array", where)
 		}
 		for _, v := range c.In.Values {
 			if _, ok := scalar(v); !ok {

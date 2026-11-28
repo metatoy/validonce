@@ -1,0 +1,988 @@
+{
+  "version": 1,
+  "suite": "invalid",
+  "description": "Rule sets every parser must reject (rule format v1, docs/rule-format-v1.md \"Invalid rule sets\"). schemaRejects: false marks the cases JSON Schema cannot express; parsers reject those too.",
+  "cases": [
+    {
+      "id": "inv-001",
+      "description": "version is missing",
+      "ruleSet": {
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-002",
+      "description": "version 2 is unknown to a v1 parser",
+      "ruleSet": {
+        "version": 2,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-003",
+      "description": "version is a string, not the number 1",
+      "ruleSet": {
+        "version": "1",
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-004",
+      "description": "rules is missing",
+      "ruleSet": {
+        "version": 1
+      }
+    },
+    {
+      "id": "inv-005",
+      "description": "rules is not an array",
+      "ruleSet": {
+        "version": 1,
+        "rules": {
+          "0": {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            }
+          }
+        }
+      }
+    },
+    {
+      "id": "inv-006",
+      "description": "an unknown top-level key",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            }
+          }
+        ],
+        "name": "Signup"
+      }
+    },
+    {
+      "id": "inv-007",
+      "description": "a rule is not an object",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          "Signup.required_when.company"
+        ]
+      }
+    },
+    {
+      "id": "inv-008",
+      "description": "id is missing",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-009",
+      "description": "id is empty",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-010",
+      "description": "id contains a space",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup required company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-011",
+      "description": "kind is unknown",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "regex",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-012",
+      "description": "message is missing",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-013",
+      "description": "message.key is empty",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              }
+            },
+            "message": {
+              "key": ""
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-014",
+      "description": "message has an unknown key",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              }
+            },
+            "message": {
+              "key": "rules.company_required",
+              "text": "Company is required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-015",
+      "description": "a message param is an object",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              }
+            },
+            "message": {
+              "key": "rules.company_required",
+              "params": {
+                "min": {
+                  "value": 1
+                }
+              }
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-016",
+      "description": "path is an empty string",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            },
+            "path": ""
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-017",
+      "description": "server_only is not a boolean",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            },
+            "server_only": "yes"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-018",
+      "description": "a rule has an unknown key",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            },
+            "description": "Company is required on the Pro plan"
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-019",
+      "description": "two rules share an id",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            }
+          },
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "vat",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            }
+          }
+        ]
+      },
+      "schemaRejects": false
+    },
+    {
+      "id": "inv-020",
+      "description": "required_when without when",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "message": {
+              "key": "rules.company_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-021",
+      "description": "required_when field is an empty string",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-022",
+      "description": "a condition with two keys",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro"
+              },
+              "ne": {
+                "field": "plan",
+                "value": "free"
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-023",
+      "description": "an unknown condition",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "gt": {
+                "field": "seats",
+                "value": 10
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-024",
+      "description": "eq with a null value (use absent)",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": null
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-025",
+      "description": "eq with an unknown key in its body",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "eq": {
+                "field": "plan",
+                "value": "pro",
+                "caseInsensitive": true
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-026",
+      "description": "in with an empty values list",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "in": {
+                "field": "plan",
+                "values": []
+              }
+            },
+            "message": {
+              "key": "rules.company_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-027",
+      "description": "all with an empty list",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "all": []
+            },
+            "message": {
+              "key": "rules.company_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-028",
+      "description": "not wrapping a list instead of a condition",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Signup.required_when.company",
+            "kind": "required_when",
+            "field": "company",
+            "when": {
+              "not": [
+                {
+                  "present": {
+                    "field": "plan"
+                  }
+                }
+              ]
+            },
+            "message": {
+              "key": "rules.company_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-029",
+      "description": "compare op is unknown",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Booking.compare.end",
+            "kind": "compare",
+            "left": {
+              "field": "end"
+            },
+            "op": "gte",
+            "right": {
+              "field": "start"
+            },
+            "type": "date",
+            "message": {
+              "key": "rules.end_after_start"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-030",
+      "description": "compare type is unknown",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Booking.compare.end",
+            "kind": "compare",
+            "left": {
+              "field": "end"
+            },
+            "op": "ge",
+            "right": {
+              "field": "start"
+            },
+            "type": "time",
+            "message": {
+              "key": "rules.end_after_start"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-031",
+      "description": "compare right has both field and value",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Booking.compare.end",
+            "kind": "compare",
+            "left": {
+              "field": "end"
+            },
+            "op": "ge",
+            "right": {
+              "field": "start",
+              "value": "2026-01-01"
+            },
+            "type": "date",
+            "message": {
+              "key": "rules.end_after_start"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-032",
+      "description": "compare right value is a boolean",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Booking.compare.end",
+            "kind": "compare",
+            "left": {
+              "field": "end"
+            },
+            "op": "ge",
+            "right": {
+              "value": true
+            },
+            "type": "string",
+            "message": {
+              "key": "rules.end_after_start"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-033",
+      "description": "compare left has an unknown key",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Booking.compare.end",
+            "kind": "compare",
+            "left": {
+              "field": "end",
+              "value": "2026-01-01"
+            },
+            "op": "ge",
+            "right": {
+              "field": "start"
+            },
+            "type": "date",
+            "message": {
+              "key": "rules.end_after_start"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-034",
+      "description": "type number with a string constant",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Booking.compare.end",
+            "kind": "compare",
+            "left": {
+              "field": "quantity"
+            },
+            "op": "ge",
+            "right": {
+              "value": "abc"
+            },
+            "type": "number",
+            "message": {
+              "key": "rules.end_after_start"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-035",
+      "description": "type string with a number constant",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Booking.compare.end",
+            "kind": "compare",
+            "left": {
+              "field": "code"
+            },
+            "op": "ge",
+            "right": {
+              "value": 5
+            },
+            "type": "string",
+            "message": {
+              "key": "rules.end_after_start"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-036",
+      "description": "type date with a constant that is not a date",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Booking.compare.end",
+            "kind": "compare",
+            "left": {
+              "field": "end"
+            },
+            "op": "ge",
+            "right": {
+              "value": "tomorrow"
+            },
+            "type": "date",
+            "message": {
+              "key": "rules.end_after_start"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-037",
+      "description": "type date with a constant that names no real day",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Booking.compare.end",
+            "kind": "compare",
+            "left": {
+              "field": "end"
+            },
+            "op": "ge",
+            "right": {
+              "value": "2026-02-30"
+            },
+            "type": "date",
+            "message": {
+              "key": "rules.end_after_start"
+            }
+          }
+        ]
+      },
+      "schemaRejects": false
+    },
+    {
+      "id": "inv-038",
+      "description": "type date with year 0000",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Booking.compare.end",
+            "kind": "compare",
+            "left": {
+              "field": "end"
+            },
+            "op": "ge",
+            "right": {
+              "value": "0000-01-01"
+            },
+            "type": "date",
+            "message": {
+              "key": "rules.end_after_start"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-039",
+      "description": "type datetime with a constant that has no offset",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Booking.compare.end",
+            "kind": "compare",
+            "left": {
+              "field": "startsAt"
+            },
+            "op": "ge",
+            "right": {
+              "value": "2026-01-01T10:00:00"
+            },
+            "type": "datetime",
+            "message": {
+              "key": "rules.end_after_start"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-040",
+      "description": "a group with one field",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Contact.at_least_one_of.email",
+            "kind": "at_least_one_of",
+            "fields": [
+              "email"
+            ],
+            "message": {
+              "key": "rules.contact_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-041",
+      "description": "a group that lists a field twice",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Contact.at_least_one_of.email",
+            "kind": "at_least_one_of",
+            "fields": [
+              "email",
+              "email"
+            ],
+            "message": {
+              "key": "rules.contact_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-042",
+      "description": "a group with an empty field name",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Contact.at_least_one_of.email",
+            "kind": "at_least_one_of",
+            "fields": [
+              "email",
+              ""
+            ],
+            "message": {
+              "key": "rules.contact_required"
+            }
+          }
+        ]
+      }
+    },
+    {
+      "id": "inv-043",
+      "description": "a group rule with a field key",
+      "ruleSet": {
+        "version": 1,
+        "rules": [
+          {
+            "id": "Contact.at_least_one_of.email",
+            "kind": "at_least_one_of",
+            "fields": [
+              "email",
+              "phone"
+            ],
+            "message": {
+              "key": "rules.contact_required"
+            },
+            "field": "email"
+          }
+        ]
+      }
+    }
+  ]
+}

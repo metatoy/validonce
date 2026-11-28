@@ -54,9 +54,19 @@ public sealed record CompareRule(
     /// <inheritdoc />
     public override string EffectivePath => Path ?? LeftField;
 
+    /// <summary>A constant must pass its own type check, or the rule always passes.</summary>
+    private static bool ConstantFits(JsonNode v, CompareType type) => type switch
+    {
+        CompareType.Number => v.GetValueKind() == JsonValueKind.Number,
+        CompareType.String => v.GetValueKind() == JsonValueKind.String,
+        CompareType.Date => v.GetValueKind() == JsonValueKind.String && Values.ParseDate(v.GetValue<string>()) is not null,
+        _ => v.GetValueKind() == JsonValueKind.String && Values.ParseDateTime(v.GetValue<string>()) is not null,
+    };
+
     internal static CompareRule FromJson(string id, string? path, RuleMessage message, bool serverOnly, JsonObject o)
     {
         var left = Condition.FieldName(o["left"]);
+        Closed((JsonObject)o["left"]!, "'left'", "field");
         var op = Str(o, "op") switch
         {
             "lt" => CompareOp.Lt, "le" => CompareOp.Le, "gt" => CompareOp.Gt,
@@ -69,7 +79,8 @@ public sealed record CompareRule(
             "date" => CompareType.Date, "datetime" => CompareType.DateTime,
             var x => throw new ValidonceFormatException($"unknown type '{x}'"),
         };
-        if (o["right"] is not JsonObject r) throw new ValidonceFormatException("'right' must be an object");
+        if (o["right"] is not JsonObject r || r.Count != 1)
+            throw new ValidonceFormatException("'right' needs exactly one of field or value");
         string? rf = null; JsonNode? rv = null;
         if (r["field"] is not null) rf = Condition.FieldName(r);
         else
@@ -78,6 +89,8 @@ public sealed record CompareRule(
             var k = v?.GetValueKind();
             if (v is JsonValue && k is JsonValueKind.String or JsonValueKind.Number) rv = v.DeepClone();
             else throw new ValidonceFormatException("'right' needs a field or a string/number value");
+            if (!ConstantFits(rv, type))
+                throw new ValidonceFormatException($"right.value {rv.ToJsonString()} is not a valid {Str(o, "type")} constant");
         }
         return new CompareRule(id, path, message, serverOnly, left, op, rf, rv, type);
     }

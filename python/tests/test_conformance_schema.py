@@ -118,3 +118,42 @@ def test_rules_file_schema_accepts_extract_output() -> None:
     extracted["$schema"] = "https://schemas.metatoy.com/validonce/rules-file-v1.json"
     assert not list(validator.iter_errors(extracted))
     assert list(validator.iter_errors({"Signup": {"version": 1, "rules": [{"kind": "nope"}]}}))
+
+
+def test_invalid_rule_sets_are_rejected_by_the_schema() -> None:
+    """Every conformance/invalid case fails rules-v1.json, except those marked schemaRejects: false,
+    which must pass it, so the marker stays honest. Each language's runner checks that its parser
+    rejects all of them."""
+    schemas = [_load(p) for p in sorted(SCHEMA_DIR.glob("*.schema.json"))]
+    registry = Registry().with_resources(
+        (doc["$id"], Resource.from_contents(doc, default_specification=DRAFT202012))
+        for doc in schemas
+        if "$id" in doc
+    )
+    file_validator = Draft202012Validator(
+        _load(SCHEMA_DIR / "invalid-case.schema.json"), registry=registry
+    )
+    rules_validator = Draft202012Validator(
+        _load(SCHEMA_DIR / "rule-format-v1.schema.json"), registry=registry
+    )
+    files = sorted((ROOT / "conformance" / "invalid").glob("*.json"))
+    assert files, "no invalid-case files"
+    problems, ids = [], set()
+    for path in files:
+        doc = _load(path)
+        problems += [
+            f"{path.name}: {e.json_path}: {e.message}" for e in file_validator.iter_errors(doc)
+        ]
+        for case in doc["cases"]:
+            assert case["id"] not in ids, f"duplicate case id {case['id']}"
+            ids.add(case["id"])
+            rejected = any(True for _ in rules_validator.iter_errors(case["ruleSet"]))
+            if case.get("schemaRejects", True) and not rejected:
+                problems.append(
+                    f"{case['id']}: the schema accepts it, but it is marked as schema-rejected"
+                )
+            if not case.get("schemaRejects", True) and rejected:
+                problems.append(
+                    f"{case['id']}: the schema rejects it, so drop schemaRejects: false"
+                )
+    assert not problems, "\n".join(problems)
