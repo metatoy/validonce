@@ -63,23 +63,29 @@ def test_regex_fixtures_conform_and_findings_resolve() -> None:
     assert case_ids <= referenced, f"cases in no finding: {sorted(case_ids - referenced)}"
 
 
-def _dialect_validator() -> Draft202012Validator:
-    """The published dialect (2020-12 + x-validonce) with every schema resolvable offline."""
+def _dialect_validator(name: str = "dialect-v1.json") -> Draft202012Validator:
+    """A published dialect with every schema it uses resolvable offline: ours, the 2020-12
+    meta-schemas, and the OpenAPI 3.1 base dialect (tests/fixtures/oas31, a verbatim copy)."""
     from jsonschema_specifications import REGISTRY as SPECS
 
-    docs = [_load(p) for p in sorted(SCHEMA_DIR.glob("*.schema.json"))]
-    dialect = _load(ROOT / "schemas" / "validonce" / "dialect-v1.json")
+    pub = ROOT / "schemas" / "validonce"
+    docs = [
+        *(_load(p) for p in sorted(SCHEMA_DIR.glob("*.schema.json"))),
+        *(_load(p) for p in sorted(pub.glob("dialect-*.json"))),
+        _load(pub / "meta" / "rules-v1.json"),
+        *(_load(p) for p in sorted((Path(__file__).parent / "fixtures" / "oas31").glob("*.json"))),
+    ]
     registry = SPECS.with_resources(
-        (d["$id"], Resource.from_contents(d, default_specification=DRAFT202012))
-        for d in [*docs, dialect]
+        (d["$id"], Resource.from_contents(d, default_specification=DRAFT202012)) for d in docs
     )
-    return Draft202012Validator(dialect, registry=registry)
+    return Draft202012Validator(_load(pub / name), registry=registry)
 
 
-def test_golden_openapi_schemas_conform_to_the_dialect() -> None:
-    """Every schema object in the golden OpenAPI documents is valid under the validonce dialect,
+@pytest.mark.parametrize("dialect", ["dialect-v1.json", "dialect-oas31-v1.json"])
+def test_golden_openapi_schemas_conform_to_the_dialect(dialect: str) -> None:
+    """Every schema object in the golden OpenAPI documents is valid under both validonce dialects,
     including its x-validonce rules, and a broken rule anywhere in a schema is caught."""
-    validator = _dialect_validator()
+    validator = _dialect_validator(dialect)
     golden = sorted((ROOT / "conformance" / "golden").glob("*.openapi.json"))
     assert golden, "no golden OpenAPI documents"
     checked = 0
@@ -98,6 +104,39 @@ def test_golden_openapi_schemas_conform_to_the_dialect() -> None:
     assert list(validator.iter_errors(broken)), "an unknown rule kind must fail"
     nested = {"type": "object", "properties": {"inner": broken}}
     assert list(validator.iter_errors(nested)), "x-validonce is checked in nested schemas too"
+
+
+def test_oas31_dialect_keeps_openapi_keywords() -> None:
+    """dialect-oas31-v1 still checks OpenAPI's own keywords (discriminator, externalDocs), which
+    dialect-v1 does not know, so switching jsonSchemaDialect to it loses nothing."""
+    oas = _dialect_validator("dialect-oas31-v1.json")
+    plain = _dialect_validator("dialect-v1.json")
+    bad = {"type": "object", "discriminator": {"mapping": {}}, "externalDocs": {}}
+    assert list(oas.iter_errors(bad)), "discriminator needs propertyName, externalDocs needs url"
+    assert not list(plain.iter_errors(bad)), "plain 2020-12 treats them as unknown keywords"
+    good = {
+        "type": "object",
+        "discriminator": {"propertyName": "kind"},
+        "externalDocs": {"url": "https://example.test/docs"},
+        "example": {"kind": "a"},
+        "x-validonce": {"version": 1, "rules": []},
+    }
+    assert not list(oas.iter_errors(good))
+
+
+def test_vocabulary_meta_schema_checks_only_x_validonce() -> None:
+    """meta/rules-v1.json is the vocabulary on its own: it checks x-validonce and nothing else."""
+    from jsonschema_specifications import REGISTRY as SPECS
+
+    pub = ROOT / "schemas" / "validonce"
+    meta = _load(pub / "meta" / "rules-v1.json")
+    docs = [*(_load(p) for p in sorted(SCHEMA_DIR.glob("*.schema.json"))), meta]
+    registry = SPECS.with_resources(
+        (d["$id"], Resource.from_contents(d, default_specification=DRAFT202012)) for d in docs
+    )
+    v = Draft202012Validator(meta, registry=registry)
+    assert not list(v.iter_errors({"type": 5, "x-validonce": {"version": 1, "rules": []}}))
+    assert list(v.iter_errors({"x-validonce": {"version": 2, "rules": []}}))
 
 
 def test_rules_file_schema_accepts_extract_output() -> None:

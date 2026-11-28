@@ -4,6 +4,14 @@ All notable changes to validonce. Versions follow semantic versioning; before 1.
 
 ## Unreleased
 
+### Changed
+- **Invalid rule sets are defined and rejected the same way everywhere.** The spec's new "Invalid rule sets" section, and 43 shared cases in `conformance/invalid/` (schema: `invalid-case-v1.json`). The parsers in all five languages now reject unknown keys, ids outside `^[A-Za-z0-9_.:-]+$`, duplicate ids, empty names, and `compare` constants that don't fit their `type` (such a rule could never fail). No valid rule's result changes. `rules-v1.json` checks the constants too.
+- MCP `check_rules` reports each invalid rule by id (`invalid_rule`) and keeps checking the rest.
+
+### Added
+- **`dialect-oas31-v1.json`:** OpenAPI 3.1's default dialect plus the validonce vocabulary. This is now the one to set as `jsonSchemaDialect`, because `dialect-v1.json` replaces OpenAPI's dialect and drops `discriminator`, `xml`, `externalDocs` and `example`. `dialect-v1.json` stays for plain JSON Schema.
+- **`meta/rules-v1.json`:** the vocabulary's own meta-schema; both dialects include it.
+
 ### In the repository, not in the packages
 - **`validonce-mcp` 0.2.0** (the MCP server for migrating existing validation to validonce) and the `validonce` Claude Code plugin 0.2.0 cover the 0.4 and 0.5 stacks:
   - `generate_code` writes Go, Java (usable from Kotlin), TypeScript rules for Fastify and NestJS, Vue (VeeValidate) and plain HTML targets.

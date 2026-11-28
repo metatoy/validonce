@@ -12,7 +12,12 @@
 <ul>
 <li><strong><code>x-validonce</code></strong>: an object of cross-field validation rules (<code>required_when</code>, <code>compare</code>, <code>at_least_one_of</code>, <code>exactly_one_of</code>, <code>all_or_none</code>) for the instance the schema describes. Its value must validate against <a href="../../rules-v1.json">rules-v1.json</a>. Its meaning is defined by the <a href="https://github.com/metatoy/validonce/blob/main/docs/rule-format-v1.md">validonce rule format v1</a>, with shared conformance cases in the same repository.</li>
 </ul>
-<p>The <a href="../../dialect-v1.json">validonce dialect</a> (<code>dialect-v1.json</code>) declares this vocabulary as optional on top of the standard 2020-12 vocabularies. A validator that does not implement it still processes the schema and treats <code>x-validonce</code> as an annotation. In OpenAPI 3.1, set <code>jsonSchemaDialect</code> to the dialect URI to opt in.</p>
+<p>Meta-schema: <a href="../../meta/rules-v1.json"><code>meta/rules-v1.json</code></a>.</p>
+<p>Two dialects declare this vocabulary as optional. A validator that does not implement it still processes the schema and treats <code>x-validonce</code> as an annotation.</p>
+<ul>
+<li><a href="../../dialect-oas31-v1.json"><code>dialect-oas31-v1.json</code></a>: OpenAPI 3.1's default dialect plus this vocabulary. In OpenAPI 3.1, set <code>jsonSchemaDialect</code> to this URI to opt in; OpenAPI's own keywords (<code>discriminator</code>, <code>xml</code>, <code>externalDocs</code>, <code>example</code>) keep working.</li>
+<li><a href="../../dialect-v1.json"><code>dialect-v1.json</code></a>: plain JSON Schema 2020-12 plus this vocabulary, for standalone schemas.</li>
+</ul>
 <p>Implementations: C# (FluentValidation, ASP.NET Core), Python (Pydantic, FastAPI) and TypeScript (Zod, React, Angular), from <a href="https://github.com/metatoy/validonce">github.com/metatoy/validonce</a> (Apache-2.0).</p>
 </body>
 </html>
