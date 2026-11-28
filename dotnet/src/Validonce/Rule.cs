@@ -62,7 +62,7 @@ public abstract record Rule(string Id, string Kind, string? Path, RuleMessage Me
         }
     }
 
-    private static readonly Regex IdPattern = new("^[A-Za-z0-9_.:-]+$", RegexOptions.CultureInvariant);
+    private static readonly Regex IdPattern = new(@"^[A-Za-z0-9_.:-]+\z", RegexOptions.CultureInvariant);
     private static readonly string[] CommonKeys = ["id", "kind", "path", "message", "server_only"];
     private static readonly Dictionary<string, string[]> KindKeys = new(StringComparer.Ordinal)
     {

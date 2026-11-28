@@ -186,7 +186,7 @@ jobs:
         working-directory: examples/go-app
         run: go vet ./... && go build ./... && go test ./... && go run honnef.co/go/tools/cmd/staticcheck@v0.8.2 ./...
   java:
-    # Gradle build: the evaluator on the 125 shared cases (both sides), the Spring integration and the
+    # Gradle build: the evaluator on the shared cases (both sides), the Spring integration and the
     # example app, plus an unsigned dry-run of the Central Portal bundle.
     runs-on: ubuntu-latest
     defaults:

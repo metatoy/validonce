@@ -7,6 +7,11 @@ All notable changes to validonce. Versions follow semantic versioning; before 1.
 ### Changed
 - **Invalid rule sets are defined and rejected the same way everywhere.** The spec's new "Invalid rule sets" section, and 43 shared cases in `conformance/invalid/` (schema: `invalid-case-v1.json`). The parsers in all five languages now reject unknown keys, ids outside `^[A-Za-z0-9_.:-]+$`, duplicate ids, empty names, and `compare` constants that don't fit their `type` (such a rule could never fail). No valid rule's result changes. `rules-v1.json` checks the constants too.
 - MCP `check_rules` reports each invalid rule by id (`invalid_rule`) and keeps checking the rest.
+- **Rule format v1 is marked stable,** with an errata policy and a change log. The spec now uses MUST / SHOULD / MAY, names three roles (exporter, evaluator, host), and pins more edges, each with a shared case (131 now): `-0` equals `0`, integers beyond 2^53 compare as doubles, the `-00:00` offset is UTC, a `:60` leap second fails the type check, and dates must be ASCII digits with nothing after them. Issue paths map to JSON Pointers.
+
+### Fixed
+- **Python:** a date or datetime with a trailing newline, or written in non-ASCII digits, passed the type check. The other evaluators rejected both.
+- **Python and C#:** a rule id with a trailing newline was accepted.
 
 ### Added
 - **`dialect-oas31-v1.json`:** OpenAPI 3.1's default dialect plus the validonce vocabulary. This is now the one to set as `jsonSchemaDialect`, because `dialect-v1.json` replaces OpenAPI's dialect and drops `discriminator`, `xml`, `externalDocs` and `example`. `dialect-v1.json` stays for plain JSON Schema.

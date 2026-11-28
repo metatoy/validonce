@@ -89,3 +89,9 @@ def test_rejects_bad_compare(extra):
 def test_accepts_compare_with_constant():
     parse_rule_set(cmp(right={"value": "2024-01-01"}))
     parse_rule_set(cmp(right={"value": 1}, type="number"))
+
+
+def test_rejects_an_id_with_a_trailing_newline():
+    # Python's $ matches before a final newline; ids must match the whole string.
+    with pytest.raises(ValidonceFormatError):
+        parse_rule_set(cmp(id="C\n"))

@@ -13,10 +13,13 @@ from typing import Any, Literal
 
 from .rules import Rule, RuleSet, ValidonceFormatError
 
-_DATE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})$")
+# ASCII digits only and no trailing newline (re's \d is Unicode and $ allows a final "\n"),
+# matching the other evaluators.
+_DATE_RE = re.compile(r"^(\d{4})-(\d{2})-(\d{2})\Z", re.ASCII)
 _DT_RE = re.compile(
     r"^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?"
-    r"(?:Z|([+-])(\d{2}):(\d{2}))$"
+    r"(?:Z|([+-])(\d{2}):(\d{2}))\Z",
+    re.ASCII,
 )
 
 

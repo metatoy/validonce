@@ -19,7 +19,7 @@ import org.junit.jupiter.api.TestFactory;
 
 /** Runs every shared conformance case, on the server side and on the client side. */
 class ConformanceTest {
-    static final int EXPECTED_CASES = 125;
+    static final int EXPECTED_CASES = 131;
     private static final ObjectMapper MAPPER = new ObjectMapper();
 
     private static List<JsonNode> cases() throws IOException {

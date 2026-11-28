@@ -1,12 +1,22 @@
 # validonce rule format, version 1
 
-Status: draft (2026-11-22). Changes to this file change the contract every implementation is tested against, so each change also updates `conformance/`.
+Status: **stable**. Version 1 has shipped in every validonce release since 0.1.0 (2026-11-22). Changes to this file change the contract every implementation is tested against, so each change also updates `conformance/`. See "Change log" and "Errata" at the end.
 
 ## Purpose
 
-A server writes its cross-field validation rules once, in its own validation library (FluentValidation in C#, Pydantic in Python). validonce exports those rules as data in this format. Every evaluator — C#, TypeScript, Python — reads the same data and must reach the same result for the same input. The shared cases in `conformance/rules/` are the proof.
+A server writes its cross-field validation rules once, in its own stack: FluentValidation with ASP.NET Core (C#), Pydantic with FastAPI (Python), Fastify or NestJS (TypeScript), Huma or go-playground/validator (Go), or Bean Validation with Spring Boot (Java, Kotlin). Kubernetes custom resources can supply them too, translated from CEL. validonce exports those rules as data in this format. Every evaluator (C#, TypeScript, Python, Go, Java) reads the same data and must reach the same result for the same input. The shared cases in `conformance/rules/` are the proof.
 
 Field-level rules (type, length, enum, `pattern`) are not part of this format. They already travel through standard JSON Schema keywords.
+
+## Conformance language and roles
+
+The key words MUST, MUST NOT, SHOULD, SHOULD NOT and MAY are used as described in RFC 2119 and RFC 8174, when they appear in capitals.
+
+| Role | What it is | Its duties |
+|---|---|---|
+| **Exporter** | Turns rules written in a server's validation library into `x-validonce` data | MUST write only valid rule sets (see "Invalid rule sets"). MUST derive a unique `id` when the author gives none, and fail on a collision. MUST reject a `compare` whose `type` does not match the JSON Schema type of its fields. MUST use wire names |
+| **Evaluator** | Parses rule data and runs it against an object | MUST reject an invalid rule set as a whole, and a `version` it does not know. MUST follow "Pinned behavior" exactly. MUST return issues in the shape and order of "Issues". MUST pass every case in `conformance/` |
+| **Host** | The server or client code around an evaluator (a framework integration, a form library adapter) | A server MUST evaluate every rule, `server_only` ones included. A client MUST skip `server_only` rules. A host MUST prefix issue paths for nested objects. A server SHOULD report issues as described in "Transport" |
 
 ## Where the data lives
 
@@ -39,7 +49,7 @@ The machine-readable schema for this object is `conformance/schema/rule-format-v
 
 | Field | Required | Meaning |
 |---|---|---|
-| `id` | yes | Unique within the model. Exporters derive `Model.kind.path` when the author gives none, and fail on a collision |
+| `id` | yes | Letters, digits and `_ . : -` only (`^[A-Za-z0-9_.:-]+$`), unique within the rule set. Exporters derive `Model.kind.path` when the author gives none, and fail on a collision |
 | `kind` | yes | One of the five kinds below |
 | `path` | no | The field the error is reported on. Defaults per kind (below) |
 | `message` | yes | `{ "key": string, "params"?: object }`. Params values are strings, numbers, booleans or null |
@@ -104,22 +114,22 @@ These rules exist because languages disagree by default. Every evaluator follows
 2. **Blank** means: the key is missing, the value is `null`, the value is `""`, or the value is `[]`. Nothing else is blank: `" "`, `0`, `false` and `{}` are not blank.
 3. **No type coercion.** `"1"` is not `1`. `"true"` is not `true`. A boolean is never a number (Python's `bool` is a subclass of `int`; implementations must check for it).
 4. **Strict equality** (`eq`, `ne`, `in`, and `compare` with `eq`/`ne`): same JSON type and same value. Numbers compare numerically (`1` equals `1.0`). Strings compare exactly, code point by code point, with no Unicode normalization and no case folding. An array or object value is never equal to anything, so `eq` on it is false.
-5. **Numbers** are compared as IEEE 754 double-precision values.
+5. **Numbers** are compared as IEEE 754 double-precision values. `-0` equals `0`. Integers beyond 2^53 lose precision (`9007199254740993` equals `9007199254740992`), the same as in a JavaScript client, so values that need exact large integers (ids, money in minor units) SHOULD be sent as strings.
 6. **Strings** in `compare` with `lt`/`le`/`gt`/`ge` are ordered by Unicode code point, not by UTF-16 code unit. (JavaScript's `<` and C#'s ordinal comparison use UTF-16 code units and disagree with code-point order for characters above U+FFFF; implementations must compensate.)
-7. **`date`** is a string `YYYY-MM-DD` naming a real calendar date, years 0001–9999. Anything else fails the type check. Year `0000` is outside this range even though ISO 8601 and some libraries allow it (Zod's `z.iso.date()` accepts `0000-01-01`), so a `compare` of type `date` passes when either side is `0000-…`. In Zod, `isoDate()` and `isoDateTime()` from `validonce/zod` match this range.
-8. **`datetime`** is a string `YYYY-MM-DDTHH:MM:SS[.fraction](Z|±HH:MM)`, with an uppercase `T` and `Z`, a real date, hours 00–23, minutes and seconds 00–59, and an offset whose hours are 00–23 and minutes 00–59. A value with no offset fails the type check. Values compare as instants in time, at **millisecond precision**: fraction digits after the third are ignored.
+7. **`date`** is a string `YYYY-MM-DD` naming a real calendar date, years 0001 to 9999, in ASCII digits, with nothing before or after it (not even a trailing newline). Anything else fails the type check. Year `0000` is outside this range even though ISO 8601 and some libraries allow it (Zod's `z.iso.date()` accepts `0000-01-01`), so a `compare` of type `date` passes when either side is `0000-01-01`. In Zod, `isoDate()` and `isoDateTime()` from `validonce/zod` match this range.
+8. **`datetime`** is a string `YYYY-MM-DDTHH:MM:SS[.fraction](Z|±HH:MM)`, with an uppercase `T` and `Z`, a real date in years 0001 to 9999, hours 00 to 23, minutes and seconds 00 to 59, and an offset whose hours are 00 to 23 and minutes 00 to 59, in ASCII digits with nothing after it. A value with no offset fails the type check. The offset `-00:00` is accepted and means UTC, like `Z`. A leap second (`:60`) fails the type check, although JSON Schema's `format: date-time` allows it. Values compare as instants in time, at **millisecond precision**: fraction digits after the third are ignored.
 9. **Order and count of issues.** Rules are evaluated in array order. Each failing rule yields exactly one issue. Issues are returned in rule order.
 10. **A field that is not in the data** is blank. Evaluators may assume the rule data has already been parsed as described in "Invalid rule sets".
 
 ## Issues
 
-Every failing rule produces one issue, in the same shape everywhere — client evaluation, server responses after mapping, and the conformance cases:
+Every failing rule produces one issue, in the same shape everywhere: client evaluation, server responses after mapping, and the conformance cases.
 
 ```json
 { "path": ["company"], "ruleId": "Signup.required_when.company", "key": "rules.company_required", "params": {} }
 ```
 
-- `path`: the rule's `path` (or its default), as a one-element array at the evaluator; hosts add prefixes for nested objects.
+- `path`: the rule's `path` (or its default), as a one-element array at the evaluator; hosts add prefixes for nested objects. Each element is one step into the JSON body, so a path maps to a JSON Pointer (RFC 6901) by joining the elements with `/`, after escaping `~` as `~0` and `/` as `~1`: `["items", "3", "end"]` is `/items/3/end`.
 - `params`: exactly the rule's `message.params`, or `{}` when it has none. Evaluators add nothing.
 
 Server responses carry the same list: FastAPI's 422 body through each error's `ctx`, and ASP.NET through a ProblemDetails extension `validonce`. The JavaScript `server-errors` adapters turn either back into this list.
@@ -191,3 +201,15 @@ The exporters do not set it for you; the rules work the same with or without it.
 ## Versioning
 
 `version` is the format version. A change that could alter the result for any valid input is a new version. Adding a rule kind or condition is a new version too, because an old evaluator cannot run it; evaluators reject versions they do not know rather than skipping rules silently.
+
+## Errata
+
+Version 1 is stable. Its published schemas (`rules-v1.json` and the files beside it on schemas.metatoy.com) change only to fix a bug, or to tighten them towards what this document already says. A valid rule never changes its result. Each such change is listed below, with a conformance case, and a rule set that newly fails to load is always one that could not have worked as written.
+
+## Change log
+
+| Date | Change |
+|---|---|
+| 2026-11-28 | **Stable.** Conformance language and the three roles. "Invalid rule sets": closed objects, unique ids, non-empty names, and `compare` constants that must fit their `type` (`rules-v1.json` checks the constants too; 43 cases in `conformance/invalid/`). Pinned: `-0` equals `0`, integers beyond 2^53, the `-00:00` offset, leap seconds, ASCII digits only. Issue paths as JSON Pointers. OpenAPI 3.1 dialect (`dialect-oas31-v1.json`) and the vocabulary meta-schema (`meta/rules-v1.json`) |
+| 2026-11-24 | "Transport" (problem details with a `validonce` member). Canonical schema URLs on schemas.metatoy.com, the vocabulary and `dialect-v1.json` (validonce 0.3.3 and 0.4.0) |
+| 2026-11-22 | Version 1 released with validonce 0.1.0 |

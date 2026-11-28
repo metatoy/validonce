@@ -46,7 +46,7 @@ public class ConformanceTests
         });
 
     [Fact]
-    public void LoadsExactly125Cases() => Assert.Equal(125, All.Value.Count);
+    public void LoadsExactly131Cases() => Assert.Equal(131, All.Value.Count);
 
     [Theory]
     [MemberData(nameof(CaseSides))]
