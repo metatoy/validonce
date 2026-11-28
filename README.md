@@ -35,14 +35,14 @@ The server always enforces the rules. The browser runs them first to give fast f
 
 ## Features
 
-- Five rule kinds: `required_when`, `compare`, `at_least_one_of`, `exactly_one_of`, `all_or_none`. See [the rule format](docs/rule-format-v1.md).
+- Five rule kinds: `required_when`, `compare`, `at_least_one_of`, `exactly_one_of`, `all_or_none`. See [the rule format](docs/rule-format-v1.md) (v1, stable).
 - C# (primary): FluentValidation validators, ASP.NET Core minimal APIs and MVC, OpenAPI export.
 - Python: Pydantic models and FastAPI.
 - TypeScript servers: Fastify (TypeBox) and NestJS, with `validonce/rules` builders.
 - Go: struct rules with Huma and go-playground/validator.
 - Java and Kotlin: Spring Boot with Bean Validation and springdoc (`com.metatoy:validonce-spring`).
 - TypeScript client: Zod 4, react-hook-form helpers, Angular Signal Forms and Reactive Forms, Vue with VeeValidate, plain HTML and web components (`validonce/dom`), server-error mapping.
-- One shared conformance suite (131 cases) that every evaluator (C#, Python, TypeScript, Go, Java) passes.
+- One shared conformance suite that every evaluator (C#, Python, TypeScript, Go, Java) passes: 131 cases for what rules do, and 43 rule sets every parser must reject.
 - Kubernetes: the CEL rules of custom resources (`x-kubernetes-validations`) translate to `x-validonce`, checked against the API server's own validation.
 - Generator plugins: the Zod schemas that kubb, Hey API and orval generate carry the cross-field rules.
 - AI-assisted migration: an MCP server (`validonce-mcp`) and a Claude Code plugin find your existing cross-field checks, rewrite them as validonce rules, and check that nothing changed on generated inputs with a differential test.
@@ -65,6 +65,16 @@ The server always enforces the rules. The browser runs them first to give fast f
 | Client codegen | kubb, Hey API, orval (generated Zod schemas get the rules) | `validonce/kubb`, `validonce/hey-api`, `validonce/orval` | [Generated clients](docs/client-codegen.md) |
 | Rules from | Kubernetes CRDs (CEL `x-kubernetes-validations`) | `validonce/kubernetes`, `validonce k8s` | [Kubernetes](docs/kubernetes.md) |
 | AI tooling | Any MCP client; Claude Code (plugin: skill + server) | `validonce-mcp` (npm); `/plugin install validonce@validonce` | [Migrate with an agent](docs/agentic-migration.md) |
+
+## An open format
+
+The rules are plain data with a public spec, so any language can read them, not only these packages.
+
+- **Spec:** [rule format v1](docs/rule-format-v1.md), stable. It pins the behaviours languages disagree on (blank values, no type coercion, code-point string order, dates and datetimes, number precision), defines which rule sets are invalid, and keeps a change log.
+- **JSON Schemas** at [schemas.metatoy.com](https://schemas.metatoy.com/validonce/): `rules-v1.json` for the `x-validonce` value, the shared case formats, and `rules-file-v1.json`, which [SchemaStore](https://www.schemastore.org/) lists for `*.validonce.json` files.
+- **OpenAPI 3.1:** set `jsonSchemaDialect` to `https://schemas.metatoy.com/validonce/dialect-oas31-v1.json`, which keeps OpenAPI's own keywords and adds `x-validonce`. Optional; the rules work the same without it.
+- **JSON Schema vocabulary:** `https://schemas.metatoy.com/validonce/vocab/rules-v1`, listed in the JSON Schema [vocabularies registry](https://github.com/json-schema-org/json-schema-vocabularies).
+- **Conformance cases** in [`conformance/`](conformance/), each file with its own schema, so another implementation can run the same tests.
 
 ## Migrate an existing project with an agent
 
@@ -247,7 +257,7 @@ The tool reads an OpenAPI file, so it works for any backend language. The same c
 | Path | What |
 |---|---|
 | `docs/` | Guides, the rule format and the regex findings table (index: [docs/README.md](docs/README.md)) |
-| `conformance/` | Shared test cases every implementation must pass |
+| `conformance/` | Shared test cases every implementation must pass: `rules/` (what rules do), `invalid/` (rule sets every parser rejects), `golden/` (exported OpenAPI documents), `regex/` and `kubernetes/` fixtures, and `schema/` |
 | `dotnet/` | C#: rule types, evaluator, FluentValidation and ASP.NET Core integration |
 | `js/` | TypeScript: evaluator, Zod integration, form helpers, Fastify and NestJS builders, Kubernetes translation, generator plugins |
 | `java/` | Java and Kotlin: rule model, evaluator, builders and the Spring Boot integration (Gradle) |
