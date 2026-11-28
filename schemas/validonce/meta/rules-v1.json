@@ -1,0 +1,14 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.metatoy.com/validonce/meta/rules-v1.json",
+  "$vocabulary": {
+    "https://schemas.metatoy.com/validonce/vocab/rules-v1": true
+  },
+  "$dynamicAnchor": "meta",
+  "title": "validonce rules vocabulary meta-schema",
+  "description": "The meta-schema of the validonce rules vocabulary: one keyword, x-validonce, whose value is a rule set (rule format v1). Dialects include it next to the vocabularies they extend. Spec: https://github.com/metatoy/validonce/blob/main/docs/rule-format-v1.md",
+  "type": ["object", "boolean"],
+  "properties": {
+    "x-validonce": { "$ref": "../rules-v1.json" }
+  }
+}

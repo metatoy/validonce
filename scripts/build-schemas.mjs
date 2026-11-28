@@ -24,6 +24,8 @@ export const PUBLISHED = {
   "conformance/schema/rules-file-v1.schema.json": "rules-file-v1.json",
   "conformance/schema/invalid-case.schema.json": "invalid-case-v1.json",
   "schemas/validonce/dialect-v1.json": "dialect-v1.json",
+  "schemas/validonce/dialect-oas31-v1.json": "dialect-oas31-v1.json",
+  "schemas/validonce/meta/rules-v1.json": "meta/rules-v1.json",
 };
 
 rmSync(out, { recursive: true, force: true });
@@ -35,6 +37,7 @@ for (const [src, name] of Object.entries(PUBLISHED)) {
   const text = readFileSync(join(root, src), "utf8");
   const id = JSON.parse(text).$id;
   if (id !== BASE + name) problems.push(`${src}: $id is ${id}, expected ${BASE + name}`);
+  mkdirSync(dirname(join(out, "validonce", name)), { recursive: true });
   writeFileSync(join(out, "validonce", name), text);
 }
 if (problems.length) {

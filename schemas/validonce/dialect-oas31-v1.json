@@ -1,0 +1,23 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.metatoy.com/validonce/dialect-oas31-v1.json",
+  "$vocabulary": {
+    "https://json-schema.org/draft/2020-12/vocab/core": true,
+    "https://json-schema.org/draft/2020-12/vocab/applicator": true,
+    "https://json-schema.org/draft/2020-12/vocab/unevaluated": true,
+    "https://json-schema.org/draft/2020-12/vocab/validation": true,
+    "https://json-schema.org/draft/2020-12/vocab/meta-data": true,
+    "https://json-schema.org/draft/2020-12/vocab/format-annotation": true,
+    "https://json-schema.org/draft/2020-12/vocab/content": true,
+    "https://spec.openapis.org/oas/3.1/vocab/base": false,
+    "https://schemas.metatoy.com/validonce/vocab/rules-v1": false
+  },
+  "$dynamicAnchor": "meta",
+  "title": "OpenAPI 3.1 Schema Object dialect with the validonce rules vocabulary",
+  "description": "OpenAPI 3.1's default dialect (https://spec.openapis.org/oas/3.1/dialect/base: 2020-12 plus discriminator, xml, externalDocs and example) plus one keyword, x-validonce: cross-field validation rules (rule format v1). Set it as an OpenAPI 3.1 document's jsonSchemaDialect. Both added vocabularies are optional. Spec: https://github.com/metatoy/validonce/blob/main/docs/rule-format-v1.md",
+  "allOf": [
+    { "$ref": "https://json-schema.org/draft/2020-12/schema" },
+    { "$ref": "https://spec.openapis.org/oas/3.1/meta/base" },
+    { "$ref": "meta/rules-v1.json" }
+  ]
+}

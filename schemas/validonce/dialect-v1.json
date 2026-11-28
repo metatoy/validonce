@@ -13,9 +13,9 @@
   },
   "$dynamicAnchor": "meta",
   "title": "JSON Schema 2020-12 with the validonce rules vocabulary",
-  "description": "The 2020-12 dialect plus one keyword, x-validonce: cross-field validation rules (rule format v1). The vocabulary is optional, so a validator that does not know it still processes schemas and treats x-validonce as an annotation. Spec: https://github.com/metatoy/validonce/blob/main/docs/rule-format-v1.md",
-  "allOf": [{ "$ref": "https://json-schema.org/draft/2020-12/schema" }],
-  "properties": {
-    "x-validonce": { "$ref": "rules-v1.json" }
-  }
+  "description": "The 2020-12 dialect plus one keyword, x-validonce: cross-field validation rules (rule format v1). The vocabulary is optional, so a validator that does not know it still processes schemas and treats x-validonce as an annotation. For OpenAPI 3.1 documents use dialect-oas31-v1.json instead. Spec: https://github.com/metatoy/validonce/blob/main/docs/rule-format-v1.md",
+  "allOf": [
+    { "$ref": "https://json-schema.org/draft/2020-12/schema" },
+    { "$ref": "meta/rules-v1.json" }
+  ]
 }

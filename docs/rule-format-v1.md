@@ -168,14 +168,20 @@ Rule sets that must fail to parse are in `conformance/invalid/` (see "Invalid ru
 `x-validonce` is also declared as a JSON Schema 2020-12 vocabulary, so tools that understand vocabularies know what the keyword is:
 
 - Vocabulary: `https://schemas.metatoy.com/validonce/vocab/rules-v1`, one keyword, `x-validonce`, whose value must validate against `rules-v1.json` and whose meaning is this document.
-- Dialect: <https://schemas.metatoy.com/validonce/dialect-v1.json>, the standard 2020-12 vocabularies plus this one, marked optional (`false`). A validator that does not implement it still processes the schema and treats `x-validonce` as an annotation. Validating a schema against the dialect checks the shape of its rules, in nested schemas too.
+- Vocabulary meta-schema: <https://schemas.metatoy.com/validonce/meta/rules-v1.json>, the vocabulary on its own, in the usual 2020-12 layout. Both dialects include it.
+- Two dialects, each marking the vocabulary optional (`false`), so a validator that does not implement it still processes the schema and treats `x-validonce` as an annotation. Validating a schema against either dialect checks the shape of its rules, in nested schemas too.
 
-Using it is opt-in. In OpenAPI 3.1, point the document's `jsonSchemaDialect` at the dialect:
+| Dialect | Builds on | Use it for |
+|---|---|---|
+| <https://schemas.metatoy.com/validonce/dialect-oas31-v1.json> | OpenAPI 3.1's default dialect, `https://spec.openapis.org/oas/3.1/dialect/base` (2020-12 plus `discriminator`, `xml`, `externalDocs`, `example`) | OpenAPI 3.1 documents |
+| <https://schemas.metatoy.com/validonce/dialect-v1.json> | plain JSON Schema 2020-12 | standalone JSON Schema |
+
+Using it is opt-in. In OpenAPI 3.1, point the document's `jsonSchemaDialect` at the OpenAPI dialect. `dialect-v1.json` would replace OpenAPI's default dialect, so strict tools would stop recognizing `discriminator` and the other OpenAPI keywords:
 
 ```json
 {
   "openapi": "3.1.0",
-  "jsonSchemaDialect": "https://schemas.metatoy.com/validonce/dialect-v1.json",
+  "jsonSchemaDialect": "https://schemas.metatoy.com/validonce/dialect-oas31-v1.json",
   "components": { "schemas": { "Signup": { "type": "object", "x-validonce": { "version": 1, "rules": [] } } } }
 }
 ```
