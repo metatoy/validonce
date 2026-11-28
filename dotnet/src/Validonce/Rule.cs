@@ -3,6 +3,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using System.Text.RegularExpressions;
 
 namespace Validonce;
 
@@ -24,10 +25,22 @@ public abstract record Rule(string Id, string Kind, string? Path, RuleMessage Me
     {
         if (node is not JsonObject o) throw new ValidonceFormatException("a rule must be an object");
         var id = Str(o, "id");
+        if (!IdPattern.IsMatch(id))
+            throw new ValidonceFormatException($"rule id '{id}' may only contain letters, digits and _ . : -");
         var kind = Str(o, "kind");
-        var path = o["path"] is null ? null : Str(o, "path");
+        if (!KindKeys.TryGetValue(kind, out var kindKeys))
+            throw new ValidonceFormatException($"unknown rule kind '{kind}'");
+        Closed(o, $"rule '{id}'", [.. CommonKeys, .. kindKeys]);
+        var path = o.ContainsKey("path") ? Str(o, "path") : null;
         var message = ParseMessage(o["message"]);
-        var serverOnly = o["server_only"] is { } so && so.GetValueKind() == JsonValueKind.True;
+        bool serverOnly = false;
+        if (o.ContainsKey("server_only"))
+        {
+            var k = o["server_only"]?.GetValueKind();
+            if (k is not (JsonValueKind.True or JsonValueKind.False))
+                throw new ValidonceFormatException($"rule '{id}': 'server_only' must be a boolean");
+            serverOnly = k == JsonValueKind.True;
+        }
         switch (kind)
         {
             case "required_when":
@@ -39,12 +52,33 @@ public abstract record Rule(string Id, string Kind, string? Path, RuleMessage Me
             case "all_or_none":
                 if (o["fields"] is not JsonArray fa || fa.Count < 2)
                     throw new ValidonceFormatException("'fields' needs 2 or more names");
-                var fields = fa.Select(f => f is JsonValue v && v.GetValueKind() == JsonValueKind.String
-                    ? v.GetValue<string>() : throw new ValidonceFormatException("field names must be strings")).ToList();
+                var fields = fa.Select(f => f is JsonValue v && v.GetValueKind() == JsonValueKind.String && v.GetValue<string>().Length > 0
+                    ? v.GetValue<string>() : throw new ValidonceFormatException("field names must be non-empty strings")).ToList();
+                if (fields.Distinct(StringComparer.Ordinal).Count() != fields.Count)
+                    throw new ValidonceFormatException("'fields' must not list a field twice");
                 return new GroupRule(id, kind, path, message, serverOnly, fields);
             default:
                 throw new ValidonceFormatException($"unknown rule kind '{kind}'");
         }
+    }
+
+    private static readonly Regex IdPattern = new("^[A-Za-z0-9_.:-]+$", RegexOptions.CultureInvariant);
+    private static readonly string[] CommonKeys = ["id", "kind", "path", "message", "server_only"];
+    private static readonly Dictionary<string, string[]> KindKeys = new(StringComparer.Ordinal)
+    {
+        ["required_when"] = ["field", "when"],
+        ["compare"] = ["left", "op", "right", "type"],
+        ["at_least_one_of"] = ["fields"],
+        ["exactly_one_of"] = ["fields"],
+        ["all_or_none"] = ["fields"],
+    };
+
+    /// <summary>Objects in the format are closed: an unknown key is an error, not ignored.</summary>
+    internal static void Closed(JsonObject o, string where, params string[] allowed)
+    {
+        var extra = o.Select(kv => kv.Key).Where(k => Array.IndexOf(allowed, k) < 0).ToList();
+        if (extra.Count > 0)
+            throw new ValidonceFormatException($"{where} has unknown key(s): {string.Join(", ", extra.Select(k => $"'{k}'"))}");
     }
 
     internal static string Str(JsonObject o, string name) =>
@@ -55,12 +89,19 @@ public abstract record Rule(string Id, string Kind, string? Path, RuleMessage Me
     private static RuleMessage ParseMessage(JsonNode? n)
     {
         if (n is not JsonObject m) throw new ValidonceFormatException("'message' must be an object");
+        Closed(m, "message", "key", "params");
         var key = Str(m, "key");
         var prms = new Dictionary<string, JsonNode?>();
         if (m["params"] is { } p)
         {
             if (p is not JsonObject po) throw new ValidonceFormatException("'params' must be an object");
-            foreach (var kv in po) prms[kv.Key] = kv.Value?.DeepClone();
+            foreach (var kv in po)
+            {
+                var k = kv.Value?.GetValueKind();
+                if (kv.Value is not null && k is not (JsonValueKind.String or JsonValueKind.Number or JsonValueKind.True or JsonValueKind.False or JsonValueKind.Null))
+                    throw new ValidonceFormatException("message params must be strings, numbers, booleans or null");
+                prms[kv.Key] = kv.Value?.DeepClone();
+            }
         }
         return new RuleMessage(key, prms);
     }

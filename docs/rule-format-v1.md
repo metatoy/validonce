@@ -61,7 +61,7 @@ A v1 rule refers only to fields of the object it is attached to. A nested object
 
 `op` is one of `lt`, `le`, `gt`, `ge`, `eq`, `ne`. `type` is one of `number`, `string`, `date`, `datetime`.
 
-`compare` **passes** when either side is blank, and when either side fails its type check. Requiredness is always a separate rule. An exporter rejects a `compare` whose `type` does not match the JSON Schema type of its fields, so a type failure at runtime means the data is wrong, and field-level validation reports it.
+`compare` **passes** when either side is blank, and when either side fails its type check. Requiredness is always a separate rule. A constant (`right.value`) must itself pass the type check of `type`: a number for `number`, a string for `string`, a real calendar date for `date`, a datetime with an offset for `datetime`. Otherwise the rule could never fail, so the rule set is invalid (see "Invalid rule sets"). An exporter rejects a `compare` whose `type` does not match the JSON Schema type of its fields, so a type failure at runtime means the data is wrong, and field-level validation reports it.
 
 ## Conditions (used by `required_when`)
 
@@ -80,6 +80,22 @@ Each condition is an object with exactly one key.
 
 `value` and the items of `values` are strings, numbers or booleans. `null` is not allowed; use `absent`.
 
+## Invalid rule sets
+
+A parser MUST reject a rule set, as a format error, when any of these hold. It never skips a bad rule and keeps the rest.
+
+- **The schema rejects it.** Anything `rules-v1.json` rejects is invalid. That covers a missing or unknown `version`, a missing `rules` array, an unknown `kind`, `op`, `type` or condition, and a missing required field.
+- **Objects are closed.** The rule set, each rule, `message`, `left`, `right` and every condition body allow only the keys this document lists. An unknown key (including `x-` annotations) is an error, not ignored. Descriptions belong on the schema, not inside a rule.
+- **Ids.** `id` matches `^[A-Za-z0-9_.:-]+$`, and no two rules in a rule set share an id. Issues carry `ruleId`, so duplicates would make them ambiguous.
+- **Non-empty names.** `message.key`, `path` and every field name are non-empty strings. `server_only` is a boolean. `message.params` values are strings, numbers, booleans or null.
+- **Groups.** `fields` lists 2 or more distinct names.
+- **Conditions.** `right` and each condition have exactly one key. `in` has a non-empty `values` list; `all` and `any` have a non-empty list. Condition values are strings, numbers or booleans, never null.
+- **Constants fit their type.** A `compare` constant passes the type check of its `type` (dates in years 0001 to 9999, real days only, so `2026-02-30` is invalid).
+
+JSON Schema can't express two of these: duplicate ids, and a date pattern that names no real day. Those are checked by parsers only.
+
+`conformance/invalid/*.json` lists rule sets that every parser must reject, each with its reason. The files follow `conformance/schema/invalid-case.schema.json` (published as <https://schemas.metatoy.com/validonce/invalid-case-v1.json>). A case marked `"schemaRejects": false` passes `rules-v1.json` and is rejected by parsers only.
+
 ## Pinned behavior
 
 These rules exist because languages disagree by default. Every evaluator follows them exactly.
@@ -93,7 +109,7 @@ These rules exist because languages disagree by default. Every evaluator follows
 7. **`date`** is a string `YYYY-MM-DD` naming a real calendar date, years 0001–9999. Anything else fails the type check. Year `0000` is outside this range even though ISO 8601 and some libraries allow it (Zod's `z.iso.date()` accepts `0000-01-01`), so a `compare` of type `date` passes when either side is `0000-…`. In Zod, `isoDate()` and `isoDateTime()` from `validonce/zod` match this range.
 8. **`datetime`** is a string `YYYY-MM-DDTHH:MM:SS[.fraction](Z|±HH:MM)`, with an uppercase `T` and `Z`, a real date, hours 00–23, minutes and seconds 00–59, and an offset whose hours are 00–23 and minutes 00–59. A value with no offset fails the type check. Values compare as instants in time, at **millisecond precision**: fraction digits after the third are ignored.
 9. **Order and count of issues.** Rules are evaluated in array order. Each failing rule yields exactly one issue. Issues are returned in rule order.
-10. **A field that is not in the data** is blank. Rules may assume the rule data itself has been validated against the schema.
+10. **A field that is not in the data** is blank. Evaluators may assume the rule data has already been parsed as described in "Invalid rule sets".
 
 ## Issues
 
@@ -144,6 +160,8 @@ How a server reports failing rules to a client. This is a convention for impleme
 ```
 
 `expect` is the server-side result: every rule evaluated. The client-side result is `expect` with the issues of `server_only` rules removed. Every runner checks both.
+
+Rule sets that must fail to parse are in `conformance/invalid/` (see "Invalid rule sets"). Every runner checks that its parser rejects each one, and asserts the case count.
 
 ## Using the validonce dialect
 

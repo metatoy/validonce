@@ -22,6 +22,7 @@ export const PUBLISHED = {
   "conformance/schema/case.schema.json": "conformance-case-v1.json",
   "conformance/schema/regex-case.schema.json": "regex-case-v1.json",
   "conformance/schema/rules-file-v1.schema.json": "rules-file-v1.json",
+  "conformance/schema/invalid-case.schema.json": "invalid-case-v1.json",
   "schemas/validonce/dialect-v1.json": "dialect-v1.json",
 };
 

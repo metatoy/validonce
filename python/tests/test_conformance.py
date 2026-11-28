@@ -76,3 +76,23 @@ def test_evaluate_accepts_a_rule_list() -> None:
     from_list = [i.to_dict() for i in evaluate(rs.rules, case["data"])]
     from_set = [i.to_dict() for i in evaluate(rs, case["data"])]
     assert from_list == from_set
+
+
+def _load_invalid() -> list[dict]:
+    cases = []
+    for f in sorted((_root() / "conformance" / "invalid").glob("*.json")):
+        cases.extend(json.loads(f.read_text(encoding="utf-8"))["cases"])
+    return cases
+
+
+INVALID = _load_invalid()
+
+
+def test_invalid_case_count() -> None:
+    assert len(INVALID) == 43
+
+
+@pytest.mark.parametrize("case", INVALID, ids=[c["id"] for c in INVALID])
+def test_invalid_rule_set_is_rejected(case: dict) -> None:
+    with pytest.raises(ValidonceFormatError):
+        parse_rule_set(case["ruleSet"])

@@ -20,14 +20,15 @@ public abstract record Condition
         var (op, body) = o.First();
         switch (op)
         {
-            case "eq": return new Eq(FieldName(body), Scalar(Req(body, "value")));
-            case "ne": return new Ne(FieldName(body), Scalar(Req(body, "value")));
+            case "eq": ClosedBody(body, op, "field", "value"); return new Eq(FieldName(body), Scalar(Req(body, "value")));
+            case "ne": ClosedBody(body, op, "field", "value"); return new Ne(FieldName(body), Scalar(Req(body, "value")));
             case "in":
+                ClosedBody(body, op, "field", "values");
                 if (Req(body, "values") is not JsonArray vs || vs.Count == 0)
                     throw new ValidonceFormatException("'in' needs a non-empty values array");
                 return new In(FieldName(body), vs.Select(Scalar).ToList());
-            case "present": return new Present(FieldName(body));
-            case "absent": return new Absent(FieldName(body));
+            case "present": ClosedBody(body, op, "field"); return new Present(FieldName(body));
+            case "absent": ClosedBody(body, op, "field"); return new Absent(FieldName(body));
             case "all": return new All(List(body));
             case "any": return new Any(List(body));
             case "not": return new Not(Parse(body));
@@ -40,6 +41,11 @@ public abstract record Condition
         if (n is not JsonArray a || a.Count == 0)
             throw new ValidonceFormatException("'all'/'any' need a non-empty array");
         return a.Select(Parse).ToList();
+    }
+
+    private static void ClosedBody(JsonNode? body, string op, params string[] allowed)
+    {
+        if (body is JsonObject b) Rule.Closed(b, $"'{op}'", allowed);
     }
 
     internal static JsonNode Req(JsonNode? o, string name) =>

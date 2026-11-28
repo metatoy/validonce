@@ -173,27 +173,42 @@ export function requiredFor(
 
 export function checkRules(rules: unknown, properties: Props | undefined) {
   const problems: Problem[] = [];
-  let set: RuleSet;
+  const message = (e: unknown) => (e instanceof ValidonceFormatError ? e.message : "Invalid rule set.");
+  // The rule set as a whole (version, rules array, unknown top-level keys), with the rules checked one by
+  // one below so every problem is reported, not just the first one the parser meets.
   try {
-    set = parseRuleSet(rules);
+    const r = rules as { rules?: unknown };
+    parseRuleSet({ ...(rules as object), rules: Array.isArray(r?.rules) ? [] : r?.rules });
   } catch (e) {
-    problems.push({
-      severity: "error",
-      code: "invalid_rule_set",
-      message: e instanceof ValidonceFormatError ? e.message : "Invalid rule set.",
-    });
+    problems.push({ severity: "error", code: "invalid_rule_set", message: message(e) });
     return { ok: false, ruleCount: 0, fieldsChecked: false, problems };
   }
+  const parsed: RuleSet["rules"] = [];
   const seen = new Set<string>();
-  for (const r of set.rules) {
-    if (seen.has(r.id))
+  for (const raw of (rules as { rules: unknown[] }).rules) {
+    const id = (raw as { id?: unknown })?.id;
+    if (typeof id === "string") {
+      if (seen.has(id))
+        problems.push({
+          severity: "error",
+          code: "duplicate_id",
+          ruleId: id,
+          message: `Rule id "${id}" is used more than once.`,
+        });
+      seen.add(id);
+    }
+    try {
+      parsed.push(...parseRuleSet({ version: 1, rules: [raw] }).rules);
+    } catch (e) {
       problems.push({
         severity: "error",
-        code: "duplicate_id",
-        ruleId: r.id,
-        message: `Rule id "${r.id}" is used more than once.`,
+        code: "invalid_rule",
+        ...(typeof id === "string" ? { ruleId: id } : {}),
+        message: message(e).replace(/^rules\[0\]/, "rule"),
       });
-    seen.add(r.id);
+    }
+  }
+  for (const r of parsed) {
     if (!properties) continue;
     for (const f of new Set(fieldsOf(r))) {
       if (!Object.hasOwn(properties, f))
@@ -220,7 +235,7 @@ export function checkRules(rules: unknown, properties: Props | undefined) {
   }
   return {
     ok: !problems.some((p) => p.severity === "error"),
-    ruleCount: set.rules.length,
+    ruleCount: (rules as { rules: unknown[] }).rules.length,
     fieldsChecked: properties !== undefined,
     problems,
   };

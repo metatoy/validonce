@@ -18,8 +18,11 @@ dependencies {
 }
 
 val conformanceDir = rootDir.parentFile.resolve("conformance/rules")
+val invalidDir = rootDir.parentFile.resolve("conformance/invalid")
 
 tasks.test {
     systemProperty("validonce.conformance", conformanceDir.absolutePath)
+    systemProperty("validonce.invalid", invalidDir.absolutePath)
     inputs.dir(conformanceDir)
+    inputs.dir(invalidDir)
 }

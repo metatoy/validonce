@@ -103,7 +103,13 @@ describe("parseRuleSet", () => {
     expect(() =>
       parseRuleSet(cmp({ right: { value: "2024-01-01" } })),
     ).not.toThrow();
-    expect(() => parseRuleSet(cmp({ right: { value: 1 } }))).not.toThrow();
+    expect(() =>
+      parseRuleSet(cmp({ right: { value: 1 }, type: "number" })),
+    ).not.toThrow();
+    // A constant that fails its own type check would make the rule always pass.
+    expect(() => parseRuleSet(cmp({ right: { value: 1 } }))).toThrow(
+      ValidonceFormatError,
+    );
   });
 });
 

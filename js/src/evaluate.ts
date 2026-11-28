@@ -58,7 +58,8 @@ const DATETIME_RE =
   /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2}):(\d{2})(?:\.(\d+))?(Z|[+-]\d{2}:\d{2})$/;
 
 /** Sortable key for a date, or null if invalid. */
-function parseDate(v: unknown): number | null {
+/** @internal Also used by the parser to check date constants. */
+export function parseDate(v: unknown): number | null {
   if (typeof v !== "string") return null;
   const m = DATE_RE.exec(v);
   if (!m) return null;
@@ -67,7 +68,8 @@ function parseDate(v: unknown): number | null {
 }
 
 /** Instant in epoch milliseconds, or null if invalid. */
-function parseDateTime(v: unknown): number | null {
+/** @internal Also used by the parser to check datetime constants. */
+export function parseDateTime(v: unknown): number | null {
   if (typeof v !== "string") return null;
   const m = DATETIME_RE.exec(v);
   if (!m) return null;

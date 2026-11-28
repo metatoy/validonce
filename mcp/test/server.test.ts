@@ -91,7 +91,7 @@ describe("validonce-mcp", () => {
         version: 1,
         rules: [
           { id: "a", kind: "at_least_one_of", fields: ["x", "nope"], message: msg },
-          { id: "a", kind: "compare", left: { field: "x" }, op: "lt", right: { value: 5 }, type: "date", message: msg },
+          { id: "a", kind: "compare", left: { field: "x" }, op: "lt", right: { value: "2026-01-01" }, type: "date", message: msg },
         ],
       },
       properties: { x: { type: "integer" }, y: { type: "string" } },
@@ -101,12 +101,34 @@ describe("validonce-mcp", () => {
     expect(r.structuredContent?.ok).toBe(false);
   });
 
+  it("check_rules reports each invalid rule with its id, and keeps checking the others", async () => {
+    const c = await connectClient([golden]);
+    const msg = { key: "k" };
+    const r = await call(c, "check_rules", {
+      rules: {
+        version: 1,
+        rules: [
+          { id: "bad", kind: "compare", left: { field: "x" }, op: "lt", right: { value: 5 }, type: "date", message: msg },
+          { id: "ok", kind: "at_least_one_of", fields: ["x", "nope"], message: msg },
+        ],
+      },
+      properties: { x: { type: "string", format: "date" } },
+    });
+    const problems = r.structuredContent?.problems as { code: string; ruleId?: string; message: string }[];
+    expect(problems.map((p) => [p.code, p.ruleId])).toEqual([
+      ["invalid_rule", "bad"],
+      ["unknown_field", "ok"],
+    ]);
+    expect(problems[0]?.message).toMatch(/not a valid date constant/);
+  });
+
   it("check_rules reports malformed rules instead of throwing", async () => {
     const c = await connectClient([golden]);
     const r = await call(c, "check_rules", { rules: { version: 1, rules: [{ id: "a", kind: "bogus" }] } });
     expect(r.isError).toBeFalsy();
     expect(r.structuredContent?.ok).toBe(false);
-    expect(r.structuredContent?.problems[0].code).toBe("invalid_rule_set");
+    expect(r.structuredContent?.problems[0].code).toBe("invalid_rule");
+    expect(r.structuredContent?.problems[0].ruleId).toBe("a");
   });
 
   it("evaluate returns issues per payload and honours side", async () => {

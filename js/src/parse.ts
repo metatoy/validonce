@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Metatoy LLC
 
+import { parseDate, parseDateTime } from "./evaluate";
 import { type Rule, type RuleSet, ValidonceFormatError } from "./types";
 
 const KINDS = [
@@ -24,6 +25,38 @@ const isField = (v: unknown) => typeof v === "string" && v !== "";
 const isConstant = (v: unknown) =>
   typeof v === "string" || (typeof v === "number" && Number.isFinite(v));
 
+const ID_RE = /^[A-Za-z0-9_.:-]+$/;
+const COMMON_KEYS = ["id", "kind", "path", "message", "server_only"];
+const KIND_KEYS: Record<string, string[]> = {
+  required_when: ["field", "when"],
+  compare: ["left", "op", "right", "type"],
+  at_least_one_of: ["fields"],
+  exactly_one_of: ["fields"],
+  all_or_none: ["fields"],
+};
+
+// Objects in the format are closed: an unknown key is an error, not ignored (rule-format-v1 "Invalid rule sets").
+function closed(
+  obj: Record<string, unknown>,
+  allowed: string[],
+  where: string,
+): void {
+  const extra = Object.keys(obj).filter((k) => !allowed.includes(k));
+  if (extra.length > 0)
+    throw new ValidonceFormatError(
+      `${where} has unknown key(s): ${extra.map((k) => `"${k}"`).join(", ")}`,
+    );
+}
+
+// A compare constant must pass its own type check, or the rule always passes.
+function constantFits(value: unknown, type: string): boolean {
+  if (type === "number")
+    return typeof value === "number" && Number.isFinite(value);
+  if (type === "string") return typeof value === "string";
+  if (type === "date") return parseDate(value) !== null;
+  return parseDateTime(value) !== null;
+}
+
 // Conditions are checked here, like the C# parser does, so a malformed one is a format error at parse time and
 // never a crash inside evaluate(). Shapes: rule-format-v1 "Conditions".
 function checkCondition(c: unknown, where: string): void {
@@ -36,12 +69,14 @@ function checkCondition(c: unknown, where: string): void {
   switch (op) {
     case "eq":
     case "ne":
+      if (b) closed(b, ["field", "value"], `${where}.${op}`);
       if (!b || !isField(b.field) || !isScalar(b.value))
         throw new ValidonceFormatError(
           `${where}.${op} needs field and a string, number or boolean value`,
         );
       return;
     case "in":
+      if (b) closed(b, ["field", "values"], `${where}.in`);
       if (
         !b ||
         !isField(b.field) ||
@@ -55,6 +90,7 @@ function checkCondition(c: unknown, where: string): void {
       return;
     case "present":
     case "absent":
+      if (b) closed(b, ["field"], `${where}.${op}`);
       if (!b || !isField(b.field))
         throw new ValidonceFormatError(`${where}.${op} needs field`);
       return;
@@ -84,45 +120,64 @@ export function parseRuleSet(value: unknown): RuleSet {
       `unsupported version: ${String(value.version)}`,
     );
   }
+  closed(value, ["version", "rules"], "x-validonce");
   if (!Array.isArray(value.rules))
     throw new ValidonceFormatError("rules must be an array");
+  const ids = new Set<string>();
   value.rules.forEach((r: unknown, i: number) => {
-    if (!isObject(r))
-      throw new ValidonceFormatError(`rules[${i}] must be an object`);
-    if (typeof r.id !== "string" || r.id === "") {
+    const at = `rules[${i}]`;
+    if (!isObject(r)) throw new ValidonceFormatError(`${at} must be an object`);
+    if (typeof r.id !== "string" || !ID_RE.test(r.id))
       throw new ValidonceFormatError(
-        `rules[${i}].id must be a non-empty string`,
+        `${at}.id must be a non-empty string of letters, digits and _ . : -`,
       );
-    }
-    if (typeof r.kind !== "string" || !KINDS.includes(r.kind)) {
-      throw new ValidonceFormatError(`rules[${i}].kind is unknown`);
-    }
-    if (!isObject(r.message) || typeof r.message.key !== "string") {
+    if (ids.has(r.id))
+      throw new ValidonceFormatError(`${at}: duplicate rule id "${r.id}"`);
+    ids.add(r.id);
+    if (typeof r.kind !== "string" || !KINDS.includes(r.kind))
+      throw new ValidonceFormatError(`${at}.kind is unknown`);
+    closed(r, [...COMMON_KEYS, ...(KIND_KEYS[r.kind] ?? [])], at);
+    if (
+      !isObject(r.message) ||
+      typeof r.message.key !== "string" ||
+      r.message.key === ""
+    )
       throw new ValidonceFormatError(
-        `rules[${i}].message.key must be a string`,
+        `${at}.message.key must be a non-empty string`,
       );
-    }
+    closed(r.message, ["key", "params"], `${at}.message`);
+    if (
+      r.message.params !== undefined &&
+      !(
+        isObject(r.message.params) &&
+        Object.values(r.message.params).every((v) => v === null || isScalar(v))
+      )
+    )
+      throw new ValidonceFormatError(
+        `${at}.message.params values must be strings, numbers, booleans or null`,
+      );
+    if ("path" in r && !isField(r.path))
+      throw new ValidonceFormatError(`${at}.path must be a non-empty string`);
+    if ("server_only" in r && typeof r.server_only !== "boolean")
+      throw new ValidonceFormatError(`${at}.server_only must be a boolean`);
     if (r.kind === "required_when") {
-      if (typeof r.field !== "string" || !isObject(r.when)) {
-        throw new ValidonceFormatError(`rules[${i}] needs field and when`);
-      }
-      checkCondition(r.when, `rules[${i}].when`);
+      if (!isField(r.field) || !isObject(r.when))
+        throw new ValidonceFormatError(`${at} needs field and when`);
+      checkCondition(r.when, `${at}.when`);
     } else if (r.kind === "compare") {
       if (
         !isObject(r.left) ||
-        typeof r.left.field !== "string" ||
+        !isField(r.left.field) ||
         !isObject(r.right) ||
         typeof r.op !== "string" ||
         typeof r.type !== "string"
-      ) {
-        throw new ValidonceFormatError(
-          `rules[${i}] needs left, op, right and type`,
-        );
-      }
+      )
+        throw new ValidonceFormatError(`${at} needs left, op, right and type`);
+      closed(r.left, ["field"], `${at}.left`);
       if (!OPS.includes(r.op))
-        throw new ValidonceFormatError(`rules[${i}].op is unknown`);
+        throw new ValidonceFormatError(`${at}.op is unknown`);
       if (!TYPES.includes(r.type))
-        throw new ValidonceFormatError(`rules[${i}].type is unknown`);
+        throw new ValidonceFormatError(`${at}.type is unknown`);
       const right = r.right;
       if (
         !(
@@ -132,11 +187,20 @@ export function parseRuleSet(value: unknown): RuleSet {
         )
       )
         throw new ValidonceFormatError(
-          `rules[${i}].right needs exactly one of field or a string/number value`,
+          `${at}.right needs exactly one of field or a string/number value`,
         );
-    } else if (!Array.isArray(r.fields) || r.fields.length < 2) {
+      if ("value" in right && !constantFits(right.value, r.type))
+        throw new ValidonceFormatError(
+          `${at}.right.value ${JSON.stringify(right.value)} is not a valid ${r.type} constant`,
+        );
+    } else if (
+      !Array.isArray(r.fields) ||
+      r.fields.length < 2 ||
+      !r.fields.every(isField) ||
+      new Set(r.fields).size !== r.fields.length
+    ) {
       throw new ValidonceFormatError(
-        `rules[${i}].fields needs 2 or more items`,
+        `${at}.fields needs 2 or more distinct, non-empty field names`,
       );
     }
   });

@@ -10,9 +10,13 @@ import com.fasterxml.jackson.databind.node.ArrayNode;
 import com.fasterxml.jackson.databind.node.JsonNodeFactory;
 import com.fasterxml.jackson.databind.node.ObjectNode;
 import java.util.ArrayList;
+import java.util.HashSet;
+import java.util.Iterator;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
+import java.util.Set;
+import java.util.regex.Pattern;
 
 /** Reading and writing rule-format data. */
 final class Json {
@@ -124,11 +128,52 @@ final class Json {
         if (version == null || !version.isInt() || version.intValue() != 1) {
             throw new ValidonceFormatException("unsupported version: " + version);
         }
+        closed(root, "x-validonce", "version", "rules");
         JsonNode rules = root.get("rules");
         if (rules == null || !rules.isArray()) throw new ValidonceFormatException("rules must be an array");
         List<Rule> out = new ArrayList<>();
-        for (JsonNode r : rules) out.add(readRule(r));
+        Set<String> ids = new HashSet<>();
+        for (JsonNode r : rules) {
+            Rule rule = readRule(r);
+            if (!ids.add(rule.id())) throw new ValidonceFormatException("duplicate rule id " + rule.id());
+            out.add(rule);
+        }
         return out;
+    }
+
+    private static final Pattern ID = Pattern.compile("[A-Za-z0-9_.:-]+");
+    private static final List<String> COMMON_KEYS = List.of("id", "kind", "path", "message", "server_only");
+    private static final Map<String, List<String>> KIND_KEYS = Map.of(
+            "required_when", List.of("field", "when"),
+            "compare", List.of("left", "op", "right", "type"),
+            "at_least_one_of", List.of("fields"),
+            "exactly_one_of", List.of("fields"),
+            "all_or_none", List.of("fields"));
+
+    /** Objects in the format are closed: an unknown key is an error, not ignored. */
+    private static void closed(JsonNode o, String where, String... allowed) {
+        closed(o, where, List.of(allowed));
+    }
+
+    private static void closed(JsonNode o, String where, List<String> allowed) {
+        List<String> extra = new ArrayList<>();
+        for (Iterator<String> it = o.fieldNames(); it.hasNext(); ) {
+            String k = it.next();
+            if (!allowed.contains(k)) extra.add("'" + k + "'");
+        }
+        if (!extra.isEmpty()) {
+            throw new ValidonceFormatException(where + " has unknown key(s): " + String.join(", ", extra));
+        }
+    }
+
+    /** A compare constant must pass its own type check, or the rule always passes. */
+    private static boolean constantFits(JsonNode v, String type) {
+        switch (type) {
+            case "number": return v.isNumber();
+            case "string": return v.isTextual();
+            case "date": return Evaluator.parseDate(v) != null;
+            default: return Evaluator.parseDateTime(v) != null;
+        }
     }
 
     private static Rule readRule(JsonNode r) {
@@ -136,8 +181,31 @@ final class Json {
         String kind = text(r, "kind");
         String id = text(r, "id");
         JsonNode msg = r.get("message");
-        if (id == null || msg == null || text(msg, "key") == null) {
+        if (id == null || !messageOk(msg)) {
             throw new ValidonceFormatException("rule needs id and message.key");
+        }
+        if (!ID.matcher(id).matches()) {
+            throw new ValidonceFormatException("rule id '" + id + "' may only contain letters, digits and _ . : -");
+        }
+        if (kind == null || !KIND_KEYS.containsKey(kind)) throw new ValidonceFormatException("unknown rule kind: " + kind);
+        List<String> allowed = new ArrayList<>(COMMON_KEYS);
+        allowed.addAll(KIND_KEYS.get(kind));
+        closed(r, "rule " + id, allowed);
+        closed(msg, "rule " + id + " message", "key", "params");
+        if (msg.has("params")) {
+            JsonNode p = msg.get("params");
+            if (!p.isObject()) throw new ValidonceFormatException("rule " + id + ": message.params must be an object");
+            for (JsonNode v : p) {
+                if (!(v.isTextual() || v.isNumber() || v.isBoolean() || v.isNull())) {
+                    throw new ValidonceFormatException("rule " + id + ": message.params values must be strings, numbers, booleans or null");
+                }
+            }
+        }
+        if (r.has("path") && (text(r, "path") == null || text(r, "path").isEmpty())) {
+            throw new ValidonceFormatException("rule " + id + ": path must be a non-empty string");
+        }
+        if (r.has("server_only") && !r.get("server_only").isBoolean()) {
+            throw new ValidonceFormatException("rule " + id + ": server_only must be a boolean");
         }
         Map<String, Object> params = msg.has("params")
                 ? MAPPER.convertValue(msg.get("params"), new TypeReference<LinkedHashMap<String, Object>>() {})
@@ -149,19 +217,27 @@ final class Json {
         switch (kind) {
             case "required_when": {
                 String field = text(r, "field");
-                if (field == null || !r.has("when")) {
+                if (field == null || field.isEmpty() || !r.has("when")) {
                     throw new ValidonceFormatException("required_when rule " + id + " needs field and when");
                 }
                 return new Rule.RequiredWhen(id, path, serverOnly, message, field, readCondition(r.get("when"), id));
             }
             case "compare": {
                 String left = text(r.path("left"), "field");
-                if (left == null) throw new ValidonceFormatException("compare rule " + id + " needs left.field");
+                if (left == null || left.isEmpty()) throw new ValidonceFormatException("compare rule " + id + " needs left.field");
+                closed(r.get("left"), "compare rule " + id + " left", "field");
                 JsonNode right = r.path("right");
+                if (!right.isObject() || right.size() != 1) {
+                    throw new ValidonceFormatException("compare rule " + id + ": right needs exactly one of field or value");
+                }
                 Rule.Operand operand;
                 if (text(right, "field") != null) {
                     operand = Rule.Operand.field(text(right, "field"));
                 } else if (right.has("value") && (right.get("value").isTextual() || right.get("value").isNumber())) {
+                    if (!constantFits(right.get("value"), String.valueOf(text(r, "type")))) {
+                        throw new ValidonceFormatException("compare rule " + id + ": right.value " + right.get("value")
+                                + " is not a valid " + text(r, "type") + " constant");
+                    }
                     operand = Rule.Operand.value(scalarOf(right.get("value")));
                 } else {
                     throw new ValidonceFormatException("compare rule " + id + " needs right.field or right.value");
@@ -181,6 +257,9 @@ final class Json {
                     if (!f.isTextual() || f.asText().isEmpty()) {
                         throw new ValidonceFormatException(kind + " rule " + id + ": fields must be names");
                     }
+                    if (fields.contains(f.asText())) {
+                        throw new ValidonceFormatException(kind + " rule " + id + ": a field is listed twice");
+                    }
                     fields.add(f.asText());
                 }
                 return new Rule.Group(kind, id, path, serverOnly, message, fields);
@@ -196,6 +275,15 @@ final class Json {
         }
         String op = c.fieldNames().next();
         JsonNode b = c.get(op);
+        if (b != null && b.isObject()) {
+            String w = "rule " + id + ": " + op;
+            switch (op) {
+                case "eq": case "ne": closed(b, w, "field", "value"); break;
+                case "in": closed(b, w, "field", "values"); break;
+                case "present": case "absent": closed(b, w, "field"); break;
+                default: break;
+            }
+        }
         switch (op) {
             case "eq":
                 return new Condition.Eq(field(b, op, id), scalarOf(b.get("value")));
@@ -242,6 +330,10 @@ final class Json {
         if (v.isBoolean()) return v.booleanValue();
         if (v.isNumber()) return v.doubleValue();
         throw new ValidonceFormatException("a value must be a string, number or boolean");
+    }
+
+    private static boolean messageOk(JsonNode msg) {
+        return msg != null && msg.isObject() && text(msg, "key") != null && !text(msg, "key").isEmpty();
     }
 
     private static String text(JsonNode n, String key) {

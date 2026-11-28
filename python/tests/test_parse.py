@@ -88,4 +88,4 @@ def test_rejects_bad_compare(extra):
 
 def test_accepts_compare_with_constant():
     parse_rule_set(cmp(right={"value": "2024-01-01"}))
-    parse_rule_set(cmp(right={"value": 1}))
+    parse_rule_set(cmp(right={"value": 1}, type="number"))
