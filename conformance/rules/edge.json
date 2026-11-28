@@ -685,6 +685,189 @@
           "params": {}
         }
       ]
+    },
+    {
+      "id": "edge-022",
+      "description": "number -0 equals 0, so ne fails",
+      "rules": [
+        {
+          "id": "Edge.compare.022",
+          "kind": "compare",
+          "left": {
+            "field": "a"
+          },
+          "op": "ne",
+          "right": {
+            "field": "b"
+          },
+          "type": "number",
+          "message": {
+            "key": "rules.edge"
+          }
+        }
+      ],
+      "data": {
+        "a": -0.0,
+        "b": 0
+      },
+      "expect": [
+        {
+          "path": [
+            "a"
+          ],
+          "ruleId": "Edge.compare.022",
+          "key": "rules.edge",
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "edge-023",
+      "description": "datetime offset -00:00 is UTC, so it equals Z and ne fails",
+      "rules": [
+        {
+          "id": "Edge.compare.023",
+          "kind": "compare",
+          "left": {
+            "field": "a"
+          },
+          "op": "ne",
+          "right": {
+            "field": "b"
+          },
+          "type": "datetime",
+          "message": {
+            "key": "rules.edge"
+          }
+        }
+      ],
+      "data": {
+        "a": "2026-01-02T00:00:00-00:00",
+        "b": "2026-01-02T00:00:00Z"
+      },
+      "expect": [
+        {
+          "path": [
+            "a"
+          ],
+          "ruleId": "Edge.compare.023",
+          "key": "rules.edge",
+          "params": {}
+        }
+      ]
+    },
+    {
+      "id": "edge-024",
+      "description": "datetime leap second :60 fails the type check, so compare passes",
+      "rules": [
+        {
+          "id": "Edge.compare.024",
+          "kind": "compare",
+          "left": {
+            "field": "a"
+          },
+          "op": "lt",
+          "right": {
+            "field": "b"
+          },
+          "type": "datetime",
+          "message": {
+            "key": "rules.edge"
+          }
+        }
+      ],
+      "data": {
+        "a": "2026-12-31T23:59:60Z",
+        "b": "2026-01-01T00:00:00Z"
+      },
+      "expect": []
+    },
+    {
+      "id": "edge-025",
+      "description": "date with a trailing newline fails the type check, so compare passes",
+      "rules": [
+        {
+          "id": "Edge.compare.025",
+          "kind": "compare",
+          "left": {
+            "field": "a"
+          },
+          "op": "lt",
+          "right": {
+            "field": "b"
+          },
+          "type": "date",
+          "message": {
+            "key": "rules.edge"
+          }
+        }
+      ],
+      "data": {
+        "a": "2026-12-31\n",
+        "b": "2026-01-01"
+      },
+      "expect": []
+    },
+    {
+      "id": "edge-026",
+      "description": "date in non-ASCII digits fails the type check, so compare passes",
+      "rules": [
+        {
+          "id": "Edge.compare.026",
+          "kind": "compare",
+          "left": {
+            "field": "a"
+          },
+          "op": "lt",
+          "right": {
+            "field": "b"
+          },
+          "type": "date",
+          "message": {
+            "key": "rules.edge"
+          }
+        }
+      ],
+      "data": {
+        "a": "٢٠٢٦-١٢-٣١",
+        "b": "2026-01-01"
+      },
+      "expect": []
+    },
+    {
+      "id": "edge-027",
+      "description": "integers beyond 2^53 compare as doubles: 9007199254740993 equals 9007199254740992, so ne fails",
+      "rules": [
+        {
+          "id": "Edge.compare.027",
+          "kind": "compare",
+          "left": {
+            "field": "a"
+          },
+          "op": "ne",
+          "right": {
+            "field": "b"
+          },
+          "type": "number",
+          "message": {
+            "key": "rules.edge"
+          }
+        }
+      ],
+      "data": {
+        "a": 9007199254740993,
+        "b": 9007199254740992
+      },
+      "expect": [
+        {
+          "path": [
+            "a"
+          ],
+          "ruleId": "Edge.compare.027",
+          "key": "rules.edge",
+          "params": {}
+        }
+      ]
     }
   ]
 }

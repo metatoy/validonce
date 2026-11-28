@@ -29,6 +29,12 @@ public class InvalidRuleSetTests
     [Fact]
     public void LoadsExactly43Cases() => Assert.Equal(43, All.Value.Count);
 
+    [Fact]
+    public void RejectsAnIdWithATrailingNewline() =>
+        // .NET's $ matches before a final newline; ids must match the whole string.
+        Assert.Throws<ValidonceFormatException>(() => RuleSet.Parse(
+            """{"version":1,"rules":[{"id":"a\n","kind":"at_least_one_of","fields":["x","y"],"message":{"key":"k"}}]}"""));
+
     [Theory]
     [MemberData(nameof(Ids))]
     public void IsRejected(string id) =>

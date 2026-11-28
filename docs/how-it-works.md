@@ -33,7 +33,7 @@ Messages are keys, not text. The server sends `rules.company_required`; the clie
 
 ## 4. Same result everywhere
 
-C#, Python, TypeScript, Go and Java each have their own evaluator. A shared suite in `conformance/` (125 cases) pins the behavior they must agree on. Some of the rules that make this work:
+C#, Python, TypeScript, Go and Java each have their own evaluator. A shared suite in `conformance/` (131 cases) pins the behavior they must agree on. Some of the rules that make this work:
 
 - Rules evaluate the JSON wire form, not language objects.
 - Blank means missing, `null`, `""` or `[]`. Nothing else.

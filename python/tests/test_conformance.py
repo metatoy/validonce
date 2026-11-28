@@ -28,7 +28,7 @@ PARAMS = [pytest.param(c, s, id=f"{c['id']}-{s}") for c in CASES for s in ("serv
 
 
 def test_case_count() -> None:
-    assert len(CASES) == 125
+    assert len(CASES) == 131
 
 
 @pytest.mark.parametrize(("case", "side"), PARAMS)

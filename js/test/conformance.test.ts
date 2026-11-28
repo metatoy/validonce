@@ -41,8 +41,8 @@ const cases: Case[] = readdirSync(rulesDir)
         .cases,
   );
 
-it("loads exactly 125 cases", () => {
-  expect(cases.length).toBe(125);
+it("loads exactly 131 cases", () => {
+  expect(cases.length).toBe(131);
 });
 
 describe.each(cases.map((c) => [c.id, c] as const))("%s", (_id, c) => {

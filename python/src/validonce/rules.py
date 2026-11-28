@@ -23,7 +23,7 @@ class ValidonceFormatError(ValueError):
 OPS = ("lt", "le", "gt", "ge", "eq", "ne")
 TYPES = ("number", "string", "date", "datetime")
 
-_ID_RE = re.compile(r"^[A-Za-z0-9_.:-]+$")
+_ID_RE = re.compile(r"^[A-Za-z0-9_.:-]+\Z")
 _COMMON_KEYS = {"id", "kind", "path", "message", "server_only"}
 _KIND_KEYS = {
     "required_when": {"field", "when"},

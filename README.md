@@ -42,7 +42,7 @@ The server always enforces the rules. The browser runs them first to give fast f
 - Go: struct rules with Huma and go-playground/validator.
 - Java and Kotlin: Spring Boot with Bean Validation and springdoc (`com.metatoy:validonce-spring`).
 - TypeScript client: Zod 4, react-hook-form helpers, Angular Signal Forms and Reactive Forms, Vue with VeeValidate, plain HTML and web components (`validonce/dom`), server-error mapping.
-- One shared conformance suite (125 cases) that every evaluator (C#, Python, TypeScript, Go, Java) passes.
+- One shared conformance suite (131 cases) that every evaluator (C#, Python, TypeScript, Go, Java) passes.
 - Kubernetes: the CEL rules of custom resources (`x-kubernetes-validations`) translate to `x-validonce`, checked against the API server's own validation.
 - Generator plugins: the Zod schemas that kubb, Hey API and orval generate carry the cross-field rules.
 - AI-assisted migration: an MCP server (`validonce-mcp`) and a Claude Code plugin find your existing cross-field checks, rewrite them as validonce rules, and check that nothing changed on generated inputs with a differential test.
