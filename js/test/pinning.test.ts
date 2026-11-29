@@ -67,3 +67,10 @@ it("writes the header, the status value and the 412 body", () => {
     validonce: { current: h, submitted: ["sha256-x"] },
   });
 });
+
+it("parses a header with a long run of tabs in linear time", () => {
+  const value = `:${"A".repeat(43)}=:${"\t".repeat(100_000)}x`;
+  const t0 = performance.now();
+  expect(checkRules(value, "sha256-x").outcome).toBe("absent");
+  expect(performance.now() - t0).toBeLessThan(200);
+});
