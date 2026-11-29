@@ -51,11 +51,11 @@ export function parseRulesHeader(
   value: string | null | undefined,
 ): string[] | null {
   if (value == null) return null;
-  const trimmed = value.replace(/^[ \t]+|[ \t]+$/g, "");
+  const trimmed = trimOws(value);
   if (trimmed === "") return null;
   const out: string[] = [];
   for (const raw of trimmed.split(",")) {
-    const m = MEMBER.exec(raw.replace(/^[ \t]+|[ \t]+$/g, ""));
+    const m = MEMBER.exec(trimOws(raw));
     if (!m) return null;
     const b64 = m[1] ?? "";
     const params = (m[2] ?? "").split(";").slice(1);
@@ -67,6 +67,15 @@ export function parseRulesHeader(
     out.push(`sha256-${encodeBase64(bytes)}`);
   }
   return out.length ? out : null;
+}
+
+/** Strips spaces and tabs (HTTP OWS) from both ends; a loop, as a regex here backtracks on long runs. */
+function trimOws(s: string): string {
+  let a = 0;
+  let b = s.length;
+  while (a < b && (s[a] === " " || s[a] === "\t")) a++;
+  while (b > a && (s[b - 1] === " " || s[b - 1] === "\t")) b--;
+  return s.slice(a, b);
 }
 
 /** Decides whether a request's rules are current. `current` is the server's `sha256-<base64>` hash. */
