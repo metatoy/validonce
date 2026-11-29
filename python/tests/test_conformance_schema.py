@@ -216,3 +216,15 @@ def test_hash_cases_follow_their_schema() -> None:
             if "document" in c:
                 assert (ROOT / "conformance" / "golden" / c["document"]).is_file(), c["document"]
     assert ids and len(ids) == len(set(ids)), "hash case ids must be unique"
+
+
+def test_pinning_cases_follow_their_schema() -> None:
+    """conformance/pinning files validate against pinning-case-v1.json, with unique ids."""
+    validator = Draft202012Validator(_load(SCHEMA_DIR / "pinning-case.schema.json"))
+    ids: list[str] = []
+    for path in sorted((ROOT / "conformance" / "pinning").glob("*.json")):
+        doc = _load(path)
+        errors = [f"{path.name}: {e.json_path}: {e.message}" for e in validator.iter_errors(doc)]
+        assert not errors, "\n".join(errors)
+        ids += [c["id"] for c in doc["cases"]]
+    assert ids and len(ids) == len(set(ids)), "pinning case ids must be unique"

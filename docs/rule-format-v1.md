@@ -155,6 +155,35 @@ How a server reports failing rules to a client. This is a convention for impleme
 }
 ```
 
+### Keeping clients current
+
+A client may hold old rules: a bundled copy, a cached OpenAPI document, a tab left open across a deploy. A server can find out, and optionally refuse, by comparing rule-set hashes (see "Rule-set identity").
+
+- **Request header `Validonce-Rules`:** the hashes of the rule sets the client checked the request with, as an RFC 9651 List of byte sequences: `Validonce-Rules: :<base64>:, :<base64>:`. SHA-256 is implied. A member MAY carry the parameter `alg=sha-256`; a member with any other `alg` is skipped, and so is one that is not 32 bytes. Other parameters are ignored. Base64 without padding is accepted.
+- **The server's decision**, for the one rule set it enforces on that request (a membership test, so the header never names schemas):
+
+  | Outcome | When |
+  |---|---|
+  | `absent` | the header is missing, empty, or does not parse as a List of byte sequences (RFC 9651: a field that fails to parse is ignored), or no member is left after skipping |
+  | `current` | any submitted hash equals the current hash, or an accepted one |
+  | `stale` | otherwise |
+
+- **Modes**, set by the server: `off` (the default; no check), `report`, `enforce`.
+
+  | Mode | `absent` | `current` | `stale` |
+  |---|---|---|---|
+  | `off` | handled | handled | handled |
+  | `report` | handled | handled | handled, with `Validonce-Rules-Status: stale; current=:<base64>:` on the response |
+  | `enforce` | handled | handled | **412 Precondition Failed** before the handler runs |
+
+  A request without the header is always handled: enforcement covers clients that say which rules they used, so older clients keep working.
+- **The 412 body** is `application/problem+json` with `type` `https://schemas.metatoy.com/validonce/problems/stale-rules` (a page that explains it; vendor problem types are not registered with IANA), `status` 412 and a `validonce` member `{ "current": "sha256-…", "submitted": ["sha256-…"] }`. A server MAY add `rules` (the current rule set) and `openapi` (a URL of the current document). A client SHOULD fetch the current rules, re-check the user's values in place without discarding them, and show any new errors.
+- **Grace:** a server MAY accept extra hashes as current, for example the previous release's, each optionally with an expiry (`until`, an RFC 3339 datetime with an offset; an entry stops counting at that instant).
+- **Early notice:** a server MAY send `Validonce-Rules-Current: :<base64>:` on every response of a route with rules, so a long-lived page can notice before it submits.
+- **CORS:** a browser on another origin only sends `Validonce-Rules` when the server lists it in `Access-Control-Allow-Headers`, and only lets scripts read `Validonce-Rules-Status` and `Validonce-Rules-Current` when they are in `Access-Control-Expose-Headers`.
+
+`conformance/pinning/check.json` pins the decision (22 cases, schema <https://schemas.metatoy.com/validonce/pinning-case-v1.json>). Each language exposes it as `checkRules` (TypeScript), `check_rules` (Python), `RulesPinning.Check` (C#), `CheckRules` (Go) and `RulesPinning.check` (Java), with helpers for the header values and the 412 body.
+
 ## Rule-set identity
 
 A rule set has an identity: a hash of its content. Two parties can compare hashes to check that they hold the same rules without sending them (for example, a client tells the server which rules it validated with). This is a convention for implementations, not part of the rule data, so it does not change the format version.
@@ -236,6 +265,7 @@ Version 1 is stable. Its published schemas (`rules-v1.json` and the files beside
 
 | Date | Change |
 |---|---|
+| 2026-11-29 | "Keeping clients current": the `Validonce-Rules` header, the absent/current/stale decision, modes, the 412 `stale-rules` problem; 22 cases in `conformance/pinning/` |
 | 2026-11-29 | "Rule-set identity": SHA-256 over the RFC 8785 form, written `sha256-<base64>`; 426 cases in `conformance/hash/` |
 | 2026-11-28 | **Stable.** Conformance language and the three roles. "Invalid rule sets": closed objects, unique ids, non-empty names, and `compare` constants that must fit their `type` (`rules-v1.json` checks the constants too; 43 cases in `conformance/invalid/`). Pinned: `-0` equals `0`, integers beyond 2^53, the `-00:00` offset, leap seconds, ASCII digits only. Issue paths as JSON Pointers. OpenAPI 3.1 dialect (`dialect-oas31-v1.json`) and the vocabulary meta-schema (`meta/rules-v1.json`) |
 | 2026-11-24 | "Transport" (problem details with a `validonce` member). Canonical schema URLs on schemas.metatoy.com, the vocabulary and `dialect-v1.json` (validonce 0.3.3 and 0.4.0) |

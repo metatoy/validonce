@@ -11,6 +11,7 @@ All notable changes to validonce. Versions follow semantic versioning; before 1.
   - C#: `RuleSetHash.Compute`, `ComputeAll`, `CanonicalJson`, and `RuleSet.Hash()`.
   - Go: `RuleSetHash`, `RuleSetsHashes`, `CanonicalJSON`, and `RuleSet.Hash()`.
   - Java: `RuleSetHash.of`, `all`, `canonicalJson`, and `RuleSet.hash()`.
+- **Keeping clients current, the core:** each language decides whether a request's `Validonce-Rules` header is absent, current or stale, with grace hashes that can expire, and builds the 412 `stale-rules` problem and the header values (`checkRules`, `check_rules`, `RulesPinning.Check`, `CheckRules`, `RulesPinning.check`). 22 shared cases in `conformance/pinning/` (schema `pinning-case-v1.json`). The problem type's URL explains it: https://schemas.metatoy.com/validonce/problems/stale-rules. The backend integrations follow.
 - Shared cases in `conformance/hash/`: 20 rule sets, 400 numbers and the golden documents' hashes (schema: `hash-case-v1.json`). The expected values agree with an independent JCS implementation.
 
 ### Changed

@@ -1,0 +1,56 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.metatoy.com/validonce/pinning-case-v1.json",
+  "title": "validonce rule pinning cases",
+  "description": "The server-side decision for a Validonce-Rules request header (rule-format-v1 \"Keeping clients current\"). Given the server's current hash, the header (null when missing), optional accepted hashes and the time, a server decides absent, current or stale, and reports the hashes the client submitted.",
+  "type": "object",
+  "required": ["version", "suite", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "suite": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": {
+        "type": "object",
+        "required": ["id", "description", "current", "header", "now", "expect"],
+        "additionalProperties": false,
+        "properties": {
+          "id": { "type": "string", "pattern": "^pin-[0-9]{3}$" },
+          "description": { "type": "string", "minLength": 1 },
+          "current": { "$ref": "#/$defs/hash" },
+          "header": { "type": ["string", "null"] },
+          "acceptHashes": {
+            "type": "array",
+            "items": {
+              "oneOf": [
+                { "$ref": "#/$defs/hash" },
+                {
+                  "type": "object",
+                  "required": ["hash", "until"],
+                  "additionalProperties": false,
+                  "properties": { "hash": { "$ref": "#/$defs/hash" }, "until": { "type": "string", "format": "date-time" } }
+                }
+              ]
+            }
+          },
+          "now": { "type": "string", "format": "date-time" },
+          "expect": {
+            "type": "object",
+            "required": ["outcome", "submitted"],
+            "additionalProperties": false,
+            "properties": {
+              "outcome": { "enum": ["absent", "current", "stale"] },
+              "submitted": { "type": "array", "items": { "$ref": "#/$defs/hash" } }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "hash": { "type": "string", "pattern": "^sha256-[A-Za-z0-9+/]{43}=$" }
+  }
+}

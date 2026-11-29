@@ -6,4 +6,21 @@ export const FORMAT_VERSION = 1 as const;
 export { evaluate } from "./evaluate";
 export { canonicalJson, ruleSetHash, ruleSetsHashes } from "./hash";
 export { parseRuleSet } from "./parse";
+export {
+  type AcceptHash,
+  checkRules,
+  hashToByteSequence,
+  parseRulesHeader,
+  RULES_CURRENT_HEADER,
+  RULES_HEADER,
+  RULES_STATUS_HEADER,
+  type RulesCheck,
+  type RulesCheckOptions,
+  type RulesMode,
+  rulesHeaderValue,
+  rulesStatusValue,
+  STALE_RULES_TYPE,
+  type StaleRulesProblem,
+  staleRulesProblem,
+} from "./pinning";
 export * from "./types";

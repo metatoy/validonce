@@ -21,6 +21,7 @@ val conformanceDir = rootDir.parentFile.resolve("conformance/rules")
 val invalidDir = rootDir.parentFile.resolve("conformance/invalid")
 val hashDir = rootDir.parentFile.resolve("conformance/hash")
 val goldenDir = rootDir.parentFile.resolve("conformance/golden")
+val pinningDir = rootDir.parentFile.resolve("conformance/pinning")
 
 tasks.test {
     systemProperty("validonce.conformance", conformanceDir.absolutePath)
@@ -31,4 +32,6 @@ tasks.test {
     systemProperty("validonce.golden", goldenDir.absolutePath)
     inputs.dir(hashDir)
     inputs.dir(goldenDir)
+    systemProperty("validonce.pinning", pinningDir.absolutePath)
+    inputs.dir(pinningDir)
 }
