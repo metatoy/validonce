@@ -50,7 +50,49 @@ export function issuesFromProblemDetails(body: unknown): Issue[] {
   return out;
 }
 
-/** Detects FastAPI or ProblemDetails; returns [] for anything else. */
+const STALE_TYPE = "https://schemas.metatoy.com/validonce/problems/stale-rules";
+
+/** What a stale-rules 412 says (rule-format-v1 "Keeping clients current"). */
+export interface StaleRules {
+  /** The server's current hash. */
+  current: string;
+  /** The hashes the request sent. */
+  submitted: string[];
+  /** The current rule set, when the server includes it. */
+  rules?: unknown;
+  /** Where to fetch the current OpenAPI document, when the server says. */
+  openapi?: string;
+}
+
+/**
+ * The stale-rules details in a 412 body, or undefined for anything else. Also reads FastAPI's default
+ * `{ detail: problem }` wrapping, for apps without the problem+json handler.
+ */
+export function staleRulesFrom(body: unknown): StaleRules | undefined {
+  const p =
+    isRecord(body) && isRecord(body.detail) && body.type === undefined
+      ? body.detail
+      : body;
+  if (!isRecord(p) || p.type !== STALE_TYPE || !isRecord(p.validonce))
+    return undefined;
+  const v = p.validonce;
+  if (typeof v.current !== "string") return undefined;
+  return {
+    current: v.current,
+    submitted: Array.isArray(v.submitted)
+      ? v.submitted.filter((s): s is string => typeof s === "string")
+      : [],
+    ...(p.rules !== undefined ? { rules: p.rules } : {}),
+    ...(typeof p.openapi === "string" ? { openapi: p.openapi } : {}),
+  };
+}
+
+/** True for a stale-rules 412: the request was checked with rules the server no longer enforces. */
+export function isStaleRules(status: number, body: unknown): boolean {
+  return status === 412 && staleRulesFrom(body) !== undefined;
+}
+
+/** Detects FastAPI or ProblemDetails; returns [] for anything else (a stale-rules 412 included). */
 export function issuesFromResponse(body: unknown): Issue[] {
   if (!isRecord(body)) return [];
   if (Array.isArray(body.detail)) return issuesFromFastApi(body);

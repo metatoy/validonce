@@ -5,9 +5,12 @@
 // module defines nothing; call `defineValidonceForm()` in the browser.
 
 import { type Attached, attachRules, type RulesInput } from "./dom";
+import { rulesHeader as headerFor } from "./live";
 import type { Catalog } from "./messages";
 import { rulesFromOpenApi } from "./openapi";
 import { parseRuleSet } from "./parse";
+import { staleRulesFrom } from "./server-errors";
+import type { RuleSet } from "./types";
 
 export interface ValidonceFormElement extends HTMLElement {
   /** Rules to apply; setting it (re)attaches to the slotted form. */
@@ -15,6 +18,19 @@ export interface ValidonceFormElement extends HTMLElement {
   messages: Catalog | undefined;
   validate(): ReturnType<Attached["validate"]> | undefined;
   applyServerErrors(body: unknown): Record<string, string>;
+  /** The `Validonce-Rules` header for the current rules (`{}` before rules load). */
+  rulesHeader(): Record<string, string>;
+  /**
+   * After a stale-rules 412: take the rules from the body, or refetch `rules-url`, then re-check the
+   * form as it is (values kept) and show the errors. Resolves true when the rules changed.
+   */
+  recoverStaleRules(body: unknown): Promise<boolean>;
+}
+
+function asSet(rules: RulesInput): RuleSet {
+  return Array.isArray(rules)
+    ? { version: 1, rules: rules as RuleSet["rules"] }
+    : (rules as RuleSet);
 }
 
 /**
@@ -68,6 +84,27 @@ export function defineValidonceForm(tag = "validonce-form"): void {
     applyServerErrors(body: unknown): Record<string, string> {
       return this.#attached?.applyServerErrors(body) ?? {};
     }
+    rulesHeader(): Record<string, string> {
+      const rules = this.rules;
+      return rules ? headerFor(asSet(rules)) : {};
+    }
+    async recoverStaleRules(body: unknown): Promise<boolean> {
+      const stale = staleRulesFrom(body);
+      if (!stale) return false;
+      const before = this.rulesHeader();
+      if (stale.rules !== undefined) {
+        const next = parseRuleSet(stale.rules);
+        if (this.#own) this.#own = next;
+        else this.#fetched = next;
+        this.#bind();
+      } else if (!this.#own) {
+        await this.#load(true);
+      } else {
+        return false;
+      }
+      this.#attached?.validate();
+      return JSON.stringify(this.rulesHeader()) !== JSON.stringify(before);
+    }
 
     #bind(): void {
       this.#attached?.detach();
@@ -81,14 +118,16 @@ export function defineValidonceForm(tag = "validonce-form"): void {
       this.dispatchEvent(new CustomEvent("validonce-ready"));
     }
 
-    async #load(): Promise<void> {
+    async #load(fresh = false): Promise<void> {
       const url = this.getAttribute("rules-url");
       const mine = ++this.#token;
       this.#fetched = null;
       this.#bind(); // drop the old URL's rules while the new ones load
       if (!url) return;
       try {
-        const doc: unknown = await (await fetch(url)).json();
+        const doc: unknown = await (
+          await fetch(url, fresh ? { cache: "no-store" } : {})
+        ).json();
         if (mine !== this.#token) return;
         const schema = this.getAttribute("schema");
         const set = schema ? rulesFromOpenApi(doc, schema) : parseRuleSet(doc);

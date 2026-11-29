@@ -234,3 +234,12 @@ describe("skips and warnings", () => {
     expect(r.err).toContain('"Signup" has rules but is nested inside Wrapper');
   });
 });
+
+test("emits each schema's rule-set hash and a rulesHeaderFor helper", async () => {
+  const { ruleSetHash } = await import("../src/hash");
+  const d = JSON.parse(readFileSync(golden("fastapi"), "utf8"));
+  const out = wrap(golden("fastapi"), fixture("orval-fastapi")).text ?? "";
+  const hash = ruleSetHash(d.components.schemas.Signup["x-validonce"]);
+  expect(out).toContain(`"Signup": "${hash}"`);
+  expect(out).toContain("export function rulesHeaderFor(");
+});

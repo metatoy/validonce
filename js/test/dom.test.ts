@@ -4,6 +4,7 @@
 
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { attachRules, readForm } from "../src/dom";
+import { liveRules } from "../src/live";
 import type { Rule } from "../src/types";
 
 const rules = [
@@ -330,5 +331,80 @@ describe("<validonce-form>", () => {
     await flush();
     expect(pick()).toBe("Company is required");
     vi.unstubAllGlobals();
+  });
+
+  it("recoverStaleRules refetches rules-url after a stale 412 and re-checks the typed values", async () => {
+    let served: unknown = doc(other);
+    const calls: unknown[] = [];
+    vi.stubGlobal("fetch", async (_u: string, init?: unknown) => {
+      calls.push(init);
+      return { json: async () => served };
+    });
+    const { host, form } = await mount('rules-url="/a.json"');
+    host.messages = messages;
+    await flush();
+    const plan = form.querySelector("[name=plan]") as HTMLSelectElement;
+    plan.value = "pro";
+    const before = (host.rulesHeader as () => Record<string, string>)();
+    served = doc(rules);
+    const stale = {
+      type: "https://schemas.metatoy.com/validonce/problems/stale-rules",
+      status: 412,
+      validonce: { current: "sha256-x", submitted: [] },
+    };
+    expect(
+      await (host.recoverStaleRules as (b: unknown) => Promise<boolean>)(stale),
+    ).toBe(true);
+    expect(calls.at(-1)).toEqual({ cache: "no-store" });
+    expect(plan.value).toBe("pro");
+    expect(
+      (form.querySelector("[name=company]") as HTMLInputElement)
+        .validationMessage,
+    ).toBe("Company is required");
+    expect((host.rulesHeader as () => Record<string, string>)()).not.toEqual(
+      before,
+    );
+    expect(
+      await (host.recoverStaleRules as (b: unknown) => Promise<boolean>)({
+        status: 422,
+      }),
+    ).toBe(false);
+    vi.unstubAllGlobals();
+  });
+});
+
+describe("replacing rules (keeping clients current)", () => {
+  const qty = rules.slice(2, 3);
+  it("a LiveRules replace re-checks the form as it is, keeping the values", () => {
+    const form = build();
+    const live = liveRules({ version: 1, rules: qty });
+    const attached = attachRules(form, live, {
+      messages,
+      reportValidity: false,
+    });
+    field(form, "plan").value = "pro";
+    input(form, "company", "");
+    expect(attached.validate().valid).toBe(true);
+    live.replace({ version: 1, rules });
+    expect(field(form, "plan").value).toBe("pro");
+    expect(field(form, "company").getAttribute("aria-invalid")).toBe("true");
+    expect(
+      form.querySelector('[data-validonce-error="company"]')?.textContent,
+    ).toBe("Company is required");
+    attached.detach();
+    live.replace({ version: 1, rules: qty });
+    expect(field(form, "company").getAttribute("aria-invalid")).toBeNull();
+  });
+
+  it("replaceRules swaps plain rules and returns the new result", () => {
+    const form = build();
+    const attached = attachRules(form, qty, {
+      messages,
+      reportValidity: false,
+    });
+    field(form, "plan").value = "pro";
+    const result = attached.replaceRules(rules);
+    expect(result.valid).toBe(false);
+    expect(result.errors.company).toBe("Company is required");
   });
 });

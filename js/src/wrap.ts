@@ -2,6 +2,7 @@
 // Copyright 2026 Metatoy LLC
 
 import { ruleFields } from "./fields";
+import { ruleSetHash } from "./hash";
 import type { RuleSet } from "./types";
 
 export type WrapStyle = "auto" | "orval" | "kubb" | "hey-api";
@@ -227,7 +228,11 @@ export function wrap(input: WrapInput): WrapResult {
   if (errors.length > 0) return { errors, warnings };
 
   const body: Record<string, RuleSet> = {};
-  for (const n of wrapped) body[n] = input.rules[n] as RuleSet;
+  const hashes: Record<string, string> = {};
+  for (const n of wrapped) {
+    body[n] = input.rules[n] as RuleSet;
+    hashes[n] = ruleSetHash(body[n]);
+  }
   const text = [
     "// SPDX-License-Identifier: Apache-2.0",
     "// Copyright 2026 Metatoy LLC",
@@ -238,6 +243,14 @@ export function wrap(input: WrapInput): WrapResult {
     `import * as _gen from ${JSON.stringify(input.zodImport)};`,
     "",
     `const _rules = ${JSON.stringify(body, null, 2)} as const satisfies Record<string, RuleSet>;`,
+    "",
+    "/** Each schema's rule-set hash, sent in the Validonce-Rules header so the server can spot stale rules. */",
+    `export const _hashes = ${JSON.stringify(hashes, null, 2)} as const;`,
+    "",
+    "/** The Validonce-Rules request header for the schemas a request was checked with. */",
+    "export function rulesHeaderFor(...schemas: (keyof typeof _hashes)[]): Record<string, string> {",
+    '  return { "Validonce-Rules": schemas.map((s) => ":" + _hashes[s].slice(7) + ":").join(", ") };',
+    "}",
     "",
     ...lines,
     "",

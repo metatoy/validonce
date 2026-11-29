@@ -5,6 +5,18 @@ export const FORMAT_VERSION = 1 as const;
 
 export { evaluate } from "./evaluate";
 export { canonicalJson, ruleSetHash, ruleSetsHashes } from "./hash";
+export {
+  isBehind,
+  isLiveRules,
+  type LiveRules,
+  liveRules,
+  type RecoverOptions,
+  recoverStaleRules,
+  rulesFromDocument,
+  rulesHeader,
+  type WatchOptions,
+  watchRules,
+} from "./live";
 export { parseRuleSet } from "./parse";
 export {
   type AcceptHash,
@@ -26,4 +38,5 @@ export {
   type StaleRulesProblem,
   staleRulesProblem,
 } from "./pinning";
+export { isStaleRules, type StaleRules, staleRulesFrom } from "./server-errors";
 export * from "./types";
