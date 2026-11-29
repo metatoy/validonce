@@ -8,6 +8,7 @@ export { canonicalJson, ruleSetHash, ruleSetsHashes } from "./hash";
 export { parseRuleSet } from "./parse";
 export {
   type AcceptHash,
+  applyRulesPinning,
   checkRules,
   hashToByteSequence,
   parseRulesHeader,
@@ -17,6 +18,8 @@ export {
   type RulesCheck,
   type RulesCheckOptions,
   type RulesMode,
+  type RulesPinningOptions,
+  type RulesPinningResult,
   rulesHeaderValue,
   rulesStatusValue,
   STALE_RULES_TYPE,

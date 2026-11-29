@@ -4,9 +4,22 @@
 import type { FastifyReply, FastifyRequest } from "fastify";
 import { evaluate } from "./evaluate";
 import { parseRuleSet } from "./parse";
+import {
+  applyRulesPinning,
+  RULES_HEADER,
+  type RulesPinningOptions,
+} from "./pinning";
 import { PROBLEM_CONTENT_TYPE, problemDetails } from "./problem";
 import type { RuleSet } from "./types";
 
+export {
+  type AcceptHash,
+  RULES_CURRENT_HEADER,
+  RULES_HEADER,
+  RULES_STATUS_HEADER,
+  type RulesMode,
+  type RulesPinningOptions,
+} from "./pinning";
 export { type ProblemDetails, problemDetails } from "./problem";
 
 /**
@@ -55,8 +68,15 @@ export function rulesOf(schema: unknown): RuleSet | undefined {
  * A `preHandler` that evaluates every rule (server side) against the parsed body and replies 422
  * problem details with a top-level `validonce` member. It runs after Fastify's schema validation,
  * so rules only see bodies whose fields already passed.
+ *
+ * With `options.mode` set to `"report"` or `"enforce"`, it first compares the request's
+ * `Validonce-Rules` header with the hash of these rules (rule-format-v1 "Keeping clients current"):
+ * report flags a stale request with `Validonce-Rules-Status`, enforce answers it with 412.
  */
-export function validonceHook(rules: RuleSet | object) {
+export function validonceHook(
+  rules: RuleSet | object,
+  options: RulesPinningOptions = {},
+) {
   const set = "version" in rules ? parseRuleSet(rules) : rulesOf(rules);
   if (!set)
     throw new TypeError(
@@ -66,6 +86,14 @@ export function validonceHook(rules: RuleSet | object) {
     request: FastifyRequest,
     reply: FastifyReply,
   ): Promise<void> {
+    const pin = applyRulesPinning(
+      request.headers[RULES_HEADER.toLowerCase()],
+      set,
+      options,
+    );
+    for (const [k, v] of Object.entries(pin.headers)) reply.header(k, v);
+    if (pin.reject)
+      return reply.code(412).type(PROBLEM_CONTENT_TYPE).send(pin.reject);
     const body = request.body;
     if (typeof body !== "object" || body === null || Array.isArray(body))
       return;

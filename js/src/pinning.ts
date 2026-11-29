@@ -6,6 +6,7 @@
 // of the rule set it enforces. Every backend uses checkRules, so they all decide the same way, and the
 // shared cases in conformance/pinning/ pin the decision.
 
+import { ruleSetHash } from "./hash";
 import { ValidonceFormatError } from "./types";
 
 export const RULES_HEADER = "Validonce-Rules";
@@ -171,4 +172,67 @@ function encodeBase64(bytes: Uint8Array): string {
     out += i + 2 < bytes.length ? B64.charAt(n & 63) : "=";
   }
   return out;
+}
+
+/** Server options for the `Validonce-Rules` check (Fastify, NestJS). */
+export interface RulesPinningOptions {
+  /** off (default): no check. report: answer, and flag stale requests. enforce: answer stale requests with 412. */
+  mode?: RulesMode;
+  /** Extra hashes treated as current, such as the previous release's. */
+  acceptHashes?: readonly AcceptHash[];
+  /** In report and enforce modes, add `Validonce-Rules-Current` to every response of a route with rules. */
+  exposeCurrent?: boolean;
+  /** Put the current rule set in the 412 body (`rules`). */
+  includeRules?: boolean;
+  /** A URL of the current OpenAPI document, put in the 412 body (`openapi`). */
+  openapi?: string;
+  /** Called for every stale request in report and enforce modes, for logs or metrics. */
+  onStale?: (check: RulesCheck) => void;
+}
+
+/** What a server should do with one request: headers to add, and a 412 body when it must reject. */
+export interface RulesPinningResult {
+  headers: Record<string, string>;
+  reject?: StaleRulesProblem;
+}
+
+const published = new WeakMap<object, string>();
+
+/**
+ * Runs the `Validonce-Rules` check for one request against the rule set the route enforces (as it is
+ * published in the OpenAPI document). `header` is the raw header value; several field lines are joined
+ * with commas, as HTTP requires.
+ */
+export function applyRulesPinning(
+  header: string | readonly string[] | undefined,
+  ruleSet: object,
+  options: RulesPinningOptions = {},
+): RulesPinningResult {
+  const mode = options.mode ?? "off";
+  if (mode === "off") return { headers: {} };
+  let current = published.get(ruleSet);
+  if (current === undefined) {
+    current = ruleSetHash(ruleSet);
+    published.set(ruleSet, current);
+  }
+  const headers: Record<string, string> = {};
+  if (options.exposeCurrent)
+    headers[RULES_CURRENT_HEADER] = rulesHeaderValue(current);
+  const value = typeof header === "string" ? header : header?.join(", ");
+  const check = checkRules(value, current, {
+    acceptHashes: options.acceptHashes,
+  });
+  if (check.outcome !== "stale") return { headers };
+  options.onStale?.(check);
+  if (mode === "report")
+    return {
+      headers: { ...headers, [RULES_STATUS_HEADER]: rulesStatusValue(current) },
+    };
+  return {
+    headers,
+    reject: staleRulesProblem(check, {
+      ...(options.includeRules ? { rules: ruleSet } : {}),
+      ...(options.openapi !== undefined ? { openapi: options.openapi } : {}),
+    }),
+  };
 }

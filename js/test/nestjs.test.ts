@@ -2,7 +2,7 @@
 // Copyright 2026 Metatoy LLC
 
 import "reflect-metadata";
-import { Body, Controller, Module, Post } from "@nestjs/common";
+import { Body, Controller, Module, Post, UseGuards } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
 import {
   ApiBody,
@@ -11,12 +11,14 @@ import {
   SwaggerModule,
 } from "@nestjs/swagger";
 import { describe, expect, it } from "vitest";
+import { ruleSetHash, rulesHeaderValue } from "../src/index";
 import {
   addValidonceToDocument,
   rulesOf,
   ValidonceException,
   ValidonceExceptionFilter,
   ValidonceRules,
+  ValidonceRulesGuard,
   ValidonceValidationPipe,
 } from "../src/nestjs";
 import { issuesFromProblemDetails } from "../src/server-errors";
@@ -64,7 +66,39 @@ class SignupsController {
   }
 }
 
-@Module({ controllers: [SignupsController] })
+const OLD = ruleSetHash({ version: 1, rules: [] });
+const stale: string[] = [];
+
+@Controller("pinned")
+class PinnedController {
+  @Post("enforce")
+  @UseGuards(
+    new ValidonceRulesGuard(Signup, {
+      mode: "enforce",
+      acceptHashes: [{ hash: OLD, until: "2000-01-01T00:00:00Z" }],
+    }),
+  )
+  enforce(@Body(new ValidonceValidationPipe(Signup)) _body: Signup): {
+    ok: boolean;
+  } {
+    return { ok: true };
+  }
+  @Post("report")
+  @UseGuards(
+    new ValidonceRulesGuard(Signup, {
+      mode: "report",
+      exposeCurrent: true,
+      onStale: (c) => stale.push(c.outcome),
+    }),
+  )
+  report(@Body(new ValidonceValidationPipe(Signup)) _body: Signup): {
+    ok: boolean;
+  } {
+    return { ok: true };
+  }
+}
+
+@Module({ controllers: [SignupsController, PinnedController] })
 class AppModule {}
 
 async function start() {
@@ -165,5 +199,60 @@ describe("validonce/nestjs", () => {
     expect(() =>
       addValidonceToDocument({ components: { schemas: {} } }, [Orphan]),
     ).toThrow(/no schema in the OpenAPI document/);
+  });
+});
+
+describe("ValidonceRulesGuard (keeping clients current)", () => {
+  const current = ruleSetHash(rulesOf(Signup));
+  const send = (url: string, path: string, body: unknown, hash?: string) =>
+    fetch(`${url}${path}`, {
+      method: "POST",
+      headers: {
+        "content-type": "application/json",
+        ...(hash ? { "validonce-rules": rulesHeaderValue(hash) } : {}),
+      },
+      body: JSON.stringify(body),
+    });
+
+  it("enforce: a stale request gets 412 problem details before the pipe; current and absent pass", async () => {
+    const { app, url } = await start();
+    try {
+      const r = await send(url, "/pinned/enforce", { ...ok, plan: "pro" }, OLD);
+      expect(r.status).toBe(412);
+      expect(r.headers.get("content-type")).toContain(
+        "application/problem+json",
+      );
+      expect(await r.json()).toMatchObject({
+        status: 412,
+        validonce: { current, submitted: [OLD] },
+      });
+      expect((await send(url, "/pinned/enforce", ok, current)).status).toBe(
+        201,
+      );
+      expect((await send(url, "/pinned/enforce", ok)).status).toBe(201);
+      expect(
+        (await send(url, "/pinned/enforce", { ...ok, plan: "pro" }, current))
+          .status,
+      ).toBe(422);
+    } finally {
+      await app.close();
+    }
+  });
+
+  it("report: a stale request is handled and flagged, with the current hash on every response", async () => {
+    const { app, url } = await start();
+    try {
+      const r = await send(url, "/pinned/report", ok, OLD);
+      expect(r.status).toBe(201);
+      expect(r.headers.get("validonce-rules-status")).toBe(
+        `stale; current=:${current.slice(7)}:`,
+      );
+      expect(r.headers.get("validonce-rules-current")).toBe(
+        rulesHeaderValue(current),
+      );
+      expect(stale).toEqual(["stale"]);
+    } finally {
+      await app.close();
+    }
   });
 });
