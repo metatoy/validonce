@@ -4,8 +4,11 @@
 import {
   type ArgumentMetadata,
   type ArgumentsHost,
+  type CanActivate,
   Catch,
   type ExceptionFilter,
+  type ExecutionContext,
+  HttpException,
   Injectable,
   type PipeTransform,
   UnprocessableEntityException,
@@ -13,12 +16,26 @@ import {
 import { evaluate } from "./evaluate";
 import { parseRuleSet } from "./parse";
 import {
+  applyRulesPinning,
+  RULES_HEADER,
+  type RulesPinningOptions,
+  type StaleRulesProblem,
+} from "./pinning";
+import {
   PROBLEM_CONTENT_TYPE,
   type ProblemDetails,
   problemDetails,
 } from "./problem";
 import type { Issue, RuleSet } from "./types";
 
+export {
+  type AcceptHash,
+  RULES_CURRENT_HEADER,
+  RULES_HEADER,
+  RULES_STATUS_HEADER,
+  type RulesMode,
+  type RulesPinningOptions,
+} from "./pinning";
 export { type ProblemDetails, problemDetails } from "./problem";
 
 const KEY = Symbol.for("validonce.rules");
@@ -72,13 +89,95 @@ export class ValidonceValidationPipe implements PipeTransform {
   }
 }
 
-/** Optional: sends the 422 as `application/problem+json` (default Nest replies `application/json`). */
-@Catch(ValidonceException)
+/** Thrown by `ValidonceRulesGuard` in enforce mode: a 412 whose response body is the stale-rules problem. */
+export class ValidonceStaleRulesException extends HttpException {
+  constructor(readonly problem: StaleRulesProblem) {
+    super(problem, 412);
+  }
+}
+
+/** Sets a response header on Express or Fastify. */
+function setHeader(res: unknown, name: string, value: string): void {
+  const r = res as {
+    setHeader?: (n: string, v: string) => void;
+    header?: (n: string, v: string) => void;
+  };
+  if (typeof r.setHeader === "function") r.setHeader(name, value);
+  else r.header?.(name, value);
+}
+
+/**
+ * Compares the request's `Validonce-Rules` header with the hash of the body class's rules
+ * (rule-format-v1 "Keeping clients current"). Guards run before pipes, so a stale request is
+ * answered before validation and the handler. With `mode: "report"` it adds
+ * `Validonce-Rules-Status`; with `"enforce"` it throws `ValidonceStaleRulesException` (412).
+ * A request without the header always passes.
+ *
+ * `@UseGuards(new ValidonceRulesGuard(Signup, { mode: "enforce" }))`. The class is optional when
+ * `emitDecoratorMetadata` is on: the guard then takes the handler's first parameter type that
+ * has `@ValidonceRules`.
+ */
+export class ValidonceRulesGuard implements CanActivate {
+  constructor(
+    private readonly target: Ctor | undefined,
+    private readonly options: RulesPinningOptions = {},
+  ) {}
+
+  canActivate(context: ExecutionContext): boolean {
+    if ((this.options.mode ?? "off") === "off" || context.getType() !== "http")
+      return true;
+    const set = rulesOf(this.target) ?? rulesFromParameters(context);
+    if (!set) return true;
+    const http = context.switchToHttp();
+    const req = http.getRequest<{
+      headers: Record<string, string | string[] | undefined>;
+    }>();
+    const pin = applyRulesPinning(
+      req.headers[RULES_HEADER.toLowerCase()],
+      set,
+      this.options,
+    );
+    for (const [k, v] of Object.entries(pin.headers))
+      setHeader(http.getResponse(), k, v);
+    if (pin.reject) throw new ValidonceStaleRulesException(pin.reject);
+    return true;
+  }
+}
+
+function rulesFromParameters(context: ExecutionContext): RuleSet | undefined {
+  const reflect = Reflect as unknown as {
+    getMetadata?: (key: string, target: object, prop: string) => unknown;
+  };
+  const types = reflect.getMetadata?.(
+    "design:paramtypes",
+    context.getClass().prototype as object,
+    context.getHandler().name,
+  );
+  if (!Array.isArray(types)) return undefined;
+  for (const t of types) {
+    const set = rulesOf(t);
+    if (set) return set;
+  }
+  return undefined;
+}
+
+/**
+ * Optional: sends the 422 and the 412 as `application/problem+json` (default Nest replies
+ * `application/json`).
+ */
+@Catch(ValidonceException, ValidonceStaleRulesException)
 export class ValidonceExceptionFilter implements ExceptionFilter {
-  catch(exception: ValidonceException, host: ArgumentsHost): void {
+  catch(
+    exception: ValidonceException | ValidonceStaleRulesException,
+    host: ArgumentsHost,
+  ): void {
     const res = host.switchToHttp().getResponse<{
       status(code: number): { type(t: string): { send(body: unknown): void } };
     }>();
+    if (exception instanceof ValidonceStaleRulesException) {
+      res.status(412).type(PROBLEM_CONTENT_TYPE).send(exception.problem);
+      return;
+    }
     const body: ProblemDetails = problemDetails(exception.issues);
     res.status(422).type(PROBLEM_CONTENT_TYPE).send(body);
   }

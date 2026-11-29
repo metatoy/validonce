@@ -13,6 +13,10 @@ license-files = ["LICENSE", "NOTICE"]
 authors = [{ name = "Metatoy LLC" }]
 dependencies = ["pydantic>=2.9,<3"]
 
+[project.optional-dependencies]
+# validonce.fastapi (the Validonce-Rules check); FastAPI apps already have it.
+fastapi = ["fastapi>=0.115"]
+
 [project.urls]
 Repository = "https://github.com/metatoy/validonce"
 

@@ -26,12 +26,17 @@ public static class ValidonceEndpointExtensions
             if (targets.Length == 0) return next;
             return async ctx =>
             {
+                var validators = targets
+                    .Select(t => (t.Index, Validator: (IValidator)ctx.HttpContext.RequestServices.GetRequiredService(t.Validator)))
+                    .ToList();
+                if (ValidonceRulesCheck.Reject(ctx.HttpContext, validators.Select(v => v.Validator)) is { } stale)
+                    return Results.Json(ValidonceRulesCheck.ProblemBody(ctx.HttpContext, stale.Check, stale.Rules),
+                        contentType: "application/problem+json", statusCode: StatusCodes.Status412PreconditionFailed);
                 var failures = new List<ValidationFailure>();
-                foreach (var (index, validatorType) in targets)
+                foreach (var (index, validator) in validators)
                 {
                     var arg = ctx.Arguments[index];
                     if (arg is null) continue;
-                    var validator = (IValidator)ctx.HttpContext.RequestServices.GetRequiredService(validatorType);
                     var result = await validator.ValidateAsync(
                         new ValidationContext<object>(arg), ctx.HttpContext.RequestAborted);
                     failures.AddRange(result.Errors);

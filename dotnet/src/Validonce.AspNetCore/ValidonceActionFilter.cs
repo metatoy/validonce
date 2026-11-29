@@ -19,12 +19,26 @@ public sealed class ValidonceActionFilter : IAsyncActionFilter
     public async Task OnActionExecutionAsync(ActionExecutingContext context, ActionExecutionDelegate next)
     {
         var http = context.HttpContext;
-        var failures = new List<ValidationFailure>();
+        var targets = new List<(object Arg, IValidator Validator)>();
         foreach (var parameter in context.ActionDescriptor.Parameters)
         {
             if (!context.ActionArguments.TryGetValue(parameter.Name, out var arg) || arg is null) continue;
             var validatorType = typeof(IValidator<>).MakeGenericType(parameter.ParameterType);
-            if (http.RequestServices.GetService(validatorType) is not IValidator validator) continue;
+            if (http.RequestServices.GetService(validatorType) is IValidator validator) targets.Add((arg, validator));
+        }
+        if (ValidonceRulesCheck.Reject(http, targets.Select(t => t.Validator)) is { } stale)
+        {
+            var staleResult = new ObjectResult(ValidonceRulesCheck.ProblemBody(http, stale.Check, stale.Rules))
+            {
+                StatusCode = StatusCodes.Status412PreconditionFailed,
+            };
+            staleResult.ContentTypes.Add("application/problem+json");
+            context.Result = staleResult;
+            return;
+        }
+        var failures = new List<ValidationFailure>();
+        foreach (var (arg, validator) in targets)
+        {
             var result = await validator.ValidateAsync(new ValidationContext<object>(arg), http.RequestAborted);
             failures.AddRange(result.Errors);
         }

@@ -13,6 +13,7 @@ dependencies {
     implementation("org.springframework:spring-webmvc")
     // The user's app supplies these.
     compileOnly("org.hibernate.validator:hibernate-validator")
+    compileOnly("jakarta.servlet:jakarta.servlet-api")
     compileOnly("org.springdoc:springdoc-openapi-starter-common:${property("springdocVersion")}")
     compileOnly("io.swagger.core.v3:swagger-models-jakarta")
 
