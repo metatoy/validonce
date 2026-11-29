@@ -29,6 +29,11 @@ public final class RuleSet {
         return Json.write(rules);
     }
 
+    /** The rule set's identity, {@code sha256-<base64>}, computed over {@link #toJson()}: the form exporters publish. */
+    public String hash() {
+        return RuleSetHash.of(toJson());
+    }
+
     /** Evaluates every rule (server side). */
     public List<Issue> evaluate(JsonNode data) {
         return Evaluator.evaluate(rules, data, Side.SERVER);

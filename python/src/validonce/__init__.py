@@ -5,6 +5,7 @@ FORMAT_VERSION = 1
 __version__ = "0.5.0"
 
 from .evaluate import Issue, evaluate  # noqa: E402
+from .hash import canonical_json, rule_set_hash, rule_sets_hashes  # noqa: E402
 from .pydantic import (  # noqa: E402
     F,
     ValidonceDefinitionError,
@@ -30,9 +31,12 @@ __all__ = [
     "all_or_none",
     "any_of",
     "at_least_one_of",
+    "canonical_json",
     "evaluate",
     "exactly_one_of",
     "not_",
     "parse_rule_set",
+    "rule_set_hash",
+    "rule_sets_hashes",
     "when",
 ]

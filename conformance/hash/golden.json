@@ -1,0 +1,61 @@
+{
+  "version": 1,
+  "suite": "hash-golden",
+  "description": "The hash of every rule set in each golden OpenAPI document, keyed by component schema name (ruleSetsHashes).",
+  "cases": [
+    {
+      "id": "golden-aspnet",
+      "description": "every rule set in conformance/golden/aspnet.openapi.json",
+      "document": "aspnet.openapi.json",
+      "hashes": {
+        "Contact": "sha256-gqgEdO+VMzMrCz8v0AsqRs5nPyZfBoHVwIBKNjWS2us=",
+        "Signup": "sha256-QiJb0NllG4kKTUsu1XqtY/jFQQ60Jhv+SVGTl8KgRUw="
+      }
+    },
+    {
+      "id": "golden-fastapi",
+      "description": "every rule set in conformance/golden/fastapi.openapi.json",
+      "document": "fastapi.openapi.json",
+      "hashes": {
+        "Contact": "sha256-gqgEdO+VMzMrCz8v0AsqRs5nPyZfBoHVwIBKNjWS2us=",
+        "Signup": "sha256-QiJb0NllG4kKTUsu1XqtY/jFQQ60Jhv+SVGTl8KgRUw="
+      }
+    },
+    {
+      "id": "golden-fastify",
+      "description": "every rule set in conformance/golden/fastify.openapi.json",
+      "document": "fastify.openapi.json",
+      "hashes": {
+        "Contact": "sha256-gqgEdO+VMzMrCz8v0AsqRs5nPyZfBoHVwIBKNjWS2us=",
+        "Signup": "sha256-QiJb0NllG4kKTUsu1XqtY/jFQQ60Jhv+SVGTl8KgRUw="
+      }
+    },
+    {
+      "id": "golden-go",
+      "description": "every rule set in conformance/golden/go.openapi.json",
+      "document": "go.openapi.json",
+      "hashes": {
+        "Contact": "sha256-gqgEdO+VMzMrCz8v0AsqRs5nPyZfBoHVwIBKNjWS2us=",
+        "Signup": "sha256-QiJb0NllG4kKTUsu1XqtY/jFQQ60Jhv+SVGTl8KgRUw="
+      }
+    },
+    {
+      "id": "golden-nestjs",
+      "description": "every rule set in conformance/golden/nestjs.openapi.json",
+      "document": "nestjs.openapi.json",
+      "hashes": {
+        "Contact": "sha256-gqgEdO+VMzMrCz8v0AsqRs5nPyZfBoHVwIBKNjWS2us=",
+        "Signup": "sha256-QiJb0NllG4kKTUsu1XqtY/jFQQ60Jhv+SVGTl8KgRUw="
+      }
+    },
+    {
+      "id": "golden-spring",
+      "description": "every rule set in conformance/golden/spring.openapi.json",
+      "document": "spring.openapi.json",
+      "hashes": {
+        "Contact": "sha256-gqgEdO+VMzMrCz8v0AsqRs5nPyZfBoHVwIBKNjWS2us=",
+        "Signup": "sha256-QiJb0NllG4kKTUsu1XqtY/jFQQ60Jhv+SVGTl8KgRUw="
+      }
+    }
+  ]
+}

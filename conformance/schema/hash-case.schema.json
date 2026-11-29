@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://schemas.metatoy.com/validonce/hash-case-v1.json",
+  "title": "validonce rule-set hash cases",
+  "description": "Rule-set identity cases (rule-format-v1 \"Rule-set identity\"). A rule-set case gives a valid x-validonce value, its RFC 8785 (JCS) form and its sha256-<base64> hash. A golden case names a document in conformance/golden/ and gives the hash of each component schema's rule set. A number case gives a double and its ECMAScript Number::toString form.",
+  "type": "object",
+  "required": ["version", "suite", "cases"],
+  "additionalProperties": false,
+  "properties": {
+    "version": { "const": 1 },
+    "suite": { "type": "string", "minLength": 1 },
+    "description": { "type": "string" },
+    "cases": {
+      "type": "array",
+      "minItems": 1,
+      "items": { "oneOf": [{ "$ref": "#/$defs/ruleSetCase" }, { "$ref": "#/$defs/goldenCase" }, { "$ref": "#/$defs/numberCase" }] }
+    }
+  },
+  "$defs": {
+    "hash": { "type": "string", "pattern": "^sha256-[A-Za-z0-9+/]{43}=$" },
+    "ruleSetCase": {
+      "type": "object",
+      "required": ["id", "description", "ruleSet", "canonical", "hash"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^hash-[0-9]{3}$" },
+        "description": { "type": "string", "minLength": 1 },
+        "ruleSet": { "$ref": "rules-v1.json" },
+        "canonical": { "type": "string", "minLength": 1 },
+        "hash": { "$ref": "#/$defs/hash" }
+      }
+    },
+    "numberCase": {
+      "type": "object",
+      "required": ["id", "value", "canonical"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^num-[0-9]{3}$" },
+        "value": { "type": "number" },
+        "canonical": { "type": "string", "pattern": "^-?[0-9]" }
+      }
+    },
+    "goldenCase": {
+      "type": "object",
+      "required": ["id", "description", "document", "hashes"],
+      "additionalProperties": false,
+      "properties": {
+        "id": { "type": "string", "pattern": "^golden-[a-z0-9-]+$" },
+        "description": { "type": "string", "minLength": 1 },
+        "document": { "type": "string", "pattern": "^[a-z0-9-]+\\.openapi\\.json$" },
+        "hashes": { "type": "object", "minProperties": 1, "additionalProperties": { "$ref": "#/$defs/hash" } }
+      }
+    }
+  }
+}

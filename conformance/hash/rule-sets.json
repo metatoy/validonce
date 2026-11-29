@@ -1,0 +1,150 @@
+{
+  "version": 1,
+  "suite": "hash",
+  "description": "Rule-set identity (rule-format-v1 \"Rule-set identity\"): each ruleSet's RFC 8785 form and its sha256-<base64> hash. Numbers are written in the forms under test; parse them as JSON numbers (doubles).",
+  "cases": [
+    {
+      "id": "hash-001",
+      "description": "an empty rule set",
+      "ruleSet": { "version": 1, "rules": [] },
+      "canonical": "{\"rules\":[],\"version\":1}",
+      "hash": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M="
+    },
+    {
+      "id": "hash-002",
+      "description": "one required_when rule",
+      "ruleSet": { "version": 1, "rules": [{ "id": "Signup.required_when.company", "kind": "required_when", "field": "company", "when": { "eq": { "field": "plan", "value": "pro" } }, "message": { "key": "rules.company_required" } }] },
+      "canonical": "{\"rules\":[{\"field\":\"company\",\"id\":\"Signup.required_when.company\",\"kind\":\"required_when\",\"message\":{\"key\":\"rules.company_required\"},\"when\":{\"eq\":{\"field\":\"plan\",\"value\":\"pro\"}}}],\"version\":1}",
+      "hash": "sha256-wTMb8Hw5SnD0Upgq4SyKi2nsDSkC79/xVu/QE3O/ORI="
+    },
+    {
+      "id": "hash-003",
+      "description": "the same rule with every object's keys in another order: same hash",
+      "ruleSet": { "version": 1, "rules": [{ "message": { "key": "rules.company_required" }, "when": { "eq": { "value": "pro", "field": "plan" } }, "field": "company", "kind": "required_when", "id": "Signup.required_when.company" }] },
+      "canonical": "{\"rules\":[{\"field\":\"company\",\"id\":\"Signup.required_when.company\",\"kind\":\"required_when\",\"message\":{\"key\":\"rules.company_required\"},\"when\":{\"eq\":{\"field\":\"plan\",\"value\":\"pro\"}}}],\"version\":1}",
+      "hash": "sha256-wTMb8Hw5SnD0Upgq4SyKi2nsDSkC79/xVu/QE3O/ORI="
+    },
+    {
+      "id": "hash-004",
+      "description": "whitespace and line breaks in the source do not matter: same hash",
+      "ruleSet": {"version":1,
+        "rules":[
+      { "id": "Signup.required_when.company", "kind": "required_when", "field": "company", "when": { "eq": { "field": "plan", "value": "pro" } }, "message": { "key": "rules.company_required" } }
+      ]},
+      "canonical": "{\"rules\":[{\"field\":\"company\",\"id\":\"Signup.required_when.company\",\"kind\":\"required_when\",\"message\":{\"key\":\"rules.company_required\"},\"when\":{\"eq\":{\"field\":\"plan\",\"value\":\"pro\"}}}],\"version\":1}",
+      "hash": "sha256-wTMb8Hw5SnD0Upgq4SyKi2nsDSkC79/xVu/QE3O/ORI="
+    },
+    {
+      "id": "hash-005",
+      "description": "integers: 1.0 is 1, -0 is 0, 1E2 is 100",
+      "ruleSet": { "version": 1, "rules": [{ "id": "R", "kind": "at_least_one_of", "fields": ["a", "b"], "message": { "key": "k", "params": { "a": 0, "b": 1, "c": 1.0, "d": -0, "e": -0.0, "f": 1E2, "g": 100, "h": -42 } } }] },
+      "canonical": "{\"rules\":[{\"fields\":[\"a\",\"b\"],\"id\":\"R\",\"kind\":\"at_least_one_of\",\"message\":{\"key\":\"k\",\"params\":{\"a\":0,\"b\":1,\"c\":1,\"d\":0,\"e\":0,\"f\":100,\"g\":100,\"h\":-42}}}],\"version\":1}",
+      "hash": "sha256-9C8QI1fIFPvGZVtKhNvfqScO2zhjYhzA9YJHg6IpKD8="
+    },
+    {
+      "id": "hash-006",
+      "description": "decimals and exponents as ECMAScript prints them",
+      "ruleSet": { "version": 1, "rules": [{ "id": "R", "kind": "at_least_one_of", "fields": ["a", "b"], "message": { "key": "k", "params": { "a": 0.1, "b": 123.456, "c": -1.5, "d": 0.000001, "e": 1e-7, "f": 2.5e-3, "g": 1e20, "h": 1e21, "i": 1.5e300, "j": 123456789012345680000 } } }] },
+      "canonical": "{\"rules\":[{\"fields\":[\"a\",\"b\"],\"id\":\"R\",\"kind\":\"at_least_one_of\",\"message\":{\"key\":\"k\",\"params\":{\"a\":0.1,\"b\":123.456,\"c\":-1.5,\"d\":0.000001,\"e\":1e-7,\"f\":0.0025,\"g\":100000000000000000000,\"h\":1e+21,\"i\":1.5e+300,\"j\":123456789012345680000}}}],\"version\":1}",
+      "hash": "sha256-byXZ2hTOl3BTgiX5v+Uglql0yLah6hK7uRX0NgfdeLA="
+    },
+    {
+      "id": "hash-007",
+      "description": "extreme doubles: the smallest subnormal and the largest finite value",
+      "ruleSet": { "version": 1, "rules": [{ "id": "R", "kind": "at_least_one_of", "fields": ["a", "b"], "message": { "key": "k", "params": { "min": 5e-324, "max": 1.7976931348623157e308, "neg": -2.2250738585072014e-308 } } }] },
+      "canonical": "{\"rules\":[{\"fields\":[\"a\",\"b\"],\"id\":\"R\",\"kind\":\"at_least_one_of\",\"message\":{\"key\":\"k\",\"params\":{\"max\":1.7976931348623157e+308,\"min\":5e-324,\"neg\":-2.2250738585072014e-308}}}],\"version\":1}",
+      "hash": "sha256-A24uA3NHfOSyqrBnB/zQIXaaK3klDLe1AddPoQvROMA="
+    },
+    {
+      "id": "hash-008",
+      "description": "integers beyond 2^53 are doubles: 9007199254740993 serializes as 9007199254740992",
+      "ruleSet": { "version": 1, "rules": [{ "id": "R", "kind": "at_least_one_of", "fields": ["a", "b"], "message": { "key": "k", "params": { "big": 9007199254740993, "bigger": 12345678901234567890 } } }] },
+      "canonical": "{\"rules\":[{\"fields\":[\"a\",\"b\"],\"id\":\"R\",\"kind\":\"at_least_one_of\",\"message\":{\"key\":\"k\",\"params\":{\"big\":9007199254740992,\"bigger\":12345678901234567000}}}],\"version\":1}",
+      "hash": "sha256-t5T3XUGEE+d2hZaFcv7ZlXTSEW84/f2dUx9uc3uLgNo="
+    },
+    {
+      "id": "hash-009",
+      "description": "string escaping: quote, backslash and control characters escaped; slash, DEL and U+2028 literal",
+      "ruleSet": { "version": 1, "rules": [{ "id": "R", "kind": "at_least_one_of", "fields": ["a", "b"], "message": { "key": "k", "params": { "s": "q\" b\\ s/ t\t n\n r\r f\f b\b nul\u0000 us\u001f del\u007f ls\u2028 ps\u2029" } } }] },
+      "canonical": "{\"rules\":[{\"fields\":[\"a\",\"b\"],\"id\":\"R\",\"kind\":\"at_least_one_of\",\"message\":{\"key\":\"k\",\"params\":{\"s\":\"q\\\" b\\\\ s/ t\\t n\\n r\\r f\\f b\\b nul\\u0000 us\\u001f del ls  ps \"}}}],\"version\":1}",
+      "hash": "sha256-/tP287OAb0ZZWLf1zZeqENTWMxS6W1LKYfUZf54T3ac="
+    },
+    {
+      "id": "hash-010",
+      "description": "non-ASCII text is UTF-8, never escaped: accented, CJK, emoji, an escaped emoji in the source",
+      "ruleSet": { "version": 1, "rules": [{ "id": "R", "kind": "at_least_one_of", "fields": ["a", "b"], "message": { "key": "rules.café", "params": { "s": "Ünïcödé 日本語 😀 \ud83d\ude00" } } }] },
+      "canonical": "{\"rules\":[{\"fields\":[\"a\",\"b\"],\"id\":\"R\",\"kind\":\"at_least_one_of\",\"message\":{\"key\":\"rules.café\",\"params\":{\"s\":\"Ünïcödé 日本語 😀 😀\"}}}],\"version\":1}",
+      "hash": "sha256-PPtwR8tpS2SzNjGuQpIdcp81MIqLdEnD7EfRI00ubls="
+    },
+    {
+      "id": "hash-011",
+      "description": "keys sort by UTF-16 code units, not code points: emoji (D83D) before U+FB01",
+      "ruleSet": { "version": 1, "rules": [{ "id": "R", "kind": "at_least_one_of", "fields": ["a", "b"], "message": { "key": "k", "params": { "b": 1, "a": 2, "aa": 3, "A": 4, "\r": 5, "€": 6, "ﬁ": 7, "😀": 8, "": 9 } } }] },
+      "canonical": "{\"rules\":[{\"fields\":[\"a\",\"b\"],\"id\":\"R\",\"kind\":\"at_least_one_of\",\"message\":{\"key\":\"k\",\"params\":{\"\":9,\"\\r\":5,\"A\":4,\"a\":2,\"aa\":3,\"b\":1,\"€\":6,\"😀\":8,\"ﬁ\":7}}}],\"version\":1}",
+      "hash": "sha256-m29UFfR5EtjSmdax0oIjYxLZu/BBUXfdsGdfKCdiSbE="
+    },
+    {
+      "id": "hash-012",
+      "description": "booleans and null in params",
+      "ruleSet": { "version": 1, "rules": [{ "id": "R", "kind": "at_least_one_of", "fields": ["a", "b"], "message": { "key": "k", "params": { "t": true, "f": false, "n": null } } }] },
+      "canonical": "{\"rules\":[{\"fields\":[\"a\",\"b\"],\"id\":\"R\",\"kind\":\"at_least_one_of\",\"message\":{\"key\":\"k\",\"params\":{\"f\":false,\"n\":null,\"t\":true}}}],\"version\":1}",
+      "hash": "sha256-bNhnBeU0bd5KGAuAUeixxP8h8wvqHplGhbU+2dUX8gU="
+    },
+    {
+      "id": "hash-013",
+      "description": "nested conditions: all, any, not, in, ne, present, absent",
+      "ruleSet": { "version": 1, "rules": [{ "id": "N", "kind": "required_when", "field": "x", "when": { "all": [ { "any": [ { "in": { "field": "a", "values": ["p", 2, true] } }, { "ne": { "field": "b", "value": 0.5 } } ] }, { "not": { "present": { "field": "c" } } }, { "absent": { "field": "d" } } ] }, "message": { "key": "k" } }] },
+      "canonical": "{\"rules\":[{\"field\":\"x\",\"id\":\"N\",\"kind\":\"required_when\",\"message\":{\"key\":\"k\"},\"when\":{\"all\":[{\"any\":[{\"in\":{\"field\":\"a\",\"values\":[\"p\",2,true]}},{\"ne\":{\"field\":\"b\",\"value\":0.5}}]},{\"not\":{\"present\":{\"field\":\"c\"}}},{\"absent\":{\"field\":\"d\"}}]}}],\"version\":1}",
+      "hash": "sha256-7XwbELXt9E44gc70XVUEjLNfv2TwznkBWJbQA70vWsM="
+    },
+    {
+      "id": "hash-014",
+      "description": "compare with a number constant, a date constant and a field",
+      "ruleSet": { "version": 1, "rules": [{ "id": "C1", "kind": "compare", "left": { "field": "qty" }, "op": "le", "right": { "value": 10.50 }, "type": "number", "message": { "key": "k1", "params": { "max": 10.5 } } }, { "id": "C2", "kind": "compare", "left": { "field": "end" }, "op": "ge", "right": { "value": "2026-01-01" }, "type": "date", "message": { "key": "k2" } }, { "id": "C3", "kind": "compare", "left": { "field": "end" }, "op": "gt", "right": { "field": "start" }, "type": "datetime", "path": "dates", "message": { "key": "k3" } }] },
+      "canonical": "{\"rules\":[{\"id\":\"C1\",\"kind\":\"compare\",\"left\":{\"field\":\"qty\"},\"message\":{\"key\":\"k1\",\"params\":{\"max\":10.5}},\"op\":\"le\",\"right\":{\"value\":10.5},\"type\":\"number\"},{\"id\":\"C2\",\"kind\":\"compare\",\"left\":{\"field\":\"end\"},\"message\":{\"key\":\"k2\"},\"op\":\"ge\",\"right\":{\"value\":\"2026-01-01\"},\"type\":\"date\"},{\"id\":\"C3\",\"kind\":\"compare\",\"left\":{\"field\":\"end\"},\"message\":{\"key\":\"k3\"},\"op\":\"gt\",\"path\":\"dates\",\"right\":{\"field\":\"start\"},\"type\":\"datetime\"}],\"version\":1}",
+      "hash": "sha256-56qNxcS1PNKGUIZUY7HLOTupSAsXnLIuCJ7gZmvPJho="
+    },
+    {
+      "id": "hash-015",
+      "description": "the three group kinds",
+      "ruleSet": { "version": 1, "rules": [{ "id": "G1", "kind": "at_least_one_of", "fields": ["email", "phone"], "message": { "key": "g1" } }, { "id": "G2", "kind": "exactly_one_of", "fields": ["card", "iban", "paypal"], "message": { "key": "g2" } }, { "id": "G3", "kind": "all_or_none", "fields": ["street", "city", "zip"], "message": { "key": "g3" } }] },
+      "canonical": "{\"rules\":[{\"fields\":[\"email\",\"phone\"],\"id\":\"G1\",\"kind\":\"at_least_one_of\",\"message\":{\"key\":\"g1\"}},{\"fields\":[\"card\",\"iban\",\"paypal\"],\"id\":\"G2\",\"kind\":\"exactly_one_of\",\"message\":{\"key\":\"g2\"}},{\"fields\":[\"street\",\"city\",\"zip\"],\"id\":\"G3\",\"kind\":\"all_or_none\",\"message\":{\"key\":\"g3\"}}],\"version\":1}",
+      "hash": "sha256-Qaz+SbgZw9YDqyaiEsigA8lq9Rx4XVtyi9ZIibTyJ2M="
+    },
+    {
+      "id": "hash-016",
+      "description": "server_only rules are part of the hash",
+      "ruleSet": { "version": 1, "rules": [{ "id": "Signup.required_when.company", "kind": "required_when", "field": "company", "when": { "eq": { "field": "plan", "value": "pro" } }, "message": { "key": "rules.company_required" } }, { "id": "S", "kind": "at_least_one_of", "fields": ["a", "b"], "server_only": true, "message": { "key": "s" } }] },
+      "canonical": "{\"rules\":[{\"field\":\"company\",\"id\":\"Signup.required_when.company\",\"kind\":\"required_when\",\"message\":{\"key\":\"rules.company_required\"},\"when\":{\"eq\":{\"field\":\"plan\",\"value\":\"pro\"}}},{\"fields\":[\"a\",\"b\"],\"id\":\"S\",\"kind\":\"at_least_one_of\",\"message\":{\"key\":\"s\"},\"server_only\":true}],\"version\":1}",
+      "hash": "sha256-fOHVnVFqHWrcvi63tZLZcq1Y5XKxkYMEnonIPRxpwJs="
+    },
+    {
+      "id": "hash-017",
+      "description": "the same two rules in the other order: a different hash (rule order is part of the result)",
+      "ruleSet": { "version": 1, "rules": [{ "id": "S", "kind": "at_least_one_of", "fields": ["a", "b"], "server_only": true, "message": { "key": "s" } }, { "id": "Signup.required_when.company", "kind": "required_when", "field": "company", "when": { "eq": { "field": "plan", "value": "pro" } }, "message": { "key": "rules.company_required" } }] },
+      "canonical": "{\"rules\":[{\"fields\":[\"a\",\"b\"],\"id\":\"S\",\"kind\":\"at_least_one_of\",\"message\":{\"key\":\"s\"},\"server_only\":true},{\"field\":\"company\",\"id\":\"Signup.required_when.company\",\"kind\":\"required_when\",\"message\":{\"key\":\"rules.company_required\"},\"when\":{\"eq\":{\"field\":\"plan\",\"value\":\"pro\"}}}],\"version\":1}",
+      "hash": "sha256-nRN8Yw4Ny/ldguC7KVVModKvEClL/WvmVsfxYQA9l6E="
+    },
+    {
+      "id": "hash-018",
+      "description": "an explicit server_only false is hashed as written: a different hash from leaving it out",
+      "ruleSet": { "version": 1, "rules": [{ "id": "R", "kind": "at_least_one_of", "fields": ["a", "b"], "server_only": false, "message": { "key": "k" } }] },
+      "canonical": "{\"rules\":[{\"fields\":[\"a\",\"b\"],\"id\":\"R\",\"kind\":\"at_least_one_of\",\"message\":{\"key\":\"k\"},\"server_only\":false}],\"version\":1}",
+      "hash": "sha256-IUa8I2inOuTMfbPsBA4DTFz6VN3nOypZ1x3QFpVseG0="
+    },
+    {
+      "id": "hash-019",
+      "description": "the rule without server_only",
+      "ruleSet": { "version": 1, "rules": [{ "id": "R", "kind": "at_least_one_of", "fields": ["a", "b"], "message": { "key": "k" } }] },
+      "canonical": "{\"rules\":[{\"fields\":[\"a\",\"b\"],\"id\":\"R\",\"kind\":\"at_least_one_of\",\"message\":{\"key\":\"k\"}}],\"version\":1}",
+      "hash": "sha256-1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus="
+    },
+    {
+      "id": "hash-020",
+      "description": "an empty params object is hashed as written: a different hash from leaving it out",
+      "ruleSet": { "version": 1, "rules": [{ "id": "R", "kind": "at_least_one_of", "fields": ["a", "b"], "message": { "key": "k", "params": {} } }] },
+      "canonical": "{\"rules\":[{\"fields\":[\"a\",\"b\"],\"id\":\"R\",\"kind\":\"at_least_one_of\",\"message\":{\"key\":\"k\",\"params\":{}}}],\"version\":1}",
+      "hash": "sha256-iDFMw2H6qZW/k83Xdu9IscriHH1LkNSTB2J/dLl/D+s="
+    }
+  ]
+}
