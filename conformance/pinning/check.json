@@ -1,0 +1,304 @@
+{
+  "version": 1,
+  "suite": "pinning",
+  "description": "The server-side decision for a Validonce-Rules request header (rule-format-v1 \"Keeping clients current\"): absent, current or stale, and the hashes the client submitted.",
+  "cases": [
+    {
+      "id": "pin-001",
+      "description": "no header",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": null,
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "absent",
+        "submitted": []
+      }
+    },
+    {
+      "id": "pin-002",
+      "description": "an empty header",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": "",
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "absent",
+        "submitted": []
+      }
+    },
+    {
+      "id": "pin-003",
+      "description": "a header of spaces and tabs",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": " \t ",
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "absent",
+        "submitted": []
+      }
+    },
+    {
+      "id": "pin-004",
+      "description": "the current hash",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": ":HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=:",
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "current",
+        "submitted": [
+          "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M="
+        ]
+      }
+    },
+    {
+      "id": "pin-005",
+      "description": "the current hash without base64 padding (RFC 9651 parsers accept it)",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": ":HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M:",
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "current",
+        "submitted": [
+          "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M="
+        ]
+      }
+    },
+    {
+      "id": "pin-006",
+      "description": "an old hash",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": ":1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus=:",
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "stale",
+        "submitted": [
+          "sha256-1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus="
+        ]
+      }
+    },
+    {
+      "id": "pin-007",
+      "description": "several hashes, one current: membership, so current",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": ":1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus=:, :HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=:",
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "current",
+        "submitted": [
+          "sha256-1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus=",
+          "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M="
+        ]
+      }
+    },
+    {
+      "id": "pin-008",
+      "description": "several hashes, none current",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": ":1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus=:, :Uu9tbwJEIhfdQQYopR2tbbBk5zfIf+UEFN/WaUctpd4=:",
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "stale",
+        "submitted": [
+          "sha256-1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus=",
+          "sha256-Uu9tbwJEIhfdQQYopR2tbbBk5zfIf+UEFN/WaUctpd4="
+        ]
+      }
+    },
+    {
+      "id": "pin-009",
+      "description": "spaces and tabs around members",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": " :1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus=: ,\t:HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=:\t",
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "current",
+        "submitted": [
+          "sha256-1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus=",
+          "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M="
+        ]
+      }
+    },
+    {
+      "id": "pin-010",
+      "description": "the sha256-<base64> text form is not a byte sequence: the field does not parse, so absent",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "absent",
+        "submitted": []
+      }
+    },
+    {
+      "id": "pin-011",
+      "description": "one malformed member makes the whole field unparseable, so absent",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": ":HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=:, nope",
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "absent",
+        "submitted": []
+      }
+    },
+    {
+      "id": "pin-012",
+      "description": "base64url characters are not base64: absent",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": ":HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc-M=:",
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "absent",
+        "submitted": []
+      }
+    },
+    {
+      "id": "pin-013",
+      "description": "an alg=sha-256 parameter is allowed",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": ":HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=:;alg=sha-256",
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "current",
+        "submitted": [
+          "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M="
+        ]
+      }
+    },
+    {
+      "id": "pin-014",
+      "description": "a member with another alg is skipped; with nothing left, absent",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": ":HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=:;alg=sha-512",
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "absent",
+        "submitted": []
+      }
+    },
+    {
+      "id": "pin-015",
+      "description": "a member with another alg is skipped; the rest decide",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": ":HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=:;alg=sha-512, :1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus=:",
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "stale",
+        "submitted": [
+          "sha256-1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus="
+        ]
+      }
+    },
+    {
+      "id": "pin-016",
+      "description": "a digest that is not 32 bytes is skipped; with nothing left, absent",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": ":AAECAwQFBgcICQoLDA0ODw==:",
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "absent",
+        "submitted": []
+      }
+    },
+    {
+      "id": "pin-017",
+      "description": "other parameters are ignored",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": ":HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=:;v=2;x",
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "current",
+        "submitted": [
+          "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M="
+        ]
+      }
+    },
+    {
+      "id": "pin-018",
+      "description": "an accepted hash (grace) counts as current",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": ":1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus=:",
+      "acceptHashes": [
+        "sha256-1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus="
+      ],
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "current",
+        "submitted": [
+          "sha256-1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus="
+        ]
+      }
+    },
+    {
+      "id": "pin-019",
+      "description": "an accepted hash with a future expiry counts as current",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": ":1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus=:",
+      "acceptHashes": [
+        {
+          "hash": "sha256-1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus=",
+          "until": "2026-12-02T00:00:00Z"
+        }
+      ],
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "current",
+        "submitted": [
+          "sha256-1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus="
+        ]
+      }
+    },
+    {
+      "id": "pin-020",
+      "description": "an accepted hash past its expiry does not count",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": ":1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus=:",
+      "acceptHashes": [
+        {
+          "hash": "sha256-1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus=",
+          "until": "2026-11-30T00:00:00Z"
+        }
+      ],
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "stale",
+        "submitted": [
+          "sha256-1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus="
+        ]
+      }
+    },
+    {
+      "id": "pin-021",
+      "description": "an expiry equal to now has passed (until is exclusive)",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": ":1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus=:",
+      "acceptHashes": [
+        {
+          "hash": "sha256-1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus=",
+          "until": "2026-12-01T12:00:00Z"
+        }
+      ],
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "stale",
+        "submitted": [
+          "sha256-1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus="
+        ]
+      }
+    },
+    {
+      "id": "pin-022",
+      "description": "an accepted hash for another rule set does not make this one current",
+      "current": "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=",
+      "header": ":Uu9tbwJEIhfdQQYopR2tbbBk5zfIf+UEFN/WaUctpd4=:",
+      "acceptHashes": [
+        "sha256-1R8nSeMdPhZ4k0fyrNF+p3qZ7EpRYP/4ahxZuVBiOus="
+      ],
+      "now": "2026-12-01T12:00:00Z",
+      "expect": {
+        "outcome": "stale",
+        "submitted": [
+          "sha256-Uu9tbwJEIhfdQQYopR2tbbBk5zfIf+UEFN/WaUctpd4="
+        ]
+      }
+    }
+  ]
+}

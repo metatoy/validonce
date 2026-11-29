@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Stale rules (validonce problem type)</title>
+<style>body{font:16px/1.55 system-ui,sans-serif;max-width:44rem;margin:3rem auto;padding:0 1rem;color:#231f20;background:#f7f4ec}code,pre{font-size:.92em}pre{overflow-x:auto}a{color:#4f7a17}@media (prefers-color-scheme:dark){body{color:#f2efe6;background:#231f20}a{color:#8dc63f}}</style>
+</head>
+<body>
+<h1>Stale rules</h1>
+<p><code>https://schemas.metatoy.com/validonce/problems/stale-rules</code> is an RFC 9457 problem type. A server sends it with status <strong>412 Precondition Failed</strong> when a request says, in its <code>Validonce-Rules</code> header, that it was checked with cross-field rules the server no longer enforces, and the server is in <code>enforce</code> mode.</p>
+<pre>{
+  "type": "https://schemas.metatoy.com/validonce/problems/stale-rules",
+  "title": "The rules this request was checked with are out of date.",
+  "status": 412,
+  "validonce": {
+    "current": "sha256-&lt;base64&gt;",
+    "submitted": ["sha256-&lt;base64&gt;"]
+  }
+}</pre>
+<p><code>validonce.current</code> is the hash of the rule set the server enforces; <code>validonce.submitted</code> lists the hashes the request sent. A server may add <code>rules</code> (the current rule set) and <code>openapi</code> (where to fetch the current document).</p>
+<p><strong>What a client should do:</strong> fetch the current rules (or use <code>rules</code>), re-check the values the user entered, show any new errors, and keep the input. Nothing the user typed should be lost. If the values pass the new rules, the client may send the request again with the new hash.</p>
+<p>Spec: <a href="https://github.com/metatoy/validonce/blob/main/docs/rule-format-v1.md">validonce rule format v1</a>, section "Keeping clients current". This type is not registered with IANA; it is defined by validonce.</p>
+</body>
+</html>
