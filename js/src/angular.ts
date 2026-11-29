@@ -56,12 +56,20 @@ function withoutValidonce(
  * Use one validator instance per group (it remembers which controls it marked).
  */
 export function validonceGroupValidator(
-  rules: readonly Rule[] | { rules: readonly Rule[] },
+  rules:
+    | readonly Rule[]
+    | { readonly rules: readonly Rule[] }
+    | (() => readonly Rule[] | { readonly rules: readonly Rule[] }),
   options?: GroupValidatorOptions,
 ): ValidatorFn {
-  const list: readonly Rule[] = Array.isArray(rules)
-    ? rules
-    : (rules as { rules: readonly Rule[] }).rules;
+  // Read on every run, so a LiveRules, a signal or a function can change the rules; call
+  // group.updateValueAndValidity() after a change to re-check (subscribe to a LiveRules for that).
+  const current = (): readonly Rule[] => {
+    const r = typeof rules === "function" ? rules() : rules;
+    return Array.isArray(r)
+      ? (r as readonly Rule[])
+      : (r as { readonly rules: readonly Rule[] }).rules;
+  };
   const marked = new Set<AbstractControl>();
   return (control: AbstractControl): ValidationErrors | null => {
     const group = control as FormGroup;
@@ -69,6 +77,7 @@ export function validonceGroupValidator(
     const value: unknown = group.getRawValue();
     if (typeof value !== "object" || value === null || Array.isArray(value))
       return null;
+    const list = current();
     const issues = evaluate(list, value as Record<string, unknown>, {
       side: "client",
     });

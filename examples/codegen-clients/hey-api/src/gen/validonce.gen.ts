@@ -118,5 +118,16 @@ const _rules = {
   }
 } as const satisfies Record<string, RuleSet>;
 
+/** Each schema's rule-set hash, sent in the Validonce-Rules header so the server can spot stale rules. */
+export const _hashes = {
+  "Contact": "sha256-gqgEdO+VMzMrCz8v0AsqRs5nPyZfBoHVwIBKNjWS2us=",
+  "Signup": "sha256-QiJb0NllG4kKTUsu1XqtY/jFQQ60Jhv+SVGTl8KgRUw="
+} as const;
+
+/** The Validonce-Rules request header for the schemas a request was checked with. */
+export function rulesHeaderFor(...schemas: (keyof typeof _hashes)[]): Record<string, string> {
+  return { "Validonce-Rules": schemas.map((s) => ":" + _hashes[s].slice(7) + ":").join(", ") };
+}
+
 export const zContact = _withRules(_gen.zContact, _rules["Contact"]);
 export const zSignup = _withRules(_gen.zSignup, _rules["Signup"]);

@@ -6,6 +6,7 @@
 
 import { dependentFields } from "./deps";
 import { evaluate } from "./evaluate";
+import { isLiveRules } from "./live";
 import type { Catalog } from "./messages";
 import { fieldErrorsFromIssues, issuesFromResponse } from "./server-errors";
 import type { Rule } from "./types";
@@ -33,6 +34,11 @@ export interface Attached {
   validate(): ValidationResult;
   /** Show the issues in a 422 response body (ASP.NET or FastAPI) in the same places. */
   applyServerErrors(body: unknown): Record<string, string>;
+  /**
+   * Swap in new rules (after a stale-rules 412, say) and re-validate what is in the form now; the
+   * values are kept. With a LiveRules this happens by itself on `replace`.
+   */
+  replaceRules(rules: RulesInput): ValidationResult;
   /** Remove listeners, messages and the attributes this library added. */
   detach(): void;
 }
@@ -161,9 +167,9 @@ export function attachRules(
   rules: RulesInput,
   options: AttachOptions = {},
 ): Attached {
-  const ruleList = listRules(rules);
+  let ruleList = listRules(rules);
   const messages = options.messages;
-  const deps = dependentFields(ruleList);
+  let deps = dependentFields(ruleList);
   const slots = new Map<string, ErrorSlot>();
   const addedDescribedBy = new Map<Control, string>();
   let counter = 0;
@@ -251,6 +257,18 @@ export function attachRules(
     for (const name of controlsByName(form).keys()) show(name, null);
   }
 
+  function replaceRules(next: RulesInput): ValidationResult {
+    ruleList = listRules(next);
+    deps = dependentFields(ruleList);
+    return validate();
+  }
+
+  const unsubscribe = isLiveRules(rules)
+    ? rules.subscribe((live) => {
+        replaceRules(live.rules);
+      })
+    : undefined;
+
   function evaluateNow(): Record<string, string> {
     const issues = evaluate(ruleList, readForm(form), { side: "client" });
     return fieldErrorsFromIssues(issues, messages, ruleList);
@@ -297,6 +315,7 @@ export function attachRules(
   form.addEventListener("submit", onSubmit);
 
   function detach(): void {
+    unsubscribe?.();
     form.removeEventListener("input", onInput);
     form.removeEventListener("change", onInput);
     form.removeEventListener("submit", onSubmit);
@@ -322,5 +341,5 @@ export function attachRules(
     slots.clear();
   }
 
-  return { validate, applyServerErrors, detach };
+  return { validate, applyServerErrors, replaceRules, detach };
 }

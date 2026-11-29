@@ -40,14 +40,16 @@ export interface ValidonceIssueParams {
  */
 export function withRules<T extends z.ZodObject>(
   schema: T,
-  rules: readonly Rule[] | { rules: readonly Rule[] },
+  rules: readonly Rule[] | { readonly rules: readonly Rule[] },
   options?: WithRulesOptions,
 ): T {
-  const list: readonly Rule[] = Array.isArray(rules)
-    ? rules
-    : (rules as { rules: readonly Rule[] }).rules;
+  // Read on every parse, so a LiveRules (liveRules()) can be replaced while the form is open.
+  const current = (): readonly Rule[] =>
+    Array.isArray(rules)
+      ? (rules as readonly Rule[])
+      : (rules as { readonly rules: readonly Rule[] }).rules;
   const known = new Set(Object.keys(schema.shape));
-  for (const rule of list) {
+  for (const rule of current()) {
     for (const field of ruleFields(rule)) {
       if (!known.has(field)) {
         throw new Error(
@@ -61,6 +63,7 @@ export function withRules<T extends z.ZodObject>(
     const value: unknown = payload.value;
     if (typeof value !== "object" || value === null || Array.isArray(value))
       return;
+    const list = current();
     for (const issue of evaluate(list, value as Record<string, unknown>, {
       side: "client",
     })) {

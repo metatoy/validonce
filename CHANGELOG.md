@@ -18,6 +18,14 @@ All notable changes to validonce. Versions follow semantic versioning; before 1.
   - **FastAPI:** `Depends(rules_check(Signup, mode="enforce"))` and `add_rules_exception_handler(app)` (`validonce.fastapi`, extra `validonce[fastapi]`). Dependencies run before body validation.
   - **Go / Huma:** `humaonce.RulesCheck(rules, humaonce.RulesOptions{Mode: validonce.RulesEnforce})` as an operation middleware.
   - **Spring Boot:** `validonce.rules.mode=report|enforce`, `validonce.rules.accept-hashes[n].hash/until`, `expose-current`, `include-rules`, `openapi`; an interceptor that runs before the body is read; a `StaleRulesListener` bean for metrics.
+- **Keeping clients current, the TypeScript client:**
+  - `liveRules(rules, { schema })` holds rules that can be swapped while a form is open. `withRules` (Zod, so react-hook-form and VeeValidate too), `validonceGroupValidator` (Angular; it also takes a signal or function) and `attachRules` read the current rules each time they validate, so a swap never rebuilds the form or loses input. `attachRules` re-checks the form on its own and gains `replaceRules()`.
+  - `rulesHeader(live)` builds the `Validonce-Rules` header.
+  - `isStaleRules(status, body)` and `staleRulesFrom(body)` read the 412, including FastAPI's default `{ detail }` wrapping.
+  - `recoverStaleRules(live, body)` takes the rules from the 412 or refetches the OpenAPI document, then swaps them.
+  - `watchRules(url, live)` polls the document with `If-None-Match`, and `isBehind(live, response.headers)` reads `Validonce-Rules-Current`.
+  - `<validonce-form>` gains `rulesHeader()` and `recoverStaleRules(body)`.
+  - `validonce wrap` (and the kubb, Hey API and orval plugins) also writes `_hashes` and `rulesHeaderFor("Signup")`.
 - Shared cases in `conformance/hash/`: 20 rule sets, 400 numbers and the golden documents' hashes (schema: `hash-case-v1.json`). The expected values agree with an independent JCS implementation.
 
 ### Changed
