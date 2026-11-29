@@ -12,6 +12,11 @@ import {
   validonceHook,
   withRules,
 } from "../src/fastify";
+import {
+  type RulesPinningOptions,
+  ruleSetHash,
+  rulesHeaderValue,
+} from "../src/index";
 import { issuesFromProblemDetails } from "../src/server-errors";
 import { signupRules } from "./fixtures/signup";
 
@@ -30,7 +35,7 @@ const Signup = withRules(
   signupRules,
 );
 
-async function build() {
+async function build(options: RulesPinningOptions = {}) {
   const app = Fastify({ ajv: { customOptions: { keywords: ajvKeywords } } });
   await app.register(swagger, {
     openapi: { openapi: "3.1.0", info: { title: "t", version: "1" } },
@@ -41,7 +46,7 @@ async function build() {
     "/signups",
     {
       schema: { body: { $ref: "Signup#" } },
-      preHandler: validonceHook(Signup),
+      preHandler: validonceHook(Signup, options),
     },
     async () => ({ ok: true }),
   );
@@ -99,7 +104,7 @@ describe("validonce/fastify", () => {
 
   it("publishes x-validonce on the component schema", async () => {
     const app = await build();
-    const doc = app.swagger() as {
+    const doc = app.swagger() as unknown as {
       components: { schemas: Record<string, { "x-validonce"?: unknown }> };
     };
     expect(doc.components.schemas.Signup?.["x-validonce"]).toEqual(signupRules);
@@ -109,5 +114,93 @@ describe("validonce/fastify", () => {
     expect(rulesOf(Signup)).toEqual(signupRules);
     expect(rulesOf({})).toBeUndefined();
     expect(() => validonceHook({})).toThrow(TypeError);
+  });
+});
+
+describe("Validonce-Rules (keeping clients current)", () => {
+  const current = ruleSetHash(Signup["x-validonce"]);
+  const old = ruleSetHash({ version: 1, rules: [] });
+  const post = (
+    app: Awaited<ReturnType<typeof build>>,
+    payload: object,
+    hash?: string,
+  ) =>
+    app.inject({
+      method: "POST",
+      url: "/signups",
+      payload,
+      headers: hash ? { "validonce-rules": rulesHeaderValue(hash) } : {},
+    });
+
+  it("hashes the rules exactly as @fastify/swagger publishes them", async () => {
+    const app = await build({ mode: "enforce" });
+    const doc = app.swagger() as unknown as {
+      components: { schemas: Record<string, { "x-validonce": unknown }> };
+    };
+    expect(ruleSetHash(doc.components.schemas.Signup?.["x-validonce"])).toBe(
+      current,
+    );
+  });
+
+  it("enforce: a stale request gets 412 before the rules run; current and absent are handled", async () => {
+    const app = await build({ mode: "enforce" });
+    const stale = await post(app, { ...ok, plan: "pro" }, old);
+    expect(stale.statusCode).toBe(412);
+    expect(stale.headers["content-type"]).toContain("application/problem+json");
+    expect(stale.json()).toMatchObject({
+      status: 412,
+      validonce: { current, submitted: [old] },
+    });
+    expect((await post(app, ok, current)).statusCode).toBe(200);
+    expect((await post(app, ok)).statusCode).toBe(200);
+    expect((await post(app, { ...ok, plan: "pro" }, current)).statusCode).toBe(
+      422,
+    );
+  });
+
+  it("report: a stale request is handled and flagged; off ignores the header", async () => {
+    const seen: string[] = [];
+    const app = await build({
+      mode: "report",
+      onStale: (c) => seen.push(c.outcome),
+    });
+    const r = await post(app, ok, old);
+    expect(r.statusCode).toBe(200);
+    expect(r.headers["validonce-rules-status"]).toBe(
+      `stale; current=:${current.slice(7)}:`,
+    );
+    expect(seen).toEqual(["stale"]);
+    const off = await build();
+    expect(
+      (await post(off, ok, old)).headers["validonce-rules-status"],
+    ).toBeUndefined();
+  });
+
+  it("grace hashes, early notice and the rules in the 412 body", async () => {
+    const app = await build({
+      mode: "enforce",
+      acceptHashes: [{ hash: old, until: "2999-01-01T00:00:00Z" }],
+      exposeCurrent: true,
+      includeRules: true,
+    });
+    const r = await post(app, ok, old);
+    expect(r.statusCode).toBe(200);
+    expect(r.headers["validonce-rules-current"]).toBe(
+      rulesHeaderValue(current),
+    );
+    const other = ruleSetHash({
+      version: 1,
+      rules: [
+        {
+          id: "x",
+          kind: "at_least_one_of",
+          fields: ["a", "b"],
+          message: { key: "k" },
+        },
+      ],
+    });
+    const s = await post(app, ok, other);
+    expect(s.statusCode).toBe(412);
+    expect(ruleSetHash(s.json().rules)).toBe(current);
   });
 });

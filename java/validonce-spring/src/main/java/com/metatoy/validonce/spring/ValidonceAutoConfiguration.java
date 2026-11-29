@@ -11,14 +11,38 @@ import org.springframework.boot.autoconfigure.condition.ConditionalOnClass;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnMissingBean;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnWebApplication;
 import org.springframework.boot.autoconfigure.jackson.JacksonAutoConfiguration;
+import org.springframework.boot.context.properties.EnableConfigurationProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.web.servlet.config.annotation.InterceptorRegistry;
+import org.springframework.web.servlet.config.annotation.WebMvcConfigurer;
 import org.springframework.web.servlet.mvc.method.annotation.RequestMappingHandlerMapping;
 
-/** Registers the 422 handler, the startup check and, when springdoc is present, the OpenAPI customizer. */
+/**
+ * Registers the 422 handler, the startup check, the {@code Validonce-Rules} check ({@code validonce.rules.*},
+ * off by default) and, when springdoc is present, the OpenAPI customizer.
+ */
 @AutoConfiguration(after = JacksonAutoConfiguration.class)
 @ConditionalOnWebApplication(type = ConditionalOnWebApplication.Type.SERVLET)
+@EnableConfigurationProperties(ValidonceRulesProperties.class)
 public class ValidonceAutoConfiguration {
+
+    @Bean
+    @ConditionalOnMissingBean
+    public ValidonceRulesInterceptor validonceRulesInterceptor(ValidonceTypes types, ValidonceRulesProperties properties,
+            ObjectMapper mapper, ObjectProvider<StaleRulesListener> listeners) {
+        return new ValidonceRulesInterceptor(types, properties, mapper, listeners);
+    }
+
+    @Bean
+    public WebMvcConfigurer validonceRulesInterceptorRegistration(ValidonceRulesInterceptor interceptor) {
+        return new WebMvcConfigurer() {
+            @Override
+            public void addInterceptors(InterceptorRegistry registry) {
+                registry.addInterceptor(interceptor);
+            }
+        };
+    }
 
     @Bean
     @ConditionalOnMissingBean
