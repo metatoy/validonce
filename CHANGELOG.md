@@ -4,6 +4,15 @@ All notable changes to validonce. Versions follow semantic versioning; before 1.
 
 ## Unreleased
 
+### Added
+- **Rule-set identity:** a hash of a rule set's content, so a client and a server can check they hold the same rules. SHA-256 over the RFC 8785 (JCS) form of the `x-validonce` value, written `sha256-<base64>` as in Subresource Integrity. In every language, with no new dependencies:
+  - TypeScript: `ruleSetHash`, `ruleSetsHashes`, `canonicalJson`. Synchronous, with its own SHA-256, so it also runs in React Native.
+  - Python: `rule_set_hash`, `rule_sets_hashes`, `canonical_json`.
+  - C#: `RuleSetHash.Compute`, `ComputeAll`, `CanonicalJson`, and `RuleSet.Hash()`.
+  - Go: `RuleSetHash`, `RuleSetsHashes`, `CanonicalJSON`, and `RuleSet.Hash()`.
+  - Java: `RuleSetHash.of`, `all`, `canonicalJson`, and `RuleSet.hash()`.
+- Shared cases in `conformance/hash/`: 20 rule sets, 400 numbers and the golden documents' hashes (schema: `hash-case-v1.json`). The expected values agree with an independent JCS implementation.
+
 ### Changed
 - **Invalid rule sets are defined and rejected the same way everywhere.** The spec's new "Invalid rule sets" section, and 43 shared cases in `conformance/invalid/` (schema: `invalid-case-v1.json`). The parsers in all five languages now reject unknown keys, ids outside `^[A-Za-z0-9_.:-]+$`, duplicate ids, empty names, and `compare` constants that don't fit their `type` (such a rule could never fail). No valid rule's result changes. `rules-v1.json` checks the constants too.
 - MCP `check_rules` reports each invalid rule by id (`invalid_rule`) and keeps checking the rest.

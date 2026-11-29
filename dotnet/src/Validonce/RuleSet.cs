@@ -14,6 +14,9 @@ public sealed record RuleSet(int Version, IReadOnlyList<Rule> Rules)
     /// <summary>The rule-format JSON object (the value of <c>x-validonce</c>).</summary>
     public JsonObject ToJson() => RuleJson.Write(this);
 
+    /// <summary>The rule set's identity, <c>sha256-&lt;base64&gt;</c>, computed over <see cref="ToJson"/>: the form exporters publish.</summary>
+    public string Hash() => RuleSetHash.Compute(ToJson());
+
     /// <summary>Parses rule-format JSON text.</summary>
     /// <exception cref="ValidonceFormatException">The text is not valid version-1 rule data.</exception>
     public static RuleSet Parse(string json)

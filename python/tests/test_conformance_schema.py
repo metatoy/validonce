@@ -196,3 +196,23 @@ def test_invalid_rule_sets_are_rejected_by_the_schema() -> None:
                     f"{case['id']}: the schema rejects it, so drop schemaRejects: false"
                 )
     assert not problems, "\n".join(problems)
+
+
+def test_hash_cases_follow_their_schema() -> None:
+    """conformance/hash files validate against hash-case-v1.json (whose rule sets must pass
+    rules-v1.json), ids are unique, and every golden case names a real golden document."""
+    docs = [_load(p) for p in sorted(SCHEMA_DIR.glob("*.schema.json"))]
+    registry = Registry().with_resources(
+        (d["$id"], Resource.from_contents(d, default_specification=DRAFT202012)) for d in docs
+    )
+    validator = Draft202012Validator(_load(SCHEMA_DIR / "hash-case.schema.json"), registry=registry)
+    ids: list[str] = []
+    for path in sorted((ROOT / "conformance" / "hash").glob("*.json")):
+        doc = _load(path)
+        errors = [f"{path.name}: {e.json_path}: {e.message}" for e in validator.iter_errors(doc)]
+        assert not errors, "\n".join(errors)
+        for c in doc["cases"]:
+            ids.append(c["id"])
+            if "document" in c:
+                assert (ROOT / "conformance" / "golden" / c["document"]).is_file(), c["document"]
+    assert ids and len(ids) == len(set(ids)), "hash case ids must be unique"

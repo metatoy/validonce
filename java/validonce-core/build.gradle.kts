@@ -19,10 +19,16 @@ dependencies {
 
 val conformanceDir = rootDir.parentFile.resolve("conformance/rules")
 val invalidDir = rootDir.parentFile.resolve("conformance/invalid")
+val hashDir = rootDir.parentFile.resolve("conformance/hash")
+val goldenDir = rootDir.parentFile.resolve("conformance/golden")
 
 tasks.test {
     systemProperty("validonce.conformance", conformanceDir.absolutePath)
     systemProperty("validonce.invalid", invalidDir.absolutePath)
     inputs.dir(conformanceDir)
     inputs.dir(invalidDir)
+    systemProperty("validonce.hash", hashDir.absolutePath)
+    systemProperty("validonce.golden", goldenDir.absolutePath)
+    inputs.dir(hashDir)
+    inputs.dir(goldenDir)
 }

@@ -155,6 +155,32 @@ How a server reports failing rules to a client. This is a convention for impleme
 }
 ```
 
+## Rule-set identity
+
+A rule set has an identity: a hash of its content. Two parties can compare hashes to check that they hold the same rules without sending them (for example, a client tells the server which rules it validated with). This is a convention for implementations, not part of the rule data, so it does not change the format version.
+
+- **Input:** one `x-validonce` value, exactly as it is published: `{ "version": 1, "rules": [...] }`, `server_only` rules included. It MUST be a valid rule set (see "Invalid rule sets"); an invalid one has no hash. Keys written in the source with their default (`"server_only": false`, `"params": {}`) are hashed as written, so an exporter SHOULD publish one consistent form, and a party computing a hash to compare MUST hash the published value, not a copy rebuilt from a model.
+- **Canonical form:** RFC 8785, the JSON Canonicalization Scheme (JCS):
+  - object keys sorted by their UTF-16 code units (so `"😀"` sorts before `"ﬁ"`), at every level; array order kept;
+  - no whitespace;
+  - strings as ECMAScript's `JSON.stringify` writes them: only `"`, `\` and the control characters U+0000 to U+001F escaped (`\b \f \n \r \t`, the rest as lowercase `\u00xx`), everything else as UTF-8, including `/`, U+007F and U+2028;
+  - every number as an IEEE 754 double (pinned behavior 5) written as ECMAScript's `Number.prototype.toString` writes it: `1.0` and `1E2` become `1` and `100`, `-0` becomes `0`, `1e21` becomes `1e+21`, `0.000001` stays as is and `1e-7` becomes `1e-7`. Integers beyond 2^53 are rounded to a double first.
+  - The rule data MUST be I-JSON (RFC 7493): strings are valid Unicode, with no lone surrogates.
+- **Hash:** SHA-256 over the UTF-8 bytes of the canonical form.
+- **Written as text** (JSON, the command line, docs): `sha256-` and the standard base64 of the digest, with padding, as in Subresource Integrity: `sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=` is the hash of `{"version":1,"rules":[]}`.
+- **In HTTP headers:** a Structured Field byte sequence (RFC 9651) holding the same digest: `:HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=:`, the encoding RFC 9530 uses for digests.
+- **One hash per schema.** In an OpenAPI document, each component schema that carries `x-validonce` has its own hash.
+
+`conformance/hash/` holds the shared cases, following `conformance/schema/hash-case.schema.json` (published as <https://schemas.metatoy.com/validonce/hash-case-v1.json>):
+
+| File | What it pins |
+|---|---|
+| `rule-sets.json` | 20 rule sets with their canonical form and hash: key order, whitespace, number forms, escaping, Unicode, nested conditions, `server_only`, rule order |
+| `numbers.json` | 400 doubles (random bit patterns and boundary values) and their ECMAScript form |
+| `golden.json` | the hash of every rule set in each document in `conformance/golden/` |
+
+Each language's API: `ruleSetHash` / `ruleSetsHashes` (TypeScript), `rule_set_hash` / `rule_sets_hashes` (Python), `RuleSetHash.Compute` / `ComputeAll` (C#), `RuleSetHash` / `RuleSetsHashes` (Go), `RuleSetHash.of` / `all` (Java).
+
 ## Conformance cases
 
 `conformance/rules/*.json` files follow `conformance/schema/case.schema.json` (published as <https://schemas.metatoy.com/validonce/conformance-case-v1.json>, so another implementation can run the same cases):
@@ -210,6 +236,7 @@ Version 1 is stable. Its published schemas (`rules-v1.json` and the files beside
 
 | Date | Change |
 |---|---|
+| 2026-11-29 | "Rule-set identity": SHA-256 over the RFC 8785 form, written `sha256-<base64>`; 426 cases in `conformance/hash/` |
 | 2026-11-28 | **Stable.** Conformance language and the three roles. "Invalid rule sets": closed objects, unique ids, non-empty names, and `compare` constants that must fit their `type` (`rules-v1.json` checks the constants too; 43 cases in `conformance/invalid/`). Pinned: `-0` equals `0`, integers beyond 2^53, the `-00:00` offset, leap seconds, ASCII digits only. Issue paths as JSON Pointers. OpenAPI 3.1 dialect (`dialect-oas31-v1.json`) and the vocabulary meta-schema (`meta/rules-v1.json`) |
 | 2026-11-24 | "Transport" (problem details with a `validonce` member). Canonical schema URLs on schemas.metatoy.com, the vocabulary and `dialect-v1.json` (validonce 0.3.3 and 0.4.0) |
 | 2026-11-22 | Version 1 released with validonce 0.1.0 |
