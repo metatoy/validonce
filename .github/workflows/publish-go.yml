@@ -18,6 +18,8 @@ permissions:
   contents: read
 jobs:
   tag:
+    # validonce-mcp has its own releases (validonce-mcp-v*, published by publish-npm.yml); skip them here.
+    if: github.event_name != 'release' || !startsWith(github.event.release.tag_name, 'validonce-mcp-')
     runs-on: ubuntu-latest
     permissions:
       contents: write # push the go/v* tag
