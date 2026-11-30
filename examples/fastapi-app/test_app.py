@@ -146,3 +146,15 @@ def test_next_cors_allows_and_exposes_the_validonce_headers() -> None:
 def test_next_body_over_16_kb_is_413() -> None:
     r = client.post("/contacts/next/enforce", json={**VALID_NEXT, "street": "x" * 20_000})
     assert r.status_code == 413
+
+
+def test_contacts_next_report_flags_a_stale_request_that_also_breaks_the_new_rule():
+    # The playground's report case: Canada without a postal code, sent with the old rules' hash.
+    # FastAPI answers its own 422; the stale flag must survive on it.
+    r = client.post(
+        "/contacts/next/report",
+        json={"email": "a@example.test", "country": "CA"},
+        headers={"Validonce-Rules": STALE},
+    )
+    assert r.status_code == 422
+    assert r.headers["validonce-rules-status"].startswith("stale; current=:")

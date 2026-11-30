@@ -22,6 +22,8 @@ from collections.abc import Callable
 from typing import Any
 
 from fastapi import FastAPI, HTTPException, Request, Response
+from fastapi.exception_handlers import request_validation_exception_handler
+from fastapi.exceptions import RequestValidationError
 from fastapi.responses import JSONResponse
 
 from .hash import rule_set_hash
@@ -50,15 +52,38 @@ class StaleRulesError(HTTPException):
         self.problem = problem
 
 
+_STATE = "validonce_rules_headers"
+
+
+def _headers_of(request: Request) -> dict[str, str]:
+    return dict(getattr(request.state, _STATE, {}))
+
+
 def add_rules_exception_handler(app: FastAPI) -> None:
-    """Send :class:`StaleRulesError` as ``application/problem+json`` (without it, FastAPI wraps the
-    problem in ``{"detail": ...}``)."""
+    """Send :class:`StaleRulesError` as ``application/problem+json`` (without it, FastAPI wraps
+    the problem in ``{"detail": ...}``), and keep the ``Validonce-Rules-*`` response headers on
+    error responses. FastAPI builds a fresh response for a 422 or an exception, so the headers a
+    dependency set on its ``Response`` would be lost; a stale request in report mode that also
+    fails validation is exactly the case that needs ``Validonce-Rules-Status``."""
 
-    async def handler(_request: Request, exc: Exception) -> JSONResponse:
+    async def stale(request: Request, exc: Exception) -> JSONResponse:
         assert isinstance(exc, StaleRulesError)
-        return JSONResponse(exc.problem, status_code=412, media_type="application/problem+json")
+        return JSONResponse(
+            exc.problem,
+            status_code=412,
+            media_type="application/problem+json",
+            headers=_headers_of(request),
+        )
 
-    app.add_exception_handler(StaleRulesError, handler)
+    async def invalid(request: Request, exc: Exception) -> Response:
+        assert isinstance(exc, RequestValidationError)
+        response = await request_validation_exception_handler(request, exc)
+        for k, v in _headers_of(request).items():
+            response.headers[k] = v
+        return response
+
+    app.add_exception_handler(StaleRulesError, stale)
+    app.add_exception_handler(RequestValidationError, invalid)
 
 
 def rules_check(
@@ -82,8 +107,11 @@ def rules_check(
     def check(request: Request, response: Response) -> None:
         if mode == "off":
             return
+        headers: dict[str, str] = {}
+        setattr(request.state, _STATE, headers)  # error handlers re-apply these
         if expose_current:
-            response.headers[RULES_CURRENT_HEADER] = rules_header_value(current)
+            headers[RULES_CURRENT_HEADER] = rules_header_value(current)
+            response.headers[RULES_CURRENT_HEADER] = headers[RULES_CURRENT_HEADER]
         values = request.headers.getlist(RULES_HEADER)
         result = check_rules(", ".join(values) if values else None, current, accept_hashes)
         if result.outcome != "stale":
@@ -91,7 +119,8 @@ def rules_check(
         if on_stale is not None:
             on_stale(result, request)
         if mode == "report":
-            response.headers[RULES_STATUS_HEADER] = rules_status_value(current)
+            headers[RULES_STATUS_HEADER] = rules_status_value(current)
+            response.headers[RULES_STATUS_HEADER] = headers[RULES_STATUS_HEADER]
             return
         raise StaleRulesError(
             stale_rules_problem(result, rules if include_rules else None, openapi)
