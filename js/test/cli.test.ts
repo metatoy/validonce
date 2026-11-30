@@ -16,7 +16,7 @@ function run(argv: string[]) {
   let out = "";
   let err = "";
   const code = main(argv, { out: (s) => (out += s), err: (s) => (err += s) });
-  return { code, out, err };
+  return { code: code as number, out, err };
 }
 
 const tmp = () => mkdtempSync(join(tmpdir(), "validonce-cli-"));

@@ -167,6 +167,35 @@ Writes every schema's `x-validonce` (or only the `--schema` names; `Name-Input` 
 
 The npm `validonce` command is this TypeScript tool. The .NET and Python `validonce` commands are separate tools with their own options.
 
+## Pin and check rule sets: `validonce hash` and `validonce check`
+
+Each schema's rules have a hash (`sha256-<base64>`). A client sends it in the `Validonce-Rules` header, and a server can tell when the client's rules are stale. `extract` writes the hashes as `export const hashes`, and `wrap` writes `_hashes` in the companion file.
+
+```sh
+npx validonce hash openapi.json
+npx validonce hash https://api.example.test/openapi.json --schema Signup --json
+npx validonce check --against https://api.example.test/openapi.json --rules src/gen/validonce.gen.ts
+```
+
+`hash` prints one `<hash>  <schema>` line per schema (or a JSON object with `--json`). Use it to fill a server's `acceptHashes`. The source can be an OpenAPI document, a rules file, a generated TypeScript module, or an http(s) URL.
+
+`check` compares the hashes your client bundled (`--rules`) with the ones the server publishes (`--against`). It prints `current`, `stale` (with both hashes) or `missing` for each schema, and exits 1 if any schema is not current. `--schema` limits the check, and `--json` prints `{ "ok": bool, "schemas": [...] }`. Exit codes: 0 done (for `check`, every schema current), 1 no `x-validonce` found or drift, 2 usage error or unreadable input.
+
+Run it in CI so a deploy that changes the server's rules fails the client build until the client is regenerated:
+
+```yaml
+# .github/workflows/rules.yml
+on: [pull_request, workflow_dispatch]
+jobs:
+  rules-current:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 20 }
+      - run: npx validonce check --against https://api.example.test/openapi.json --rules src/gen/validonce.gen.ts
+```
+
 ## Attach rules to orval or kubb output: `validonce wrap`
 
 orval and kubb turn an OpenAPI document into Zod schemas but drop `x-validonce`. `wrap` writes a companion module that attaches the rules to those schemas:

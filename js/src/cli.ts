@@ -4,7 +4,9 @@
 import { readFileSync, realpathSync, writeFileSync } from "node:fs";
 import { basename, dirname, relative } from "node:path";
 import { fileURLToPath } from "node:url";
+import { checkCommand, hashCommand } from "./cli-hash";
 import { collect, sortKeys } from "./collect";
+import { ruleSetHash } from "./hash";
 import { translateCrd, translateKubernetesOpenApi } from "./kubernetes";
 import { type RuleSet, ValidonceFormatError } from "./types";
 import { type WrapStyle, wrap } from "./wrap";
@@ -22,6 +24,9 @@ Usage:
   validonce wrap --openapi <openapi.json> --zod <schemas.ts> -o <schemas.rules.ts>
                  [--style auto|orval|kubb|hey-api] [--map <Name>=<export>]...
   validonce k8s <crd.json|openapi.json|-> [-o <file>] [--catalog <file>] [--report]
+  validonce hash <openapi.json|URL|rules file> [--schema <Name>]... [--json]
+  validonce check --against <openapi.json|URL> --rules <validonce.gen.ts|rules file|openapi.json>
+                  [--schema <Name>]... [--json]
 
 Options:
   -o, --out <file>     write to <file> (default: standard output; "-" is also standard output)
@@ -49,8 +54,13 @@ or are only reported; a dry run against the API server covers them.
   --catalog <file>     write the message catalog (rule message keys to the CEL messages)
   --report             print one line per CEL rule (translated or server_only, and why) to stderr
 
-Exit codes: 0 done, 1 no x-validonce found or wrap could not match (nothing is written),
-2 usage error or unreadable input.
+hash prints the rule-set hash of each schema (sha256-<base64>), for a server's acceptHashes or a
+client's Validonce-Rules header. check compares the hashes a client bundled (a validonce.gen.ts from
+wrap or a generator plugin, extract output, or another OpenAPI document) with the ones the server
+publishes, and fails when any schema is stale or missing: run it in CI against your API.
+
+Exit codes: 0 done (check: every schema current), 1 no x-validonce found or wrap could not match (nothing is written),
+check found drift, 2 usage error or unreadable input.
 `;
 
 function version(): string {
@@ -69,6 +79,8 @@ function render(
   for (const n of names) body[n] = sorted[n];
   const json = JSON.stringify(body, null, 2);
   if (format === "json") return `${json}\n`;
+  const hashes: Record<string, string> = {};
+  for (const n of names) hashes[n] = ruleSetHash(sorted[n]);
   return [
     "// SPDX-License-Identifier: Apache-2.0",
     "// Copyright 2026 Metatoy LLC",
@@ -77,6 +89,9 @@ function render(
     'import type { RuleSet } from "validonce";',
     "",
     `export const rules = ${json} as const satisfies Record<string, RuleSet>;`,
+    "",
+    "/** Each schema's rule-set hash, for the Validonce-Rules header and `validonce check`. */",
+    `export const hashes = ${JSON.stringify(hashes, null, 2)} as const;`,
     "",
   ].join("\n");
 }
@@ -182,7 +197,8 @@ function wrapCommand(
 }
 
 /**
- * The CLI. Returns the exit code (0, 1 or 2); never calls `process.exit`.
+ * The CLI. Returns the exit code (0, 1 or 2), as a promise for `hash` and `check` (they may fetch); never
+ * calls `process.exit`.
  * Nothing is written when the code is not 0.
  */
 function k8sCommand(
@@ -279,7 +295,10 @@ function k8sCommand(
   return 0;
 }
 
-export function main(argv: readonly string[], io?: Partial<Io>): number {
+export function main(
+  argv: readonly string[],
+  io?: Partial<Io>,
+): number | Promise<number> {
   const out = io?.out ?? ((s: string) => void process.stdout.write(s));
   const err = io?.err ?? ((s: string) => void process.stderr.write(s));
   const usage = (msg: string): number => {
@@ -299,6 +318,8 @@ export function main(argv: readonly string[], io?: Partial<Io>): number {
   }
   if (args[0] === "wrap") return wrapCommand(args.slice(1), out, err, usage);
   if (args[0] === "k8s") return k8sCommand(args.slice(1), out, err, usage);
+  if (args[0] === "hash") return hashCommand(args.slice(1), out, err, usage);
+  if (args[0] === "check") return checkCommand(args.slice(1), out, err, usage);
   if (args[0] !== "extract") return usage(`unknown command "${args[0]}"`);
   args.shift();
 
@@ -383,4 +404,7 @@ function isEntry(): boolean {
   }
 }
 
-if (isEntry()) process.exitCode = main(process.argv.slice(2));
+if (isEntry())
+  void Promise.resolve(main(process.argv.slice(2))).then((code) => {
+    process.exitCode = code;
+  });
