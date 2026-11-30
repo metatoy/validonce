@@ -25,7 +25,7 @@ Try it without installing anything: the button opens a ready-to-run demo (ASP.NE
 
 <p align="center"><img alt="A sign-up form: the browser shows 'Company is required on the Pro plan'; with browser checks off, the server answers 422 and the same error appears under the same field" src="assets/demo/validonce-demo.gif" width="420"></p>
 
-> **Status: v0.5.** Adds Kubernetes custom resources (CEL rules translated to `x-validonce`) and plugins for the kubb, Hey API and orval client generators. v0.4 added Go, Spring Boot (Java and Kotlin), Fastify, NestJS, Vue and plain HTML forms; v0.3 added `validonce wrap` and the Codespaces demo. The full history is in the [changelog](CHANGELOG.md).
+> **Status: v0.6.** Keeps clients current: a client sends a hash of the rules it checked with, a server can report or refuse a stale request, and the form swaps in the current rules without losing input ([guide](docs/keeping-clients-current.md)). Adds `validonce hash` and `validonce check`, and marks rule format v1 stable. v0.5 added Kubernetes custom resources and plugins for kubb, Hey API and orval; v0.4 added Go, Spring Boot (Java and Kotlin), Fastify, NestJS, Vue and plain HTML forms; v0.3 added `validonce wrap` and the Codespaces demo. The full history is in the [changelog](CHANGELOG.md).
 
 ## How it works
 
@@ -98,7 +98,7 @@ go get github.com/metatoy/validonce/go    # Go / Huma (Go 1.26+)
 pnpm add validonce zod                    # browser and TypeScript servers (npm install works too)
 ```
 
-Maven (Gradle Kotlin DSL): `implementation("com.metatoy:validonce-spring:0.5.0")`.
+Maven (Gradle Kotlin DSL): `implementation("com.metatoy:validonce-spring:0.6.0")`.
 
 ## Quick start
 

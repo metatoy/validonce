@@ -2,7 +2,9 @@
 
 All notable changes to validonce. Versions follow semantic versioning; before 1.0, minor versions may include breaking changes.
 
-## Unreleased
+## 0.6.0 (2026-11-29)
+
+Keeping clients current. A client can hold old rules: a bundled copy, a cached OpenAPI document, a tab left open across a deploy. In 0.6 a client sends a hash of the rules it checked with; a server can report or refuse a stale request (off by default), and the client swaps in the current rules without losing what the user typed. Rule format v1 is marked stable.
 
 ### Added
 - **Rule-set identity:** a hash of a rule set's content, so a client and a server can check they hold the same rules. SHA-256 over the RFC 8785 (JCS) form of the `x-validonce` value, written `sha256-<base64>` as in Subresource Integrity. In every language, with no new dependencies:
@@ -27,6 +29,12 @@ All notable changes to validonce. Versions follow semantic versioning; before 1.
   - `<validonce-form>` gains `rulesHeader()` and `recoverStaleRules(body)`.
   - `validonce wrap` (and the kubb, Hey API and orval plugins) also writes `_hashes` and `rulesHeaderFor("Signup")`.
 - Shared cases in `conformance/hash/`: 20 rule sets, 400 numbers and the golden documents' hashes (schema: `hash-case-v1.json`). The expected values agree with an independent JCS implementation.
+- **CLI:** `validonce hash <openapi|URL|rules file>` prints each schema's rule-set hash (for a server's grace hashes). `validonce check --against <server OpenAPI> --rules <bundled rules>` exits 1 when bundled rules drift from the server's, so CI catches stale clients. `validonce extract` TypeScript output also exports `hashes`.
+- **Per-route modes:** ASP.NET `[ValidonceRules(...)]` and `.WithValidonceRules(...)`; Spring `@ValidonceRulesMode(...)`. They override the global settings.
+- **`dialect-oas31-v1.json`:** OpenAPI 3.1's default dialect plus the validonce vocabulary. This is now the one to set as `jsonSchemaDialect`, because `dialect-v1.json` replaces OpenAPI's dialect and drops `discriminator`, `xml`, `externalDocs` and `example`. `dialect-v1.json` stays for plain JSON Schema.
+- **`meta/rules-v1.json`:** the vocabulary's own meta-schema; both dialects include it.
+- **Docs:** a "Keeping clients current" guide (modes, CORS, grace, recovery in React, Angular, Vue and plain HTML, CI checks), an "Enforce current rules" section in each backend's getting-started page. The MCP server's client wiring and server snippets cover the header and the 412.
+- **Playground:** "Simulate a rule change", with Report and Enforce, on every backend (the `ContactNext` contract in `examples/CONTRACT.md`).
 
 ### Changed
 - **Invalid rule sets are defined and rejected the same way everywhere.** The spec's new "Invalid rule sets" section, and 43 shared cases in `conformance/invalid/` (schema: `invalid-case-v1.json`). The parsers in all five languages now reject unknown keys, ids outside `^[A-Za-z0-9_.:-]+$`, duplicate ids, empty names, and `compare` constants that don't fit their `type` (such a rule could never fail). No valid rule's result changes. `rules-v1.json` checks the constants too.
@@ -36,10 +44,7 @@ All notable changes to validonce. Versions follow semantic versioning; before 1.
 ### Fixed
 - **Python:** a date or datetime with a trailing newline, or written in non-ASCII digits, passed the type check. The other evaluators rejected both.
 - **Python and C#:** a rule id with a trailing newline was accepted.
-
-### Added
-- **`dialect-oas31-v1.json`:** OpenAPI 3.1's default dialect plus the validonce vocabulary. This is now the one to set as `jsonSchemaDialect`, because `dialect-v1.json` replaces OpenAPI's dialect and drops `discriminator`, `xml`, `externalDocs` and `example`. `dialect-v1.json` stays for plain JSON Schema.
-- **`meta/rules-v1.json`:** the vocabulary's own meta-schema; both dialects include it.
+- **Playground (React and Vue frames):** a submit with browser checks on threw before posting.
 
 ### In the repository, not in the packages
 - **`validonce-mcp` 0.2.0** (the MCP server for migrating existing validation to validonce) and the `validonce` Claude Code plugin 0.2.0 cover the 0.4 and 0.5 stacks:
