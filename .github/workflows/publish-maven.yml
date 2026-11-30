@@ -20,6 +20,8 @@ permissions:
   contents: read
 jobs:
   publish:
+    # validonce-mcp has its own releases (validonce-mcp-v*, published by publish-npm.yml); skip them here.
+    if: github.event_name != 'release' || !startsWith(github.event.release.tag_name, 'validonce-mcp-')
     runs-on: ubuntu-latest
     environment: maven-central
     permissions:
