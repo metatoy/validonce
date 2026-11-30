@@ -28,10 +28,12 @@ internal static class ValidonceRulesCheck
     internal static (RulesCheck Check, JsonObject Rules)? Reject(HttpContext http, IEnumerable<IValidator> validators)
     {
         var options = http.RequestServices.GetService<ValidonceOptions>() ?? new ValidonceOptions();
-        if (options.Rules == RulesMode.Off) return null;
+        var route = http.GetEndpoint()?.Metadata.GetMetadata<ValidonceRulesAttribute>();
+        var mode = route?.Mode ?? options.Rules;
+        if (mode == RulesMode.Off) return null;
         var published = validators.OfType<IRuleExporter>().Select(PublishedRules).DistinctBy(p => p.Hash).ToList();
         if (published.Count == 0) return null;
-        if (options.ExposeCurrentHash)
+        if (route?.ExposeCurrentHash ?? options.ExposeCurrentHash)
             http.Response.Headers[RulesPinning.CurrentHeader] = RulesPinning.HeaderValue(published.Select(p => p.Hash).ToArray());
         var header = http.Request.Headers[RulesPinning.Header].ToString(); // several field lines join with ","
         foreach (var (hash, rules) in published)
@@ -39,7 +41,7 @@ internal static class ValidonceRulesCheck
             var check = RulesPinning.Check(header.Length == 0 ? null : header, hash, options.AcceptHashes);
             if (check.Outcome != RulesOutcome.Stale) continue;
             options.OnStaleRules?.Invoke(http, check);
-            if (options.Rules == RulesMode.Enforce) return (check, rules);
+            if (mode == RulesMode.Enforce) return (check, rules);
             http.Response.Headers[RulesPinning.StatusHeader] = RulesPinning.StatusValue(hash);
             return null;
         }
@@ -50,6 +52,8 @@ internal static class ValidonceRulesCheck
     internal static JsonObject ProblemBody(HttpContext http, RulesCheck check, JsonObject rules)
     {
         var options = http.RequestServices.GetService<ValidonceOptions>() ?? new ValidonceOptions();
-        return RulesPinning.StaleProblem(check, options.IncludeRulesWhenStale ? rules : null, options.OpenApiUrl);
+        var route = http.GetEndpoint()?.Metadata.GetMetadata<ValidonceRulesAttribute>();
+        var include = route?.IncludeRulesWhenStale ?? options.IncludeRulesWhenStale;
+        return RulesPinning.StaleProblem(check, include ? rules : null, route?.OpenApiUrl ?? options.OpenApiUrl);
     }
 }

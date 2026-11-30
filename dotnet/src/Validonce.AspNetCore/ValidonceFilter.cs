@@ -44,6 +44,25 @@ public static class ValidonceEndpointExtensions
                 return failures.Count == 0 ? await next(ctx) : ValidonceProblem.Create(failures, ctx.HttpContext);
             };
         });
+
+    /// <summary>
+    /// Sets the <c>Validonce-Rules</c> check for this endpoint, over the global <see cref="ValidonceOptions"/>.
+    /// Use it with <see cref="WithValidonce{TBuilder}"/>.
+    /// </summary>
+    /// <param name="builder">The endpoint builder.</param>
+    /// <param name="mode">What to do with the <c>Validonce-Rules</c> request header on this endpoint.</param>
+    /// <param name="exposeCurrent">Add <c>Validonce-Rules-Current</c> to every response.</param>
+    /// <param name="includeRules">Put the current rule set in the 412 body.</param>
+    /// <param name="openApiUrl">A URL of the current OpenAPI document for the 412 body. Null uses the global option.</param>
+    public static TBuilder WithValidonceRules<TBuilder>(this TBuilder builder, RulesMode mode,
+        bool exposeCurrent = false, bool includeRules = false, string? openApiUrl = null)
+        where TBuilder : IEndpointConventionBuilder
+        => builder.WithMetadata(new ValidonceRulesAttribute(mode)
+        {
+            ExposeCurrentHash = exposeCurrent,
+            IncludeRulesWhenStale = includeRules,
+            OpenApiUrl = openApiUrl,
+        });
 }
 
 /// <summary>Builds the validation-failure response shared by minimal APIs and MVC.</summary>
