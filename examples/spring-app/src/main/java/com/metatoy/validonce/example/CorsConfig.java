@@ -15,6 +15,7 @@ public class CorsConfig implements WebMvcConfigurer {
                 .allowedOrigins("http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4200",
                         "http://127.0.0.1:4200", "https://playground.metatoy.com", "http://localhost:5180")
                 .allowedMethods("GET", "POST")
-                .allowedHeaders("*");
+                .allowedHeaders("*") // includes the Validonce-Rules request header
+                .exposedHeaders("Validonce-Rules-Status", "Validonce-Rules-Current");
     }
 }
