@@ -1,9 +1,18 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Metatoy LLC
 
-import { Component, computed, effect, inject, Injectable, input, signal } from "@angular/core";
+import {
+  Component,
+  computed,
+  DestroyRef,
+  effect,
+  Injectable,
+  inject,
+  input,
+  signal,
+} from "@angular/core";
 import { FormField, form, validateStandardSchema } from "@angular/forms/signals";
-import type { Issue, RuleSet } from "validonce";
+import type { Issue, LiveRules } from "validonce";
 import { withRules } from "validonce/zod";
 import {
   baseSchema,
@@ -25,10 +34,10 @@ import {
 import { z } from "zod";
 import { FieldErrors } from "./field-errors";
 
-/** Holds the rules; set before the form is created, because the form's schema needs them at once. */
+/** Holds the live rules; set before the form is created, because the form's schema needs them at once. */
 @Injectable({ providedIn: "root" })
 export class RulesStore {
-  readonly rules = signal<RuleSet | null>(null);
+  readonly rules = signal<LiveRules | null>(null);
 }
 
 @Component({
@@ -43,6 +52,8 @@ export class ContactForm {
     if (!r) throw new Error("rules not loaded");
     return r;
   });
+  /** Bumped when the live rules are swapped (the LiveRules object itself stays the same). */
+  private readonly version = signal(0);
   readonly api = input.required<string>();
 
   protected readonly labels = LABELS;
@@ -65,6 +76,7 @@ export class ContactForm {
   });
 
   protected readonly entries = computed(() => {
+    this.version();
     const primary: Partial<Record<Field, string>> = {};
     for (const name of FIELDS) {
       const shown = this.submitted() || this.touched().has(name);
@@ -85,7 +97,17 @@ export class ContactForm {
 
   constructor() {
     onSet((v) => this.skipClient.set(v));
-    effect(() => reportIssues("client", clientIssues(this.rules(), this.model())));
+    effect(() => {
+      this.version();
+      reportIssues("client", clientIssues(this.rules(), this.model()));
+    });
+    // New rules: the schema reads them on every run, so hand the form the same values again to
+    // re-check them. Nothing the user typed changes.
+    const stop = this.rules().subscribe(() => {
+      this.version.update((v) => v + 1);
+      this.model.set({ ...this.model() });
+    });
+    inject(DestroyRef).onDestroy(stop);
   }
 
   protected edited(name: Field) {
@@ -106,7 +128,7 @@ export class ContactForm {
   }
 
   private async post() {
-    const res = await submitContact(this.api(), this.model());
+    const res = await submitContact(this.api(), this.model(), this.rules());
     this.server.set(res.issues);
     this.saved.set(res.ok);
   }

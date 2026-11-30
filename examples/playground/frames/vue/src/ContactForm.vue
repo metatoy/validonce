@@ -1,9 +1,9 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <!-- Copyright 2026 Metatoy LLC -->
 <script setup lang="ts">
-import { computed, onMounted, ref, watch } from "vue";
+import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useForm } from "vee-validate";
-import type { Issue, RuleSet } from "validonce";
+import type { Issue, LiveRules } from "validonce";
 import { toVeeSchema, watchDependents } from "validonce/vue";
 import { withRules } from "validonce/zod";
 import { z } from "zod";
@@ -26,7 +26,9 @@ import {
 } from "validonce-playground-frame-shared";
 import FieldErrors from "./FieldErrors.vue";
 
-const props = defineProps<{ rules: RuleSet; api: string }>();
+const props = defineProps<{ rules: LiveRules; api: string }>();
+// The LiveRules object stays the same when its rules are swapped; this counts the swaps.
+const version = ref(0);
 
 // The inputs hold text; the schema wants null for an empty optional field.
 const schema = z.preprocess(
@@ -51,31 +53,41 @@ const server = ref<Issue[]>([]);
 onMounted(() => onSet((v) => (skipClient.value = v)));
 
 watch(
-  () => ({ ...values }) as FormValues,
-  (v) => reportIssues("client", clientIssues(props.rules, v)),
+  () => [{ ...values } as FormValues, version.value] as const,
+  ([v]) => reportIssues("client", clientIssues(props.rules, v)),
   { immediate: true },
 );
 
-const entries = computed(() =>
-  entriesByField({
+// New rules: the schema reads them on every run, so re-check what is in the form now (every field
+// after a submit, else the ones already checked). The values stay.
+const stop = props.rules.subscribe(() => {
+  version.value++;
+  void form.validate({ mode: submitted.value ? "force" : "validated-only" });
+});
+onUnmounted(stop);
+
+const entries = computed(() => {
+  void version.value; // re-run after a rules swap
+  return entriesByField({
     rules: props.rules,
     values: values as FormValues,
     primary: Object.fromEntries(FIELDS.map((f) => [f, errors.value[f]])) as Partial<Record<Field, string>>,
     touched: touched.value,
     submitted: submitted.value,
     server: server.value,
-  }),
-);
+  });
+});
 
 async function post(v: FormValues) {
   saved.value = false;
   submitted.value = true;
-  const res = await submitContact(props.api, v);
+  const res = await submitContact(props.api, v, props.rules);
   server.value = res.issues;
   saved.value = res.ok;
 }
 
-const onValid = handleSubmit((v) => post(v as FormValues));
+// Post what the inputs hold (the schema's output has null for empty fields).
+const onValid = handleSubmit(() => post({ ...values } as FormValues));
 function onSubmit(e: Event) {
   submitted.value = true;
   if (skipClient.value) void post({ ...values } as FormValues);

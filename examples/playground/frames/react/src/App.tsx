@@ -2,9 +2,9 @@
 // Copyright 2026 Metatoy LLC
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { type Resolver, useForm } from "react-hook-form";
-import type { Issue, RuleSet } from "validonce";
+import type { Issue, LiveRules } from "validonce";
 import { rulesFromOpenApi } from "validonce/openapi";
 import { registerDeps } from "validonce/react-hook-form";
 import { withRules } from "validonce/zod";
@@ -21,6 +21,7 @@ import {
   type Field,
   type FormValues,
   fetchOpenApi,
+  holdRules,
   LABELS,
   messages,
   onSet,
@@ -71,15 +72,19 @@ function Errors({ name, entries }: { name: Field; entries: Entry[] }) {
   );
 }
 
-function Form({ rules }: { rules: RuleSet }) {
+function Form({ rules }: { rules: LiveRules }) {
   const [skipClient, setSkipClient] = useState(false);
   const [saved, setSaved] = useState(false);
   const [submitted, setSubmitted] = useState(false);
   const [touched, setTouched] = useState<Set<string>>(new Set());
   const [server, setServer] = useState<Issue[]>([]);
+  // Bumped when the live rules are swapped, so what reads them renders again.
+  const [version, setVersion] = useState(0);
+  // The schema reads the live rules on every parse, so it is built once.
   const schema = useMemo(() => withRules(baseSchema, rules, { messages }), [rules]);
   // Changing one field re-checks the fields whose rules read it.
-  const deps = useMemo(() => registerDeps<Field>(rules), [rules]);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the live rules change in place
+  const deps = useMemo(() => registerDeps<Field>(rules), [rules, version]);
   const resolver = useMemo<Resolver<FormValues>>(() => {
     const inner = zodResolver(schema);
     // The inputs hold text; the schema wants null for an empty optional field.
@@ -90,14 +95,30 @@ function Form({ rules }: { rules: RuleSet }) {
     register,
     handleSubmit,
     getValues,
+    trigger,
     watch,
     formState: { errors },
   } = useForm<FormValues>({ resolver, mode: "onChange", defaultValues });
   const values = watch();
 
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the live rules change in place
   useEffect(() => {
     reportIssues("client", clientIssues(rules, values));
-  }, [rules, values]);
+  }, [rules, values, version]);
+
+  // New rules: re-check what is in the form now (the values stay), as far as it was checked before.
+  const seen = useRef({ submitted, touched });
+  seen.current = { submitted, touched };
+  useEffect(
+    () =>
+      rules.subscribe(() => {
+        setVersion((v) => v + 1);
+        const { submitted: all, touched: some } = seen.current;
+        if (all) void trigger();
+        else if (some.size > 0) void trigger([...some] as Field[]);
+      }),
+    [rules, trigger],
+  );
 
   useEffect(() => {
     onSet(setSkipClient);
@@ -106,7 +127,7 @@ function Form({ rules }: { rules: RuleSet }) {
   async function post(v: FormValues) {
     setSaved(false);
     setSubmitted(true);
-    const res = await submitContact(params.api, v);
+    const res = await submitContact(params.api, v, rules);
     setServer(res.issues);
     setSaved(res.ok);
   }
@@ -129,7 +150,8 @@ function Form({ rules }: { rules: RuleSet }) {
       return;
     }
     setSubmitted(true);
-    void handleSubmit(post)(e);
+    // Post what the inputs hold (the resolver's output has null for empty fields).
+    void handleSubmit(() => post(getValues()))(e);
   }
 
   const reg = (name: Field) =>
@@ -203,7 +225,7 @@ function Form({ rules }: { rules: RuleSet }) {
 }
 
 export function App() {
-  const [rules, setRules] = useState<RuleSet | null>(null);
+  const [rules, setRules] = useState<LiveRules | null>(null);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -211,7 +233,7 @@ export function App() {
       .then((doc) => {
         const rs = rulesFromOpenApi(doc, params.schema);
         if (!rs) throw new Error(`no x-validonce rules for ${params.schema}`);
-        setRules(rs);
+        setRules(holdRules(rs, params));
         announceReady("react");
       })
       .catch((e: unknown) => setLoadError(String(e)));
