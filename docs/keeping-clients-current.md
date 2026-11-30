@@ -51,7 +51,7 @@ The 412 body is `application/problem+json`:
   "status": 412,
   "validonce": { "current": "sha256-...", "submitted": ["sha256-..."] },
   "rules": { "version": 1, "rules": [] },
-  "openapi": "https://api.example.com/openapi.json"
+  "openapi": "https://api.example.test/openapi.json"
 }
 ```
 
@@ -69,7 +69,7 @@ builder.Services.AddValidonce(o =>
     o.Rules = RulesMode.Enforce;          // Off (default), Report or Enforce
     o.ExposeCurrentHash = true;           // early notice
     o.IncludeRulesWhenStale = true;       // rules in the 412
-    o.OpenApiUrl = "https://api.example.com/openapi/v1.json";
+    o.OpenApiUrl = "https://api.example.test/openapi/v1.json";
     o.OnStaleRules = (http, check) => { /* log or count */ };
 });
 ```
@@ -104,7 +104,7 @@ app.post("/signups", {
     mode: "enforce",
     exposeCurrent: true,
     includeRules: true,
-    openapi: "https://api.example.com/openapi.json",
+    openapi: "https://api.example.test/openapi.json",
   }),
 }, handler);
 ```
@@ -139,7 +139,7 @@ huma.Register(api, huma.Operation{
 		Mode:          validonce.RulesEnforce,
 		ExposeCurrent: true,
 		IncludeRules:  true,
-		OpenAPI:       "https://api.example.com/openapi.json",
+		OpenAPI:       "https://api.example.test/openapi.json",
 	})},
 }, humaonce.Wrap(signupRules, handler))
 ```
@@ -152,7 +152,7 @@ The middleware runs before Huma parses the input, so a stale request is answered
 validonce.rules.mode=enforce
 validonce.rules.expose-current=true
 validonce.rules.include-rules=true
-validonce.rules.openapi=https://api.example.com/v3/api-docs
+validonce.rules.openapi=https://api.example.test/v3/api-docs
 ```
 
 The `ValidonceRulesInterceptor` reads these properties. Like ASP.NET Core, the setting is global.
@@ -201,7 +201,7 @@ FastAPI:
 ```python
 app.add_middleware(
     CORSMiddleware,
-    allow_origins=["https://app.example.com"],
+    allow_origins=["https://app.example.test"],
     allow_methods=["*"],
     allow_headers=["Content-Type", "Validonce-Rules"],
     expose_headers=["Validonce-Rules-Status", "Validonce-Rules-Current"],
@@ -212,7 +212,7 @@ Fastify (`@fastify/cors`):
 
 ```ts
 await app.register(cors, {
-  origin: "https://app.example.com",
+  origin: "https://app.example.test",
   allowedHeaders: ["Content-Type", "Validonce-Rules"],
   exposedHeaders: ["Validonce-Rules-Status", "Validonce-Rules-Current"],
 });
@@ -221,7 +221,7 @@ await app.register(cors, {
 ASP.NET Core:
 
 ```csharp
-policy.WithOrigins("https://app.example.com")
+policy.WithOrigins("https://app.example.test")
       .WithHeaders("Content-Type", "Validonce-Rules")
       .WithExposedHeaders("Validonce-Rules-Status", "Validonce-Rules-Current");
 ```
@@ -389,7 +389,7 @@ A bundled client goes stale the moment the server changes. Catch it in CI.
 npx validonce hash openapi.json
 
 # compare a generated client with the live server; exit 1 when they differ
-npx validonce check --against https://api.example.com/openapi.json --rules src/validonce.gen.ts
+npx validonce check --against https://api.example.test/openapi.json --rules src/validonce.gen.ts
 ```
 
 `validonce check` exits 0 when every schema's hash matches and 1 on drift. Run it on a schedule against staging or production, and after each server deploy. Use `validonce hash` to read the old hash before a deploy so you can add it as a grace hash.
