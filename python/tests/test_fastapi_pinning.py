@@ -113,3 +113,11 @@ def test_grace_and_rules_in_the_412_body() -> None:
     assert r.status_code == 412
     assert rule_set_hash(r.json()["rules"]) == CURRENT
     assert r.json()["openapi"] == "/openapi.json"
+
+
+def test_report_keeps_the_status_header_on_a_422() -> None:
+    """A stale request that also breaks a rule: FastAPI's 422 must still carry the stale flag."""
+    r = client.post("/report", json=BAD, headers=_h(OLD))
+    assert r.status_code == 422
+    assert r.headers["validonce-rules-status"] == f"stale; current=:{CURRENT[7:]}:"
+    assert r.headers["validonce-rules-current"] == rules_header_value(CURRENT)
