@@ -88,6 +88,10 @@ A request that breaks a rule gets status 422 (change it with `AddValidonce(o => 
 - Validators are singletons. Keep them stateless.
 - Rule ids default to `TypeName.kind.wireField` and must be unique per validator. Use `.WithRuleId(...)` on a collision.
 
+## Enforce current rules
+
+Set `o.Rules = RulesMode.Enforce` in `AddValidonce(...)` to answer a client that checked with old rules with a 412. It is off by default and a request without the header is always handled. See [Keeping clients current](keeping-clients-current.md) for modes, grace hashes, CORS and client recovery.
+
 ## Migrate with an agent
 
 If your cross-field checks are already in FluentValidation (`When`, `Must`, `GreaterThanOrEqualTo(x => x.Other)`), an agent can move them. The [FluentValidation guide](../skills/validonce-migrate/references/fluentvalidation.md) maps each check to a `ValidonceValidator<T>`, and `generate_code` with target `csharp` writes it. The old validator then runs on generated inputs to prove the two agree. See [Migrating with an agent](agentic-migration.md). `suggest_client_wiring` (needs `validonce-mcp` 0.2.0 or later) returns the matching client set-up.

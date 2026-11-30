@@ -85,6 +85,16 @@ describe("read_openapi_rules generatorNames", () => {
 });
 
 describe("suggest_client_wiring", () => {
+  it("sends the rules header and recovers from a stale-rules 412 for every frontend", () => {
+    for (const frontend of ["react", "angular", "vue", "dom"] as const) {
+      const w = suggestClientWiring({ frontend });
+      const s = w.snippets.find((x) => x.title.includes("stale-rules 412"));
+      expect(s, frontend).toBeDefined();
+      expect(s!.code).toContain("rulesHeader(live)");
+      expect(s!.code).toContain("recoverStaleRules(live, body)");
+      expect(w.notes.join(" ")).toContain("Validonce-Rules");
+    }
+  });
   it("is deterministic", () => {
     expect(suggestClientWiring({ frontend: "react", generator: "kubb" })).toEqual(suggestClientWiring({ frontend: "react", generator: "kubb" }));
   });

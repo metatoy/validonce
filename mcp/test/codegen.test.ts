@@ -140,6 +140,7 @@ describe("generate_code", () => {
     expect(f.source).toContain('when(F.plan.eq("pro")).require(F.company, { key: "rules.company_required", id: "Signup.required_when.company" })'.replace(', id: "Signup.required_when.company"', ""));
     expect(f.source).toContain('F.end.ge(F.start, { key: "rules.end_after_start", type: "date" })');
     expect(f.source).toContain('{ $id: "Signup" }');
+    expect(f.notes.join(" ")).toContain("mode option");
     const n = generateCode({ ...base, target: "typescript-rules", framework: "nestjs" });
     expect(n.source).toContain("@ValidonceRules(rules)");
     expect(n.source).toContain("export class Signup {");

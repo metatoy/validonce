@@ -89,6 +89,10 @@ Rules run in a `preHandler`, after Fastify's own schema validation, so a body wi
 - Ids default to `Schema.kind.field`. Pass `id:` on a collision.
 - Rules see the parsed body, so field names are wire names.
 
+## Enforce current rules
+
+Pass `{ mode: "enforce" }` as the second argument of `validonceHook(...)` to answer a client that checked with old rules with a 412. It is off by default. See [Keeping clients current](keeping-clients-current.md) for modes, grace hashes, CORS and client recovery.
+
 ## Migrate with an agent
 
 Fastify has no dedicated source guide. If your cross-field checks are in Zod, yup or Joi, use the matching guide in [`skills/validonce-migrate/references/`](../skills/validonce-migrate/references/). `generate_code` with target `typescript-rules` and `framework: "fastify"` writes the `defineRules` call and a TypeBox schema (needs `validonce-mcp` 0.2.0 or later). See [Migrating with an agent](agentic-migration.md).
