@@ -5,10 +5,23 @@
 // catalog, the URL parameters, the postMessage bridge to the shell, the request helper and the
 // "one error per field, +1 more" view model. Each frame keeps its own form code.
 
-import { evaluate, type Issue, type Rule } from "validonce";
+import {
+  evaluate,
+  type Issue,
+  type LiveRules,
+  liveRules,
+  RULES_CURRENT_HEADER,
+  RULES_HEADER,
+  RULES_STATUS_HEADER,
+  type Rule,
+  type RuleSet,
+  recoverStaleRules,
+  rulesFromDocument,
+  rulesHeader,
+} from "validonce";
 import { dependentFields } from "validonce/deps";
 import { type Catalog, formatMessage } from "validonce/messages";
-import { issuesFromResponse } from "validonce/server-errors";
+import { issuesFromResponse, isStaleRules } from "validonce/server-errors";
 import { z } from "zod";
 
 export type Framework = "react" | "angular" | "vue" | "dom";
@@ -49,6 +62,7 @@ export const messages: Catalog = {
   "rules.contact_email_or_phone": "Enter an email or a phone number",
   "rules.address_all_or_none": "Fill in street, city and postal code together",
   "rules.postal_code_required_us": "Postal code is required in the US",
+  "rules.postal_code_required_us_ca": "Postal code is required in the US and Canada",
   "rules.available_to_after_from": "Available to must be on or after available from",
 };
 
@@ -70,8 +84,10 @@ export const defaultValues: FormValues = {
 export function toBody(values: FormValues): Record<string, string | null> {
   const out: Record<string, string | null> = {};
   for (const f of FIELDS) {
-    const v = values[f].trim();
-    out[f] = f === "country" ? values[f] : v === "" ? null : v;
+    // A schema's parsed output already has null for empty fields; take those as they are.
+    const raw: unknown = values[f];
+    const v = typeof raw === "string" ? raw.trim() : "";
+    out[f] = f === "country" ? String(raw) : v === "" ? null : v;
   }
   return out;
 }
@@ -153,6 +169,10 @@ export interface RequestRecord {
   status: number;
   body: unknown;
   ms: number;
+  /** The validonce request header sent (`Validonce-Rules`). */
+  requestHeaders: Record<string, string>;
+  /** The validonce response headers received (`Validonce-Rules-Status`, `Validonce-Rules-Current`). */
+  responseHeaders: Record<string, string>;
 }
 
 function send(message: Record<string, unknown>): void {
@@ -166,6 +186,7 @@ function send(message: Record<string, unknown>): void {
 export function announceReady(framework: Framework): void {
   installShellBridge();
   send({ type: "validonce:ready", framework });
+  announceRules();
 }
 
 // ---------------------------------------------------------------------------
@@ -199,9 +220,20 @@ function installShellBridge(): void {
     if (e.source !== window.parent) return;
     const d: unknown = e.data;
     if (typeof d !== "object" || d === null) return;
-    const m = d as { type?: unknown; theme?: unknown; byField?: unknown };
+    const m = d as { type?: unknown; theme?: unknown; byField?: unknown; route?: unknown };
     if (m.type === "validonce:set" && (m.theme === "light" || m.theme === "dark")) {
       applyTheme(m.theme);
+    } else if (m.type === "validonce:set" && typeof m.route === "string") {
+      if ((ROUTES as readonly string[]).includes(m.route)) route = m.route as Route;
+    } else if (m.type === "validonce:update-rules") {
+      void updateRules();
+    } else if (m.type === "validonce:reset-rules" && held) {
+      reason = "reset";
+      try {
+        held.live.replace(held.initial);
+      } finally {
+        reason = "load";
+      }
     } else if (m.type === "validonce:markers" && typeof m.byField === "object" && m.byField !== null) {
       markers = {};
       for (const [field, n] of Object.entries(m.byField)) {
@@ -265,26 +297,109 @@ export async function fetchOpenApi(params: FrameParams): Promise<unknown> {
   return res.json();
 }
 
+// ---------------------------------------------------------------------------
+// Live rules and "Simulate a rule change" (examples/CONTRACT.md "ContactNext")
+// ---------------------------------------------------------------------------
+
+/** Where a submit goes: the real route, or a demo route whose server has the next rules. */
+export const ROUTES = ["/contacts", "/contacts/next/report", "/contacts/next/enforce"] as const;
+export type Route = (typeof ROUTES)[number];
+let route: Route = "/contacts";
+
+/** The component schema with the next version of the Contact rules. */
+export const NEXT_SCHEMA = "ContactNext";
+
+/** Why the frame's rules changed, as told to the shell. */
+export type RulesReason = "load" | "recovered" | "updated" | "reset";
+
+interface Held {
+  live: LiveRules;
+  initial: RuleSet;
+  params: FrameParams;
+}
+let held: Held | undefined;
+let reason: RulesReason = "load";
+
+function announceRules(): void {
+  if (!held) return;
+  send({ type: "validonce:rules", hash: held.live.hash, rules: held.live.ruleSet, reason });
+}
+
+/**
+ * The frame's rules, held so they can be swapped while the form is open (after a stale-rules 412,
+ * or when the shell asks). Each frame passes this to its form library and re-validates on
+ * `subscribe`. The shell hears the new hash after every swap.
+ */
+export function holdRules(ruleSet: RuleSet, params: FrameParams): LiveRules {
+  const live = liveRules(ruleSet, { schema: params.schema });
+  held = { live, initial: ruleSet, params };
+  live.subscribe(() => announceRules());
+  return live;
+}
+
+/** Swap in the next rules from the backend's OpenAPI document (the shell's "Update this tab's rules"). */
+async function replaceFromNext(why: RulesReason): Promise<boolean> {
+  if (!held) return false;
+  const res = await fetch(`${held.params.api}${held.params.openapi}`, { cache: "no-store" });
+  if (!res.ok) throw new Error(`OpenAPI document: HTTP ${res.status}`);
+  const next = rulesFromDocument(await res.json(), NEXT_SCHEMA);
+  if (!next) throw new Error(`no x-validonce rules for ${NEXT_SCHEMA}`);
+  reason = why;
+  try {
+    return held.live.replace(next);
+  } finally {
+    reason = "load";
+  }
+}
+
+async function updateRules(): Promise<void> {
+  try {
+    await replaceFromNext("updated");
+  } catch (e) {
+    console.warn("could not update the rules", e);
+    send({ type: "validonce:rules-error", message: String(e) });
+  }
+}
+
 export interface SubmitResult {
   ok: boolean;
   status: number;
   /** Server issues from a 422, in the order the server sent them. */
   issues: Issue[];
+  /** The server said the rules this request was checked with are out of date (report mode). */
+  stale: boolean;
+  /** A stale-rules 412 came back and the frame now holds the server's rules. */
+  recovered: boolean;
 }
 
-/** POST /contacts, report the request to the shell, and read the server's issues. */
-export async function submitContact(api: string, values: FormValues): Promise<SubmitResult> {
-  const url = `${api}/contacts`;
+/**
+ * POST the contact (to /contacts, or the demo route the shell picked) with the `Validonce-Rules`
+ * header for the rules the frame holds. Reports the request to the shell and reads the server's
+ * issues. On a stale-rules 412 the frame takes the server's rules (from the 412 body, else from the
+ * OpenAPI document); the form's values are not touched, and the submit is not retried.
+ */
+export async function submitContact(
+  api: string,
+  values: FormValues,
+  live: LiveRules,
+): Promise<SubmitResult> {
+  const url = `${api}${route}`;
+  const requestHeaders = rulesHeader(live);
+  const responseHeaders: Record<string, string> = {};
   const started = performance.now();
   let status = 0;
   let body: unknown = null;
   try {
     const res = await fetch(url, {
       method: "POST",
-      headers: { "Content-Type": "application/json" },
+      headers: { "Content-Type": "application/json", ...requestHeaders },
       body: JSON.stringify(toBody(values)),
     });
     status = res.status;
+    for (const name of [RULES_STATUS_HEADER, RULES_CURRENT_HEADER]) {
+      const v = res.headers.get(name);
+      if (v !== null) responseHeaders[name] = v;
+    }
     body = await res.json().catch(() => null);
   } catch (e) {
     body = { error: String(e) };
@@ -295,10 +410,28 @@ export async function submitContact(api: string, values: FormValues): Promise<Su
     status,
     body,
     ms: Math.round(performance.now() - started),
+    requestHeaders,
+    responseHeaders,
   });
   const issues = status === 422 ? issuesFromResponse(body) : [];
   reportIssues("server", issues);
-  return { ok: status >= 200 && status < 300, status, issues };
+  const stale = /^\s*stale\b/.test(responseHeaders[RULES_STATUS_HEADER] ?? "");
+  let recovered = false;
+  if (isStaleRules(status, body)) {
+    try {
+      reason = "recovered";
+      recovered = await recoverStaleRules(live, body);
+    } catch (_e) {
+      // The 412 carried no rules: read the next rules from the OpenAPI document instead.
+      recovered = await replaceFromNext("recovered").catch((e: unknown) => {
+        console.warn("could not recover the rules", e);
+        return false;
+      });
+    } finally {
+      reason = "load";
+    }
+  }
+  return { ok: status >= 200 && status < 300, status, issues, stale, recovered };
 }
 
 // ---------------------------------------------------------------------------

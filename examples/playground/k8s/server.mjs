@@ -81,7 +81,8 @@ function failureStatus(body) {
 const server = createServer((req, res) => {
   const origin = req.headers.origin;
   if (origin && ORIGINS.includes(origin)) res.setHeader("Access-Control-Allow-Origin", origin);
-  res.setHeader("Access-Control-Allow-Headers", "content-type");
+  // The frames send Validonce-Rules with every submit; this server ignores it (no hash support for CRDs).
+  res.setHeader("Access-Control-Allow-Headers", "content-type, validonce-rules");
   res.setHeader("Vary", "Origin");
   const url = new URL(req.url ?? "/", "http://k8s");
   const send = (code, payload) =>

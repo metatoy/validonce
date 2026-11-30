@@ -6,54 +6,15 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join, normalize, resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
+import { ALLOW, CONTACT_HASH, EXPOSE, NEXT_HASH, nextRoute, OPENAPI } from "../../shell/e2e/next-rules";
 
 // One spec for all four frames. Each frame's built bundle (frames/<fw>/dist) and a stub backend
-// (OpenAPI document with the Contact x-validonce, and a POST /contacts that always answers 422)
-// are served by one small node server, so no real backend is needed.
+// (OpenAPI document with the Contact and ContactNext x-validonce, a POST /contacts that always
+// answers 422, and the two demo routes of examples/CONTRACT.md "ContactNext") are served by one
+// small node server, so no real backend is needed.
 
 const FRAMEWORKS = ["react", "angular", "vue", "dom"] as const;
 const ROOT = resolve(import.meta.dirname, "..");
-
-const CONTACT_RULES = {
-  version: 1,
-  rules: [
-    {
-      id: "Contact.at_least_one_of.email",
-      kind: "at_least_one_of",
-      fields: ["email", "phone"],
-      message: { key: "rules.contact_email_or_phone" },
-    },
-    {
-      id: "Contact.all_or_none.street",
-      kind: "all_or_none",
-      fields: ["street", "city", "postalCode"],
-      message: { key: "rules.address_all_or_none" },
-    },
-    {
-      id: "Contact.required_when.postalCode",
-      kind: "required_when",
-      field: "postalCode",
-      when: { eq: { field: "country", value: "US" } },
-      message: { key: "rules.postal_code_required_us" },
-    },
-    {
-      id: "Contact.compare.availableTo",
-      kind: "compare",
-      left: { field: "availableTo" },
-      op: "ge",
-      right: { field: "availableFrom" },
-      type: "date",
-      message: { key: "rules.available_to_after_from" },
-    },
-  ],
-};
-
-const OPENAPI = {
-  openapi: "3.1.0",
-  info: { title: "stub", version: "1" },
-  paths: {},
-  components: { schemas: { Contact: { type: "object", "x-validonce": CONTACT_RULES } } },
-};
 
 // The shared 422 shape (ProblemDetails with a top-level `validonce` list).
 const UNPROCESSABLE = {
@@ -85,13 +46,31 @@ const TYPES: Record<string, string> = {
 
 let server: Server;
 let origin = "";
+/** The demo-route posts the stub saw, with their Validonce-Rules header. */
+const posts: { path: string; rules?: string }[] = [];
 
 test.beforeAll(async () => {
   server = createServer((req, res) => {
     void (async () => {
       const url = new URL(req.url ?? "/", "http://stub");
       res.setHeader("Access-Control-Allow-Origin", "*");
-      res.setHeader("Access-Control-Allow-Headers", "content-type");
+      res.setHeader("Access-Control-Allow-Headers", ALLOW);
+      res.setHeader("Access-Control-Expose-Headers", EXPOSE);
+      if (req.method === "POST" && url.pathname.startsWith("/contacts/next/")) {
+        const chunks: Buffer[] = [];
+        for await (const c of req) chunks.push(c as Buffer);
+        const header = req.headers["validonce-rules"];
+        const answer = nextRoute(
+          url.pathname,
+          Array.isArray(header) ? header.join(", ") : header,
+          JSON.parse(Buffer.concat(chunks).toString("utf8") || "null"),
+        );
+        posts.push({ path: url.pathname, rules: typeof header === "string" ? header : undefined });
+        if (answer) {
+          res.writeHead(answer.status, answer.headers).end(JSON.stringify(answer.body));
+          return;
+        }
+      }
       if (req.method === "OPTIONS") {
         res.writeHead(204).end();
       } else if (url.pathname === "/openapi.json") {
@@ -291,6 +270,103 @@ for (const fw of FRAMEWORKS) {
       const postal = await page.getByTestId("field-postalCode").boundingBox();
       expect(city?.height).toBe(postal?.height);
       expect(postal?.y).toBe(city?.y);
+    });
+
+    test("it sends Validonce-Rules with the hash of the rules it holds", async ({ page }) => {
+      await open(page, fw);
+      await page.getByTestId("toggle-skip").check();
+      await page.getByTestId("submit").click();
+      await expect(page.getByTestId("badge-server-postalCode")).toBeVisible();
+      const messages = await page.evaluate(() => window.__messages);
+      expect(messages.find((m) => m.type === "validonce:request")).toMatchObject({
+        requestHeaders: { "Validonce-Rules": `:${CONTACT_HASH.slice(7)}:` },
+      });
+      expect(messages).toContainEqual(
+        expect.objectContaining({ type: "validonce:rules", hash: CONTACT_HASH, reason: "load" }),
+      );
+    });
+
+    test("enforce: a stale-rules 412 swaps the rules in place, keeps the values, shows the new error", async ({
+      page,
+    }) => {
+      posts.length = 0;
+      await open(page, fw);
+      await page.evaluate(() =>
+        window.postMessage({ type: "validonce:set", route: "/contacts/next/enforce" }, "*"),
+      );
+      await page.getByTestId("field-email").fill("a@example.test");
+      await page.getByTestId("field-country").selectOption("CA");
+      // The old rules don't ask for a postal code in Canada.
+      await expect(page.getByTestId("error-postalCode")).toBeHidden();
+      await page.getByTestId("submit").click();
+      await expect(page.getByTestId("error-postalCode")).toHaveText(
+        "Postal code is required in the US and Canada",
+      );
+      // Checked in the browser now, not a server error; the values are kept; no retry.
+      await expect(page.getByTestId("badge-server-postalCode")).toBeHidden();
+      await expect(page.getByTestId("field-email")).toHaveValue("a@example.test");
+      await expect(page.getByTestId("field-country")).toHaveValue("CA");
+      await expect(page.getByTestId("result")).toBeHidden();
+      expect(posts).toEqual([
+        { path: "/contacts/next/enforce", rules: `:${CONTACT_HASH.slice(7)}:` },
+      ]);
+      const messages = await page.evaluate(() => window.__messages);
+      expect(messages.find((m) => m.type === "validonce:request")).toMatchObject({ status: 412 });
+      expect(messages).toContainEqual(
+        expect.objectContaining({ type: "validonce:rules", hash: NEXT_HASH, reason: "recovered" }),
+      );
+      // Fix it and submit again: the new hash goes along, and the server takes it.
+      await page.getByTestId("field-street").fill("1 Main St");
+      await page.getByTestId("field-city").fill("Ottawa");
+      await page.getByTestId("field-postalCode").fill("K1A 0B1");
+      await expect(page.getByTestId("error-postalCode")).toBeHidden();
+      await page.getByTestId("submit").click();
+      await expect(page.getByTestId("result")).toBeVisible();
+      expect(posts[1]).toEqual({ path: "/contacts/next/enforce", rules: `:${NEXT_HASH.slice(7)}:` });
+    });
+
+    test("report: the server's 422 and the stale flag; then update and reset the tab's rules", async ({
+      page,
+    }) => {
+      await open(page, fw);
+      await page.evaluate(() =>
+        window.postMessage({ type: "validonce:set", route: "/contacts/next/report" }, "*"),
+      );
+      await page.getByTestId("field-email").fill("a@example.test");
+      await page.getByTestId("field-country").selectOption("CA");
+      await page.getByTestId("submit").click();
+      await expect(page.getByTestId("error-postalCode")).toHaveText(
+        "Postal code is required in the US and Canada",
+      );
+      await expect(page.getByTestId("badge-server-postalCode")).toBeVisible();
+      let messages = await page.evaluate(() => window.__messages);
+      const request = messages.find((m) => m.type === "validonce:request");
+      expect(request).toMatchObject({ status: 422 });
+      expect(
+        String((request?.responseHeaders as Record<string, string>)["Validonce-Rules-Status"]),
+      ).toBe(`stale; current=:${NEXT_HASH.slice(7)}:`);
+      // "Update this tab's rules": now the browser checks it too, after the server error clears.
+      await page.evaluate(() => window.postMessage({ type: "validonce:update-rules" }, "*"));
+      await expect
+        .poll(async () =>
+          (await page.evaluate(() => window.__messages)).some(
+            (m) => m.type === "validonce:rules" && m.reason === "updated",
+          ),
+        )
+        .toBe(true);
+      await page.getByTestId("field-phone").fill("+1 555 010 0199");
+      await expect(page.getByTestId("error-postalCode")).toHaveText(
+        "Postal code is required in the US and Canada",
+      );
+      await expect(page.getByTestId("badge-server-postalCode")).toBeHidden();
+      // Undo: the first rules come back, and Canada needs no postal code again.
+      await page.evaluate(() => window.postMessage({ type: "validonce:reset-rules" }, "*"));
+      await expect(page.getByTestId("error-postalCode")).toBeHidden();
+      await expect(page.getByTestId("field-email")).toHaveValue("a@example.test");
+      messages = await page.evaluate(() => window.__messages);
+      expect(messages).toContainEqual(
+        expect.objectContaining({ type: "validonce:rules", hash: CONTACT_HASH, reason: "reset" }),
+      );
     });
 
     test("?theme=dark switches the theme", async ({ page }) => {
