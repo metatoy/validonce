@@ -83,6 +83,10 @@ Each failing rule is a field error whose tag is the rule id; `playground.IssuesF
 - Ids default to `TypeName.kind.field`. Pass `ID(...)` on a collision.
 - Release tags for this module are `go/vX.Y.Z`.
 
+## Enforce current rules
+
+With Huma, add `humaonce.RulesCheck(rules, humaonce.RulesOptions{Mode: validonce.RulesEnforce})` to the operation's `Middlewares`. The go-playground adapter has no HTTP layer: use `humaonce`, or call `validonce.CheckRules` in your own handler. It is off by default. See [Keeping clients current](keeping-clients-current.md) for modes, grace hashes, CORS and client recovery.
+
 ## Migrate with an agent
 
 If your cross-field checks are go-playground/validator tags or `RegisterStructValidation` functions, an agent can move them. The [go-playground guide](../skills/validonce-migrate/references/go-playground.md) maps each check to a `validonce.MustBuild[T]` rule set, and `generate_code` with target `go` writes the struct and rules (notes cover Huma and the go-playground adapter). The Go runner runs the old validator on generated inputs. These need `validonce-mcp` 0.2.0 or later. See [Migrating with an agent](agentic-migration.md).

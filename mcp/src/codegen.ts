@@ -611,6 +611,17 @@ export function generateCode(input: CodegenInput): CodegenResult {
   if (input.target === "go" || input.target === "java") model = model.replace(/^_+/, "").replace(/^[a-z]/, (c) => c.toUpperCase()) || "Model";
   const fields = inferFields(set.rules, input.properties);
   if (fields.size === 0) throw new ToolError("The rule set has no rules.");
+  const out = generateFor(set, input, fields, model);
+  if (SERVER_TARGETS.has(input.target))
+    out.notes.push(
+      "Rule-set pinning is off by default. To refuse requests from clients that checked with old rules, set the mode option (report, then enforce); see docs/keeping-clients-current.md.",
+    );
+  return out;
+}
+
+const SERVER_TARGETS = new Set(["go", "java", "typescript-rules", "csharp", "python"]);
+
+function generateFor(set: RuleSet, input: CodegenInput, fields: Map<string, FieldInfo>, model: string): CodegenResult {
   switch (input.target) {
     case "go": return genGo(set, input, fields, model);
     case "java": return genJava(set, input, fields, model);

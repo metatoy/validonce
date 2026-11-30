@@ -260,6 +260,47 @@ function serverErrors(frontend: Frontend): Snippet {
   return SERVER_ERRORS(frontend === "angular" || frontend === "vue" ? "messages, rules" : "messages");
 }
 
+function staleRules(frontend: Frontend): Snippet {
+  const send = `const live = liveRules(rules, { schema: "Signup" }); // rules: the rule set you load or extract
+const headers = { "Content-Type": "application/json", ...rulesHeader(live) }; // Validonce-Rules: :<hash>:`;
+  const recover = `if (isStaleRules(res.status, body)) await recoverStaleRules(live, body); // values are kept`;
+  if (frontend === "dom")
+    return {
+      title: "Send the rules header and recover from a stale-rules 412",
+      language: "ts",
+      code: `import { isStaleRules, liveRules, recoverStaleRules, rulesHeader } from "validonce";
+import { attachRules } from "validonce/dom";
+
+${send}
+const attached = attachRules(form, live, { messages }); // re-validates in place on replace
+// in the submit handler: fetch(url, { method: "POST", headers, body })
+if (res.status === 412) {
+  const body = await res.json().catch(() => null);
+  ${recover}
+}`,
+    };
+  const rewire =
+    frontend === "react"
+      ? "withRules(baseSchema, live, { messages }); // read on every validation\nlive.subscribe(() => void form.trigger()); // re-check what the user typed"
+      : frontend === "vue"
+        ? "withRules(baseSchema, live, { messages }); // read on every validation\nlive.subscribe(() => void form.validate()); // re-check what the user typed"
+        : "validonceGroupValidator(live); // from validonce/angular; read on every run\nlive.subscribe(() => group.updateValueAndValidity()); // re-check what the user typed";
+  return {
+    title: "Send the rules header and recover from a stale-rules 412",
+    language: "ts",
+    code: `import { isStaleRules, liveRules, recoverStaleRules, rulesHeader } from "validonce";
+
+${send}
+// Build the schema or validator from the live rules, not from a fixed copy:
+// ${rewire.replace(/\n/g, "\n// ")}
+// in the submit handler: fetch(url, { method: "POST", headers, body })
+if (res.status === 412) {
+  const body = await res.json().catch(() => null);
+  ${recover}
+}`,
+  };
+}
+
 const INSTALL: Record<Frontend, string> = {
   react: "pnpm add validonce zod react-hook-form @hookform/resolvers",
   angular: "pnpm add validonce zod",
@@ -319,7 +360,10 @@ export function suggestClientWiring(input: {
     snippets.push(LOAD_RULES(schemaName), ...runtime(frontend, schemaName));
     notes.push("Prefer reading rules from the API or `validonce extract` over pasting them into the client.");
   }
-  snippets.push(serverErrors(frontend));
+  snippets.push(serverErrors(frontend), staleRules(frontend));
+  notes.push(
+    "Send the Validonce-Rules header with each request. When the server enforces current rules it answers a stale client with a 412: replace the rules, re-validate the typed values in place, never discard them. Retrying is the app's choice. A cross-origin API must allow Validonce-Rules and expose Validonce-Rules-Status and Validonce-Rules-Current in CORS. Generated clients get rulesHeaderFor(\"Signup\") from `validonce wrap`. See docs/keeping-clients-current.md.",
+  );
   notes.push("Blank inputs must become null for nullable fields, or the Zod type check fails before the rules run.");
   const out: ClientWiring = { frontend, schemaName, install: INSTALL[frontend], snippets, notes };
   if (generator !== undefined) out.generator = generator;

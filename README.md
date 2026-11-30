@@ -219,6 +219,7 @@ The docs are published at **[validonce.metatoy.com](https://validonce.metatoy.co
 - [Vue](docs/client-vue.md)
 - [Plain HTML and web components](docs/client-dom.md)
 - [Generated clients: kubb, Hey API, orval](docs/client-codegen.md)
+- [Keeping clients current](docs/keeping-clients-current.md)
 - [Loading rules at runtime](docs/live-rules.md)
 
 **AI tooling**
