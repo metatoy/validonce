@@ -27,7 +27,7 @@ SCHEMAS = ROOT / "conformance" / "schema"
 # The contracts every example backend implements (examples/CONTRACT.md). Set VALIDONCE_SHARED to
 # check a subset, e.g. while a new contract is being added to the backends one by one.
 SHARED = [
-    s for s in os.environ.get("VALIDONCE_SHARED", "Signup,Contact").split(",") if s
+    s for s in os.environ.get("VALIDONCE_SHARED", "Signup,Contact,ContactNext").split(",") if s
 ]
 
 

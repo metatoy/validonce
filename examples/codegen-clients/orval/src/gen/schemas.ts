@@ -20,6 +20,20 @@ export const Contact = zod.object({
 export type Contact = zod.input<typeof Contact>;
 export type ContactOutput = zod.output<typeof Contact>;
 
+export const ContactNext = zod.object({
+  "email": zod.string().nullable(),
+  "phone": zod.string().nullable(),
+  "street": zod.string().nullable(),
+  "city": zod.string().nullable(),
+  "postalCode": zod.string().nullable(),
+  "country": zod.string().nullable(),
+  "availableFrom": zod.iso.date().nullable(),
+  "availableTo": zod.iso.date().nullable()
+});
+
+export type ContactNext = zod.input<typeof ContactNext>;
+export type ContactNextOutput = zod.output<typeof ContactNext>;
+
 export const signupQuantityRegExpTwo = new RegExp('^-?(?:0|[1-9]\\d*)$');
 
 
@@ -42,3 +56,13 @@ export const PostSignupsResponse = zod.unknown()
 export const PostContactsBody = Contact
 
 export const PostContactsResponse = zod.unknown()
+
+
+export const PostContactsNextReportBody = ContactNext
+
+export const PostContactsNextReportResponse = zod.unknown()
+
+
+export const PostContactsNextEnforceBody = ContactNext
+
+export const PostContactsNextEnforceResponse = zod.unknown()

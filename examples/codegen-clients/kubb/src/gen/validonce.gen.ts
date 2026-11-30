@@ -64,6 +64,66 @@ const _rules = {
     ],
     "version": 1
   },
+  "ContactNext": {
+    "rules": [
+      {
+        "fields": [
+          "email",
+          "phone"
+        ],
+        "id": "Contact.at_least_one_of.email",
+        "kind": "at_least_one_of",
+        "message": {
+          "key": "rules.contact_email_or_phone"
+        }
+      },
+      {
+        "fields": [
+          "street",
+          "city",
+          "postalCode"
+        ],
+        "id": "Contact.all_or_none.street",
+        "kind": "all_or_none",
+        "message": {
+          "key": "rules.address_all_or_none"
+        }
+      },
+      {
+        "field": "postalCode",
+        "id": "Contact.required_when.postalCode",
+        "kind": "required_when",
+        "message": {
+          "key": "rules.postal_code_required_us_ca"
+        },
+        "when": {
+          "in": {
+            "field": "country",
+            "values": [
+              "US",
+              "CA"
+            ]
+          }
+        }
+      },
+      {
+        "id": "Contact.compare.availableTo",
+        "kind": "compare",
+        "left": {
+          "field": "availableTo"
+        },
+        "message": {
+          "key": "rules.available_to_after_from"
+        },
+        "op": "ge",
+        "right": {
+          "field": "availableFrom"
+        },
+        "type": "date"
+      }
+    ],
+    "version": 1
+  },
   "Signup": {
     "rules": [
       {
@@ -121,6 +181,7 @@ const _rules = {
 /** Each schema's rule-set hash, sent in the Validonce-Rules header so the server can spot stale rules. */
 export const _hashes = {
   "Contact": "sha256-gqgEdO+VMzMrCz8v0AsqRs5nPyZfBoHVwIBKNjWS2us=",
+  "ContactNext": "sha256-nVDyv5rCzLnk+vMfLZreejcBwosDQrNxbdAATXKt5nU=",
   "Signup": "sha256-QiJb0NllG4kKTUsu1XqtY/jFQQ60Jhv+SVGTl8KgRUw="
 } as const;
 
@@ -130,4 +191,5 @@ export function rulesHeaderFor(...schemas: (keyof typeof _hashes)[]): Record<str
 }
 
 export const contactSchema = _withRules(_gen.contactSchema, _rules["Contact"]);
+export const contactNextSchema = _withRules(_gen.contactNextSchema, _rules["ContactNext"]);
 export const signupSchema = _withRules(_gen.signupSchema, _rules["Signup"]);

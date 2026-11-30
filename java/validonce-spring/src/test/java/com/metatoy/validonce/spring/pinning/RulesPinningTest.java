@@ -29,7 +29,11 @@ class RulesPinningTest {
     static final String OLD = "sha256-HjTovGwQlRZCDktEM4LybM4euaCKeY8UmnTFDyfnc+M=";
 
     static MockHttpServletRequestBuilder signup(String body, String hash) {
-        MockHttpServletRequestBuilder b = post("/signups").contentType(MediaType.APPLICATION_JSON).content(body);
+        return signup("/signups", body, hash);
+    }
+
+    static MockHttpServletRequestBuilder signup(String path, String body, String hash) {
+        MockHttpServletRequestBuilder b = post(path).contentType(MediaType.APPLICATION_JSON).content(body);
         return hash == null ? b : b.header(RulesPinning.HEADER, RulesPinning.headerValue(hash));
     }
 
@@ -109,6 +113,54 @@ class RulesPinningTest {
         @Test
         void ignoresTheHeader() throws Exception {
             mvc.perform(signup(OK, OLD)).andExpect(status().isOk()).andExpect(header().doesNotExist(RulesPinning.STATUS_HEADER));
+        }
+    }
+
+    @Nested
+    @SpringBootTest(classes = PinningApp.class)
+    @AutoConfigureMockMvc
+    class RouteOverGlobalOff {
+        @Autowired
+        MockMvc mvc;
+
+        @Test
+        void routeEnforceBeatsGlobalOff() throws Exception {
+            String current = current(mvc);
+            String body = mvc.perform(signup("/pinned/enforce", BAD, OLD))
+                    .andExpect(status().isPreconditionFailed())
+                    .andExpect(header().string("Content-Type", "application/problem+json"))
+                    .andExpect(header().string(RulesPinning.CURRENT_HEADER, RulesPinning.headerValue(current)))
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(RuleSetHash.of(MAPPER.readTree(body).get("rules"))).isEqualTo(current);
+            mvc.perform(signup("/pinned/enforce", OK, current)).andExpect(status().isOk());
+            mvc.perform(signup("/pinned/enforce", OK, null)).andExpect(status().isOk());
+            mvc.perform(signup(OK, OLD)).andExpect(status().isOk());
+        }
+
+        @Test
+        void controllerAnnotationApplies_andAMethodAnnotationWins() throws Exception {
+            String body = mvc.perform(signup("/enforced", OK, OLD)).andExpect(status().isPreconditionFailed())
+                    .andReturn().getResponse().getContentAsString();
+            assertThat(MAPPER.readTree(body).has("rules")).isFalse();
+            mvc.perform(signup("/enforced/off", OK, OLD)).andExpect(status().isOk());
+        }
+    }
+
+    @Nested
+    @SpringBootTest(classes = PinningApp.class, properties = {"validonce.rules.mode=enforce", "validonce.rules.expose-current=true"})
+    @AutoConfigureMockMvc
+    class RouteOverGlobalEnforce {
+        @Autowired
+        MockMvc mvc;
+
+        @Test
+        void routeReportBeatsGlobalEnforce() throws Exception {
+            String current = current(mvc);
+            mvc.perform(signup("/pinned/report", OK, OLD))
+                    .andExpect(status().isOk())
+                    .andExpect(header().string(RulesPinning.STATUS_HEADER, RulesPinning.statusValue(current)))
+                    .andExpect(header().doesNotExist(RulesPinning.CURRENT_HEADER));
+            mvc.perform(signup(OK, OLD)).andExpect(status().isPreconditionFailed());
         }
     }
 }

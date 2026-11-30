@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Metatoy LLC
 
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useId, useMemo, useRef, useState } from "react";
+import { ruleSetHash } from "validonce";
 import darkLockup from "./assets/lockup-dark.svg?raw";
 import lightLockup from "./assets/lockup-light.svg?raw";
 import {
@@ -16,8 +17,8 @@ import {
 } from "./backends";
 import { type IssueLite, parseFrameEvent, type RequestRecord } from "./bridge";
 import snippets from "./generated/snippets.json";
-import { compactRulesLines, type Kind, type Line, KINDS, prettyLines, ruleIdOf, ruleRanges } from "./lines";
-import { loadRules, type XValidonce } from "./rules";
+import { compactRulesLines, type DiffLine, type Kind, type Line, KINDS, prettyLines, ruleDiff, ruleIdOf, ruleRanges } from "./lines";
+import { loadRules, type ServerRules, type XValidonce } from "./rules";
 import { tint } from "./tint";
 
 const REPO = "https://github.com/metatoy/validonce";
@@ -26,12 +27,16 @@ type Theme = "light" | "dark";
 type Tab = "rule" | "x" | "response";
 
 // ---------------------------------------------------------------------------
-// URL state: ?backend=go&frontend=vue
+// URL state: ?backend=go&frontend=vue&mode=enforce (mode is left out when it is the default, report)
 // ---------------------------------------------------------------------------
+
+/** What the demo server does with a tab whose rules are old (rule-format-v1 "Keeping clients current"). */
+type Mode = "report" | "enforce";
 
 interface Selection {
   backend: BackendId;
   frontend: FrontendId;
+  mode: Mode;
 }
 
 function readSelection(): Selection {
@@ -41,15 +46,43 @@ function readSelection(): Selection {
   return {
     backend: (BACKEND_IDS as readonly string[]).includes(b ?? "") ? (b as BackendId) : "aspnet",
     frontend: (FRONTEND_IDS as readonly string[]).includes(f ?? "") ? (f as FrontendId) : "react",
+    mode: p.get("mode") === "enforce" ? "enforce" : "report",
   };
 }
 
 function shareUrl(s: Selection): string {
   const u = new URL(window.location.href);
-  u.search = `?backend=${s.backend}&frontend=${s.frontend}`;
+  u.search = `?backend=${s.backend}&frontend=${s.frontend}${s.mode === "enforce" ? "&mode=enforce" : ""}`;
   u.hash = "";
   return u.href;
 }
+
+/** `sha256-Hj4kQ2…M+M=`: enough to tell two hashes apart; the full one is in the title. */
+function shortHash(hash: string): string {
+  const b64 = hash.replace(/^sha256-/, "");
+  return b64.length > 12 ? `sha256-${b64.slice(0, 6)}…${b64.slice(-4)}` : hash;
+}
+
+/**
+ * Where "Simulate a rule change" stands. null: not simulated. "changed": simulated, nothing sent
+ * yet. Then what the last submit (or the update button) did.
+ */
+type Outcome =
+  | null
+  | "changed"
+  | "stale-problem"
+  | "stale-saved"
+  | "recovered"
+  | "updated"
+  | "saved"
+  | "failed";
+
+interface TabRules {
+  hash: string;
+  rules: XValidonce | null;
+}
+
+const STATUS_HEADER = "Validonce-Rules-Status";
 
 function systemTheme(): Theme {
   return window.matchMedia("(prefers-color-scheme: dark)").matches ? "dark" : "light";
@@ -79,12 +112,23 @@ export function App() {
 
   const [serverIssues, setServerIssues] = useState<IssueLite[]>([]);
   const [request, setRequest] = useState<RequestRecord | null>(null);
-  const [rules, setRules] = useState<XValidonce | null>(null);
+  const [loaded, setLoaded] = useState<ServerRules | null>(null);
   const [rulesError, setRulesError] = useState<string | null>(null);
+  // "Simulate a rule change": the outcome (null = not simulated), the frame's rules, a load error.
+  const [outcome, setOutcome] = useState<Outcome>(null);
+  const [tabRules, setTabRules] = useState<TabRules | null>(null);
+  const [updateError, setUpdateError] = useState<string | null>(null);
+  const simulated = outcome !== null;
 
   const iframeRef = useRef<HTMLIFrameElement>(null);
   const skipRef = useRef(skip);
   skipRef.current = skip;
+  // Where the frame's submit goes: the real route, or the demo route for the chosen mode.
+  const route = simulated ? `/contacts/next/${sel.mode}` : "/contacts";
+  const routeRef = useRef(route);
+  routeRef.current = route;
+  const simulatedRef = useRef(simulated);
+  simulatedRef.current = simulated;
 
   // Theme: data-theme on <html> (the CSS also follows the system when nothing is chosen).
   useEffect(() => {
@@ -140,14 +184,22 @@ export function App() {
   const postSkip = useCallback(() => {
     post({ type: "validonce:set", skipClient: skipRef.current });
     post({ type: "validonce:set", theme: themeRef.current });
+    post({ type: "validonce:set", route: routeRef.current });
   }, [post]);
 
-  // A new frame starts clean.
+  // A new frame starts clean, with the real rules.
   // biome-ignore lint/correctness/useExhaustiveDependencies: reset when the frame URL changes
   useEffect(() => {
     setServerIssues([]);
     setRequest(null);
+    setOutcome(null);
+    setTabRules(null);
+    setUpdateError(null);
   }, [src]);
+
+  useEffect(() => {
+    post({ type: "validonce:set", route });
+  }, [route, post]);
 
   // Messages from the frame: only from our iframe's window and origin.
   useEffect(() => {
@@ -158,7 +210,28 @@ export function App() {
       if (!ev) return;
       if (ev.type === "ready") postSkip();
       else if (ev.type === "issues" && ev.source === "server") setServerIssues(ev.issues);
-      else if (ev.type === "request") setRequest(ev.record);
+      else if (ev.type === "request") {
+        setRequest(ev.record);
+        if (!simulatedRef.current) return;
+        const r = ev.record;
+        const ok = r.status >= 200 && r.status < 300;
+        if (/^\s*stale\b/.test(r.responseHeaders[STATUS_HEADER] ?? "")) {
+          setOutcome(ok ? "stale-saved" : "stale-problem");
+        } else if (ok) {
+          setOutcome("saved");
+        } else if (r.status === 412) {
+          // The frame now recovers; its "rules" message (reason "recovered") says when it is done.
+          setOutcome("failed");
+        }
+      } else if (ev.type === "rules") {
+        const rules = ev.rules as XValidonce | null;
+        setTabRules({ hash: ev.hash, rules: rules && Array.isArray(rules.rules) ? rules : null });
+        if (ev.reason === "recovered" && simulatedRef.current) setOutcome("recovered");
+        else if (ev.reason === "updated" && simulatedRef.current) {
+          setOutcome("updated");
+          setUpdateError(null);
+        }
+      } else if (ev.type === "rules-error") setUpdateError(ev.message);
     };
     window.addEventListener("message", on);
     return () => window.removeEventListener("message", on);
@@ -177,10 +250,10 @@ export function App() {
   // x-validonce from the live OpenAPI document (or the translated CRD).
   useEffect(() => {
     let live = true;
-    setRules(null);
+    setLoaded(null);
     setRulesError(null);
     loadRules(sel.backend).then(
-      (r) => live && setRules(r),
+      (r) => live && setLoaded(r),
       (e: unknown) => live && setRulesError(String(e instanceof Error ? e.message : e)),
     );
     return () => {
@@ -205,6 +278,33 @@ export function App() {
     }
     post({ type: "validonce:markers", byField });
   }, [serverIssues, numbers, post]);
+
+  // The server's rules: the real ones, or the next ones once a rule change is simulated.
+  const rules = (simulated ? loaded?.next : loaded?.contact) ?? null;
+  const serverHash = useMemo(() => {
+    try {
+      return rules ? ruleSetHash(rules) : null;
+    } catch (_e) {
+      return null;
+    }
+  }, [rules]);
+
+  const simulate = () => {
+    setOutcome("changed");
+    setUpdateError(null);
+  };
+  const undo = () => {
+    setOutcome(null);
+    setUpdateError(null);
+    setServerIssues([]);
+    post({ type: "validonce:reset-rules" });
+  };
+  const updateTab = () => {
+    setUpdateError(null);
+    post({ type: "validonce:update-rules" });
+  };
+  // The demo needs the backend's ContactNext rules; the Kubernetes option has no hash support yet.
+  const canSimulate = !backendInfo(sel.backend).simulated && Boolean(loaded?.next);
 
   const kindOf = useMemo(() => {
     const m = new Map<string, string>();
@@ -282,6 +382,9 @@ export function App() {
               translation against real Kubernetes CEL.
             </p>
           )}
+          {simulated && (
+            <RuleChangeBanner outcome={outcome} error={updateError} onUndo={undo} onUpdate={updateTab} />
+          )}
           {skip && (
             <p className="note ok" data-testid="skip-note">
               <strong>Browser checks are off.</strong> Submit goes to the {backend.label} server. Its
@@ -309,6 +412,14 @@ export function App() {
               <small>{skip ? "on · requests go straight to the server" : "off · errors appear as you type"}</small>
             </span>
           </label>
+          {canSimulate && (
+            <ServerRulesBox
+              mode={sel.mode}
+              onMode={(mode) => choose({ mode })}
+              simulated={simulated}
+              onSimulate={simulate}
+            />
+          )}
         </section>
 
         <div className="panels">
@@ -335,7 +446,16 @@ export function App() {
           </div>
 
           <RulePanel active={tab === "rule"} backend={backend.id} language={snippets[backend.id].language} file={snippets[backend.id].file} code={snippets[backend.id].code} numbers={numbers} kindOf={kindOf} />
-          <XPanel active={tab === "x"} backend={backend.id} rules={rules} error={rulesError} numbers={numbers} />
+          <XPanel
+            active={tab === "x"}
+            backend={backend.id}
+            rules={rules}
+            error={rulesError}
+            numbers={numbers}
+            serverHash={serverHash}
+            tab={tabRules}
+            simulated={simulated}
+          />
           <ResponsePanel active={tab === "response"} request={request} numbers={numbers} />
         </div>
       </div>
@@ -475,10 +595,172 @@ function RulePanel(props: { active: boolean; backend: BackendId; language: strin
   );
 }
 
-function XPanel(props: { active: boolean; backend: BackendId; rules: XValidonce | null; error: string | null; numbers: Map<string, number> }) {
+function RuleChangeBanner(props: { outcome: Outcome; error: string | null; onUndo: () => void; onUpdate: () => void }) {
+  const undo = (
+    <button type="button" className="link-btn" onClick={props.onUndo} data-testid="undo">
+      Undo
+    </button>
+  );
+  const update = (
+    <button type="button" className="note-btn" onClick={props.onUpdate} data-testid="update-rules">
+      Update this tab's rules
+    </button>
+  );
+  let tone = "new";
+  let text: React.ReactNode;
+  let action: React.ReactNode = null;
+  switch (props.outcome) {
+    case "stale-problem":
+      tone = "bad";
+      text = "The server checked with its newer rules and found a problem the tab didn't know about. It also said this tab's rules are out of date.";
+      action = update;
+      break;
+    case "stale-saved":
+      tone = "new";
+      text = "The server saved it, and said this tab's rules are out of date.";
+      action = update;
+      break;
+    case "recovered":
+      tone = "new";
+      text = "The server's rules changed, so this form updated. Your answers are kept. Check the highlighted field and submit again.";
+      break;
+    case "updated":
+      tone = "new";
+      text = "This tab now has the server's rules. Your answers are kept, and the new rule is checked as you type.";
+      break;
+    case "saved":
+      tone = "ok";
+      text = "Saved. The tab and the server now have the same rules.";
+      break;
+    case "failed":
+      tone = "bad";
+      text = "The server refused the old rules (412), and this tab could not load the new ones.";
+      break;
+    default:
+      text = (
+        <>
+          <strong>The server's rules changed: Canada now needs a postal code.</strong> This tab still has the old
+          rules. Submit to see what the server does.
+        </>
+      );
+  }
+  return (
+    <div className={`note ${tone}`} role="status" data-testid="rule-banner" data-outcome={props.outcome ?? ""}>
+      <span>{text}</span>
+      {props.error && <span className="note-err" data-testid="update-error"> Could not load the new rules: {props.error}</span>}
+      <span className="note-actions">
+        {action}
+        {undo}
+      </span>
+    </div>
+  );
+}
+
+/** Under the form: what the server does with old rules, and the button that changes its rules. */
+function ServerRulesBox(props: { mode: Mode; onMode: (m: Mode) => void; simulated: boolean; onSimulate: () => void }) {
+  const id = useId();
+  return (
+    <section className="server-rules" aria-labelledby={`${id}-title`} data-testid="server-rules">
+      <h3 id={`${id}-title`}>Server rules</h3>
+      <fieldset className="mode">
+        <legend>When a tab has old rules, the server should</legend>
+        <div className="seg">
+          {(
+            [
+              ["report", "Report"],
+              ["enforce", "Enforce"],
+            ] as const
+          ).map(([value, label]) => (
+            <label key={value} className={props.mode === value ? "on" : ""}>
+              <input
+                type="radio"
+                name={`${id}-mode`}
+                value={value}
+                checked={props.mode === value}
+                onChange={() => props.onMode(value)}
+                data-testid={`mode-${value}`}
+              />
+              <span>{label}</span>
+            </label>
+          ))}
+        </div>
+      </fieldset>
+      <div className="sim">
+        {props.simulated ? (
+          <p className="sim-done" data-testid="simulated">
+            Rule change simulated <span aria-hidden="true">✓</span>
+          </p>
+        ) : (
+          <>
+            <button type="button" className="sim-btn" onClick={props.onSimulate} data-testid="simulate" aria-describedby={`${id}-sim-help`}>
+              Simulate a rule change
+            </button>
+            <small id={`${id}-sim-help`}>The server's rules change; this tab keeps the old ones.</small>
+          </>
+        )}
+      </div>
+    </section>
+  );
+}
+
+function HashLine(props: { tab: TabRules | null; server: string | null; simulated: boolean }) {
+  if (!props.tab || !props.server) return null;
+  const same = props.tab.hash === props.server;
+  return (
+    <p className="hashline" data-testid="hash-line">
+      <span>
+        this tab: <code title={props.tab.hash} data-testid="tab-hash">{shortHash(props.tab.hash)}</code>
+      </span>
+      <span>
+        server: <code title={props.server} data-testid="server-hash">{shortHash(props.server)}</code>
+      </span>
+      {props.simulated && (
+        <span className={`hash-badge ${same ? "same" : "stale"}`} data-testid="hash-badge">
+          {same ? "same" : "stale"}
+        </span>
+      )}
+    </p>
+  );
+}
+
+function Diff({ lines }: { lines: DiffLine[] }) {
+  return (
+    <div className="diff" data-testid="rules-diff">
+      <div className="diff-title">This tab ↔ server</div>
+      <pre className="code">
+        {lines.map((l, i) => (
+          // biome-ignore lint/suspicious/noArrayIndexKey: lines are positional
+          <div key={i} className={`ln d-${l.change}`} data-change={l.change}>
+            <span className="gut" aria-hidden="true">{l.change === "old" ? "−" : l.change === "new" ? "+" : ""}</span>
+            <span className="sr-only">{l.change === "old" ? "this tab: " : l.change === "new" ? "server: " : ""}</span>
+            <span className="txt">{l.text}</span>
+          </div>
+        ))}
+      </pre>
+    </div>
+  );
+}
+
+function XPanel(props: {
+  active: boolean;
+  backend: BackendId;
+  rules: XValidonce | null;
+  error: string | null;
+  numbers: Map<string, number>;
+  serverHash: string | null;
+  tab: TabRules | null;
+  simulated: boolean;
+}) {
   const lines = useMemo(
     () => (props.rules ? compactRulesLines(props.rules) : []),
     [props.rules],
+  );
+  const diff = useMemo(
+    () =>
+      props.rules && props.tab?.rules && props.tab.hash !== props.serverHash
+        ? ruleDiff(props.tab.rules, props.rules)
+        : [],
+    [props.rules, props.tab, props.serverHash],
   );
   const meta = props.backend === "k8s" ? "translateCrd(contact-crd.json)" : "from the OpenAPI document";
   return (
@@ -486,7 +768,11 @@ function XPanel(props: { active: boolean; backend: BackendId; rules: XValidonce 
       {props.error ? (
         <p className="empty err" data-testid="x-error">Could not load the rules: {props.error}</p>
       ) : props.rules ? (
-        <Code lines={lines} numbers={props.numbers} />
+        <>
+          <HashLine tab={props.tab} server={props.serverHash} simulated={props.simulated} />
+          {diff.length > 0 && <Diff lines={diff} />}
+          <Code lines={lines} numbers={props.numbers} />
+        </>
       ) : (
         <p className="empty">Loading the rules…</p>
       )}
@@ -497,6 +783,8 @@ function XPanel(props: { active: boolean; backend: BackendId; rules: XValidonce 
 function ResponsePanel(props: { active: boolean; request: RequestRecord | null; numbers: Map<string, number> }) {
   const r = props.request;
   const lines = useMemo(() => (r ? prettyLines(r.body, ruleIdOf) : []), [r]);
+  const sent = r ? Object.entries(r.requestHeaders) : [];
+  const got = r ? Object.entries(r.responseHeaders) : [];
   return (
     <Panel
       active={props.active}
@@ -507,6 +795,20 @@ function ResponsePanel(props: { active: boolean; request: RequestRecord | null; 
       {r ? (
         <>
           <p className="reqline" data-testid="request-line">{r.method} {r.url.replace(/^https?:\/\//, "")} · {r.ms} ms</p>
+          {(sent.length > 0 || got.length > 0) && (
+            <dl className="headers" data-testid="headers">
+              {sent.map(([k, v]) => (
+                <div key={`s-${k}`} data-testid="sent-header">
+                  <dt>{k}:</dt> <dd>{v}</dd> <span className="hdir">sent</span>
+                </div>
+              ))}
+              {got.map(([k, v]) => (
+                <div key={`g-${k}`} data-testid={`got-header-${k.toLowerCase()}`}>
+                  <dt>{k}:</dt> <dd>{v}</dd> <span className="hdir">received</span>
+                </div>
+              ))}
+            </dl>
+          )}
           <Code lines={lines} numbers={props.numbers} />
         </>
       ) : (

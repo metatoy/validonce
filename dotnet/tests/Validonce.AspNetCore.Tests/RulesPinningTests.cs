@@ -7,12 +7,45 @@ using System.Text.Json.Nodes;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Mvc;
 using Microsoft.AspNetCore.TestHost;
 using Microsoft.Extensions.DependencyInjection;
 using Validonce;
 using Xunit;
 
 namespace Validonce.AspNetCore.Tests;
+
+/// <summary>An action that overrides the global mode, and a controller whose actions inherit its override.</summary>
+[ApiController]
+[Route("mvc/pinned")]
+public sealed class PinnedBookingsController : ControllerBase
+{
+    /// <summary>Enforce, with the rules in the 412 body.</summary>
+    [HttpPost("enforce")]
+    [ValidonceRules(RulesMode.Enforce, ExposeCurrentHash = true, IncludeRulesWhenStale = true)]
+    public IActionResult Enforce([FromBody] Booking booking) => Ok(booking);
+
+    /// <summary>Report.</summary>
+    [HttpPost("report")]
+    [ValidonceRules(RulesMode.Report)]
+    public IActionResult Report([FromBody] Booking booking) => Ok(booking);
+}
+
+/// <summary>A controller-level override.</summary>
+[ApiController]
+[Route("mvc/enforced")]
+[ValidonceRules(RulesMode.Enforce)]
+public sealed class EnforcedBookingsController : ControllerBase
+{
+    /// <summary>Inherits the controller's enforce mode.</summary>
+    [HttpPost]
+    public IActionResult Create([FromBody] Booking booking) => Ok(booking);
+
+    /// <summary>The action's attribute wins over the controller's.</summary>
+    [HttpPost("off")]
+    [ValidonceRules(RulesMode.Off)]
+    public IActionResult Off([FromBody] Booking booking) => Ok(booking);
+}
 
 /// <summary>Keeping clients current: the Validonce-Rules check in minimal APIs and MVC.</summary>
 public class RulesPinningTests
@@ -34,6 +67,10 @@ public class RulesPinningTests
         app.MapOpenApi();
         app.MapControllers();
         app.MapPost("/bookings", (Booking b) => Results.Ok(b)).WithValidonce();
+        app.MapPost("/bookings/enforce", (Booking b) => Results.Ok(b)).WithValidonce()
+            .WithValidonceRules(RulesMode.Enforce, exposeCurrent: true, includeRules: true);
+        app.MapPost("/bookings/report", (Booking b) => Results.Ok(b)).WithValidonce()
+            .WithValidonceRules(RulesMode.Report);
         await app.StartAsync();
         return (app, app.GetTestClient());
     }
@@ -127,5 +164,49 @@ public class RulesPinningTests
         var p = JsonNode.Parse(await stale.Content.ReadAsStringAsync())!;
         Assert.Equal(Current, RuleSetHash.Compute(p["rules"]));
         Assert.Equal("/openapi/v1.json", p["openapi"]!.GetValue<string>());
+    }
+
+    [Theory]
+    [InlineData("/bookings/enforce")]
+    [InlineData("/mvc/pinned/enforce")]
+    public async Task RouteEnforce_BeatsGlobalOff(string path)
+    {
+        var (app, client) = await StartAsync(_ => { });
+        await using var _ = app;
+        var stale = await Post(client, path, Invalid, Old);
+        Assert.Equal(HttpStatusCode.PreconditionFailed, stale.StatusCode);
+        Assert.Equal("application/problem+json", stale.Content.Headers.ContentType!.MediaType);
+        Assert.Equal(RulesPinning.HeaderValue(Current), stale.Headers.GetValues(RulesPinning.CurrentHeader).Single());
+        var p = JsonNode.Parse(await stale.Content.ReadAsStringAsync())!;
+        Assert.Equal(Current, RuleSetHash.Compute(p["rules"]));
+        Assert.Equal(HttpStatusCode.OK, (await Post(client, path, Valid, Current)).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await Post(client, path, Valid, null)).StatusCode);
+        // The route without an override keeps the global mode.
+        Assert.Equal(HttpStatusCode.OK, (await Post(client, "/bookings", Valid, Old)).StatusCode);
+    }
+
+    [Theory]
+    [InlineData("/bookings/report")]
+    [InlineData("/mvc/pinned/report")]
+    public async Task RouteReport_BeatsGlobalEnforce(string path)
+    {
+        var (app, client) = await StartAsync(o => { o.Rules = RulesMode.Enforce; o.ExposeCurrentHash = true; });
+        await using var _ = app;
+        var response = await Post(client, path, Valid, Old);
+        Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+        Assert.Equal(RulesPinning.StatusValue(Current), response.Headers.GetValues(RulesPinning.StatusHeader).Single());
+        Assert.False(response.Headers.Contains(RulesPinning.CurrentHeader));
+        Assert.Equal(HttpStatusCode.PreconditionFailed, (await Post(client, "/bookings", Valid, Old)).StatusCode);
+    }
+
+    [Fact]
+    public async Task ControllerAttribute_AppliesToItsActions_AndAnActionAttributeWins()
+    {
+        var (app, client) = await StartAsync(_ => { });
+        await using var _ = app;
+        var stale = await Post(client, "/mvc/enforced", Valid, Old);
+        Assert.Equal(HttpStatusCode.PreconditionFailed, stale.StatusCode);
+        Assert.Null(JsonNode.Parse(await stale.Content.ReadAsStringAsync())!["rules"]);
+        Assert.Equal(HttpStatusCode.OK, (await Post(client, "/mvc/enforced/off", Valid, Old)).StatusCode);
     }
 }

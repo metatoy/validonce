@@ -71,6 +71,72 @@
         }
       }
     },
+    "/contacts/next/report": {
+      "post": {
+        "tags": [
+          "contact-controller"
+        ],
+        "operationId": "createNextReport",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactNext"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/contacts/next/enforce": {
+      "post": {
+        "tags": [
+          "contact-controller"
+        ],
+        "operationId": "createNextEnforce",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactNext"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "type": "object",
+                  "additionalProperties": {
+                    "type": "boolean"
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    },
     "/healthz": {
       "get": {
         "tags": [
@@ -288,6 +354,124 @@
               },
               "message": {
                 "key": "rules.postal_code_required_us"
+              }
+            },
+            {
+              "id": "Contact.compare.availableTo",
+              "kind": "compare",
+              "left": {
+                "field": "availableTo"
+              },
+              "op": "ge",
+              "right": {
+                "field": "availableFrom"
+              },
+              "type": "date",
+              "message": {
+                "key": "rules.available_to_after_from"
+              }
+            }
+          ]
+        }
+      },
+      "ContactNext": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "email"
+          },
+          "phone": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "pattern": "^\\+?[0-9 ()-]{7,20}$"
+          },
+          "street": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "city": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "postalCode": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "country": {
+            "type": "string",
+            "pattern": "US|CA|GB|other"
+          },
+          "availableFrom": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          },
+          "availableTo": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "format": "date"
+          }
+        },
+        "required": [
+          "country"
+        ],
+        "x-validonce": {
+          "version": 1,
+          "rules": [
+            {
+              "id": "Contact.at_least_one_of.email",
+              "kind": "at_least_one_of",
+              "fields": [
+                "email",
+                "phone"
+              ],
+              "message": {
+                "key": "rules.contact_email_or_phone"
+              }
+            },
+            {
+              "id": "Contact.all_or_none.street",
+              "kind": "all_or_none",
+              "fields": [
+                "street",
+                "city",
+                "postalCode"
+              ],
+              "message": {
+                "key": "rules.address_all_or_none"
+              }
+            },
+            {
+              "id": "Contact.required_when.postalCode",
+              "kind": "required_when",
+              "field": "postalCode",
+              "when": {
+                "in": {
+                  "field": "country",
+                  "values": [
+                    "US",
+                    "CA"
+                  ]
+                }
+              },
+              "message": {
+                "key": "rules.postal_code_required_us_ca"
               }
             },
             {

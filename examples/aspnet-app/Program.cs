@@ -5,6 +5,7 @@ using System.Text;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using AspNetApp;
+using Validonce;
 using Validonce.AspNetCore;
 
 var exportIdx = Array.IndexOf(args, "--export-openapi");
@@ -17,7 +18,8 @@ builder.Services.AddOpenApi(o => o.AddValidonceSchemaTransformer());
 builder.Services.AddCors(o => o.AddDefaultPolicy(p => p
     .WithOrigins("http://localhost:5173", "http://127.0.0.1:5173", "http://localhost:4200", "http://127.0.0.1:4200",
         "https://playground.metatoy.com", "http://localhost:5180")
-    .AllowAnyHeader()
+    .AllowAnyHeader() // includes the Validonce-Rules request header
+    .WithExposedHeaders("Validonce-Rules-Status", "Validonce-Rules-Current")
     .WithMethods("GET", "POST")));
 
 var app = builder.Build();
@@ -63,6 +65,11 @@ app.MapOpenApi();
 app.MapPost("/signups", (Signup s) => Results.Ok(new { ok = true })).WithValidonce();
 // Stateless: stores nothing and never logs the body.
 app.MapPost("/contacts", (Contact c) => Results.Ok(new { ok = true })).WithValidonce();
+// The playground's "Simulate a rule change" (examples/CONTRACT.md "ContactNext"). Same body limit, also stateless.
+app.MapPost("/contacts/next/report", (ContactNext c) => Results.Ok(new { ok = true })).WithValidonce()
+    .WithValidonceRules(RulesMode.Report, exposeCurrent: true);
+app.MapPost("/contacts/next/enforce", (ContactNext c) => Results.Ok(new { ok = true })).WithValidonce()
+    .WithValidonceRules(RulesMode.Enforce, exposeCurrent: true, includeRules: true);
 
 if (exportIdx >= 0)
 {

@@ -5,11 +5,12 @@
 from datetime import date
 from typing import Literal
 
-from fastapi import FastAPI
+from fastapi import Depends, FastAPI
 from fastapi.responses import JSONResponse
 from fastapi.middleware.cors import CORSMiddleware
 from pydantic import Field
 from validonce import F, ValidonceModel, all_or_none, at_least_one_of, when
+from validonce.fastapi import add_rules_exception_handler, rules_check
 
 
 class Signup(ValidonceModel):
@@ -51,6 +52,37 @@ class Contact(ValidonceModel):
 # playground:end
 
 
+# The playground's "Simulate a rule change": the same contact with the next version of its rules
+# (Canada now needs a postal code too). Served only on the demo routes below; /contacts keeps the
+# real rules, so one visitor's demo never changes another's. See examples/CONTRACT.md.
+class ContactNext(ValidonceModel):
+    email: str | None = Field(default=None, json_schema_extra={"format": "email"})
+    phone: str | None = Field(default=None, pattern=r"^\+?[0-9 ()-]{7,20}$")
+    street: str | None = None
+    city: str | None = None
+    postalCode: str | None = None  # noqa: N815
+    country: Literal["US", "CA", "GB", "other"]
+    availableFrom: date | None = None  # noqa: N815
+    availableTo: date | None = None  # noqa: N815
+
+    __rules__ = [
+        at_least_one_of(
+            F.email, F.phone, key="rules.contact_email_or_phone", id="Contact.at_least_one_of.email"
+        ),
+        all_or_none(
+            F.street, F.city, F.postalCode, key="rules.address_all_or_none",
+            id="Contact.all_or_none.street",
+        ),
+        when(F.country.is_in(["US", "CA"])).require(
+            F.postalCode, key="rules.postal_code_required_us_ca",
+            id="Contact.required_when.postalCode",
+        ),
+        F.availableTo.ge(
+            F.availableFrom, key="rules.available_to_after_from", id="Contact.compare.availableTo"
+        ),
+    ]
+
+
 app = FastAPI(separate_input_output_schemas=False)
 
 app.add_middleware(
@@ -65,7 +97,9 @@ app.add_middleware(
     ],
     allow_methods=["GET", "POST"],
     allow_headers=["*"],
+    expose_headers=["Validonce-Rules-Status", "Validonce-Rules-Current"],
 )
+add_rules_exception_handler(app)
 
 
 @app.post("/signups")
@@ -87,7 +121,7 @@ class ContactBodyLimit:
         self.limit = limit
 
     async def __call__(self, scope, receive, send) -> None:
-        if scope["type"] != "http" or scope["path"] != "/contacts":
+        if scope["type"] != "http" or not scope["path"].startswith("/contacts"):
             return await self.app(scope, receive, send)
 
         async def too_big() -> None:
@@ -131,3 +165,22 @@ app.add_middleware(ContactBodyLimit)
 def create_contact(body: Contact) -> dict[str, bool]:
     # Stateless: stores nothing and never logs the body.
     return {"ok": True}
+
+
+@app.post(
+    "/contacts/next/report",
+    dependencies=[Depends(rules_check(ContactNext, mode="report", expose_current=True))],
+)
+def create_contact_next_report(body: ContactNext) -> dict[str, bool]:
+    return {"ok": True}
+
+
+@app.post(
+    "/contacts/next/enforce",
+    dependencies=[
+        Depends(rules_check(ContactNext, mode="enforce", expose_current=True, include_rules=True))
+    ],
+)
+def create_contact_next_enforce(body: ContactNext) -> dict[str, bool]:
+    return {"ok": True}
+

@@ -16,6 +16,17 @@ export const contactSchema = z.object({
   availableTo: z.iso.date().nullable(),
 })
 
+export const contactNextSchema = z.object({
+  email: z.string().nullable(),
+  phone: z.string().nullable(),
+  street: z.string().nullable(),
+  city: z.string().nullable(),
+  postalCode: z.string().nullable(),
+  country: z.string().nullable(),
+  availableFrom: z.iso.date().nullable(),
+  availableTo: z.iso.date().nullable(),
+})
+
 export const signupSchema = z.object({
   plan: z.string().nullable(),
   company: z.string().nullable(),
@@ -36,3 +47,15 @@ export const postContactsStatus200Schema = z.unknown()
 export const postContactsResponseSchema = postContactsStatus200Schema
 
 export const postContactsBodySchema = contactSchema
+
+export const postContactsNextReportStatus200Schema = z.unknown()
+
+export const postContactsNextReportResponseSchema = postContactsNextReportStatus200Schema
+
+export const postContactsNextReportBodySchema = contactNextSchema
+
+export const postContactsNextEnforceStatus200Schema = z.unknown()
+
+export const postContactsNextEnforceResponseSchema = postContactsNextEnforceStatus200Schema
+
+export const postContactsNextEnforceBodySchema = contactNextSchema

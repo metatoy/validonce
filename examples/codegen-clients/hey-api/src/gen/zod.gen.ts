@@ -13,6 +13,17 @@ export const zContact = z.object({
     availableTo: z.iso.date().nullable()
 });
 
+export const zContactNext = z.object({
+    email: z.string().nullable(),
+    phone: z.string().nullable(),
+    street: z.string().nullable(),
+    city: z.string().nullable(),
+    postalCode: z.string().nullable(),
+    country: z.string().nullable(),
+    availableFrom: z.iso.date().nullable(),
+    availableTo: z.iso.date().nullable()
+});
+
 export const zSignup = z.object({
     plan: z.string().nullable(),
     company: z.string().nullable(),
@@ -28,3 +39,7 @@ export const zSignup = z.object({
 export const zPostSignupsBody = zSignup;
 
 export const zPostContactsBody = zContact;
+
+export const zPostContactsNextReportBody = zContactNext;
+
+export const zPostContactsNextEnforceBody = zContactNext;

@@ -19,7 +19,7 @@ import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
- * Caps POST /contacts bodies at 16 KB. A declared Content-Length over the cap gets 413 at once; the
+ * Caps POST /contacts (and the /contacts/next demo routes) bodies at 16 KB. A declared Content-Length over the cap gets 413 at once; the
  * request stream is also counted, so chunked and streamed bodies throw {@link BodyTooLargeException}
  * (mapped to 413 by {@link BodyLimitAdvice}) once they pass the cap.
  */
@@ -36,7 +36,8 @@ public class BodyLimitFilter extends OncePerRequestFilter {
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
-        return !"/contacts".equals(request.getRequestURI());
+        String uri = request.getRequestURI();
+        return !"/contacts".equals(uri) && !uri.startsWith("/contacts/next/");
     }
 
     @Override

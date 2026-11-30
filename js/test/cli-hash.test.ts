@@ -270,8 +270,12 @@ describe("check", () => {
       other,
     ]);
     expect(r.code).toBe(0);
-    expect(r.out).toContain(`current  ${other}`);
-    expect(r.out).not.toContain(first);
+    // Compare whole schema names: "ContactNext" contains "Contact".
+    const listed = r.out
+      .trim()
+      .split("\n")
+      .map((l) => l.trim().split(/\s+/)[1]?.replace(/:$/, ""));
+    expect(listed).toEqual([other]);
   });
 
   test("unreadable inputs exit 2; usage errors exit 2", async () => {

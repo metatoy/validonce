@@ -2,7 +2,7 @@
 // Copyright 2026 Metatoy LLC
 
 import "validonce-playground-frame-shared/frame.css";
-import type { Issue, RuleSet } from "validonce";
+import type { Issue } from "validonce";
 import { attachRules, readForm } from "validonce/dom";
 import { rulesFromOpenApi } from "validonce/openapi";
 import {
@@ -17,6 +17,7 @@ import {
   type FormValues,
   fetchOpenApi,
   fieldRuleMessages,
+  holdRules,
   messages,
   onSet,
   readParams,
@@ -43,7 +44,8 @@ async function main(): Promise<void> {
   const doc = await fetchOpenApi(params);
   const found = rulesFromOpenApi(doc, params.schema);
   if (!found) throw new Error(`no x-validonce rules for ${params.schema}`);
-  const rules: RuleSet = found;
+  // Live: attachRules re-checks the form when they are swapped, and render() below follows.
+  const rules = holdRules(found, params);
 
   const form = el<HTMLFormElement>("contact");
   const skip = el<HTMLInputElement>("skip");
@@ -112,7 +114,7 @@ async function main(): Promise<void> {
   async function post(): Promise<void> {
     result.hidden = true;
     submitted = true;
-    const res = await submitContact(params.api, values());
+    const res = await submitContact(params.api, values(), rules);
     server = res.issues;
     result.hidden = !res.ok;
     render();
@@ -126,6 +128,8 @@ async function main(): Promise<void> {
     void post();
   });
   attachRules(form, rules, { messages, reportValidity: false });
+  // After attachRules' own re-check on a swap, draw the fields again with the new rules.
+  rules.subscribe(() => render());
   // Run after attachRules' handlers, so they re-render what the library wrote.
   const onEdit = (e: Event) => {
     const name = (e.target as HTMLInputElement | null)?.name;
