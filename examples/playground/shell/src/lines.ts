@@ -164,3 +164,50 @@ export function compactRulesLines(rules: { version: number; rules: Record<string
   out.push({ text: "]}}" });
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// The tab-vs-server diff: only the rules that differ, only the keys that changed
+// ---------------------------------------------------------------------------
+
+export interface DiffLine {
+  text: string;
+  /** "old": only the tab has it; "new": only the server has it; "same": context. */
+  change: "old" | "new" | "same";
+}
+
+/**
+ * The rules that differ between the tab's rule set and the server's, matched by id. A changed rule
+ * shows its id, then each changed key twice (the tab's value, struck, and the server's). A rule only
+ * one side has shows whole.
+ */
+export function ruleDiff(
+  tab: { rules: Record<string, unknown>[] },
+  server: { rules: Record<string, unknown>[] },
+): DiffLine[] {
+  const out: DiffLine[] = [];
+  const byId = (list: Record<string, unknown>[]) => new Map(list.map((r) => [String(r.id), r]));
+  const mine = byId(tab.rules);
+  const theirs = byId(server.rules);
+  for (const [id, s] of theirs) {
+    const t = mine.get(id);
+    if (!t) {
+      out.push({ text: `{ ${inline(s).slice(2)}`, change: "new" });
+      continue;
+    }
+    if (inline(t) === inline(s)) continue;
+    out.push({ text: `{ "id": ${JSON.stringify(id)},`, change: "same" });
+    const keys = [...new Set([...Object.keys(t), ...Object.keys(s)])].filter((k) => k !== "id");
+    for (const k of keys) {
+      const a = k in t ? `  ${JSON.stringify(k)}: ${inline(t[k])}` : undefined;
+      const b = k in s ? `  ${JSON.stringify(k)}: ${inline(s[k])}` : undefined;
+      if (a === b) continue;
+      if (a) out.push({ text: a, change: "old" });
+      if (b) out.push({ text: b, change: "new" });
+    }
+    out.push({ text: "}", change: "same" });
+  }
+  for (const [id, t] of mine) {
+    if (!theirs.has(id)) out.push({ text: `{ ${inline(t).slice(2)}`, change: "old" });
+  }
+  return out;
+}

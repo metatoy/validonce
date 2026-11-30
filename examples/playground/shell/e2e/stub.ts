@@ -8,49 +8,11 @@ import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { extname, join, normalize, resolve } from "node:path";
 import type { BrowserContext } from "@playwright/test";
+import { ALLOW, EXPOSE, nextRoute, OPENAPI } from "./next-rules";
 
 export const DIST = resolve(import.meta.dirname, "../dist");
 
-export const CONTACT_RULES = {
-  version: 1,
-  rules: [
-    {
-      id: "Contact.at_least_one_of.email",
-      kind: "at_least_one_of",
-      fields: ["email", "phone"],
-      message: { key: "rules.contact_email_or_phone" },
-    },
-    {
-      id: "Contact.all_or_none.street",
-      kind: "all_or_none",
-      fields: ["street", "city", "postalCode"],
-      message: { key: "rules.address_all_or_none" },
-    },
-    {
-      id: "Contact.required_when.postalCode",
-      kind: "required_when",
-      field: "postalCode",
-      when: { eq: { field: "country", value: "US" } },
-      message: { key: "rules.postal_code_required_us" },
-    },
-    {
-      id: "Contact.compare.availableTo",
-      kind: "compare",
-      left: { field: "availableTo" },
-      op: "ge",
-      right: { field: "availableFrom" },
-      type: "date",
-      message: { key: "rules.available_to_after_from" },
-    },
-  ],
-};
-
-const OPENAPI = {
-  openapi: "3.1.0",
-  info: { title: "stub", version: "1" },
-  paths: {},
-  components: { schemas: { Contact: { type: "object", "x-validonce": CONTACT_RULES } } },
-};
+export { CONTACT_RULES, NEXT_RULES } from "./next-rules";
 
 export const UNPROCESSABLE = {
   type: "about:blank",
@@ -107,13 +69,24 @@ export async function serveDist(): Promise<{ server: Server; origin: string }> {
 export async function stubApi(context: BrowserContext): Promise<void> {
   const cors = {
     "access-control-allow-origin": "*",
-    "access-control-allow-headers": "content-type",
+    "access-control-allow-headers": ALLOW,
+    "access-control-expose-headers": EXPOSE,
   };
   await context.route(/^https:\/\/play-[a-z0-9]+\.metatoy\.com\//, async (route) => {
     const req = route.request();
     const path = new URL(req.url()).pathname;
+    const next =
+      req.method() === "POST"
+        ? nextRoute(path, await req.headerValue("validonce-rules") ?? undefined, req.postDataJSON())
+        : undefined;
     if (req.method() === "OPTIONS") {
       await route.fulfill({ status: 204, headers: cors });
+    } else if (next) {
+      await route.fulfill({
+        status: next.status,
+        headers: { ...cors, ...next.headers },
+        body: JSON.stringify(next.body),
+      });
     } else if (req.method() === "POST" && path.endsWith("/contacts")) {
       await route.fulfill({
         status: 422,
