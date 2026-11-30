@@ -39,3 +39,24 @@ var contactRules = validonce.MustBuild[Contact](
 func (Contact) TransformSchema(_ huma.Registry, s *huma.Schema) *huma.Schema {
 	return humaonce.Transform(contactRules, s)
 }
+
+// ContactNext is the playground's "Simulate a rule change": the same fields as Contact with the next
+// version of its rules (Canada now needs a postal code). Served only on the demo routes; /contacts
+// keeps the real rules. See examples/CONTRACT.md.
+type ContactNext Contact
+
+var contactNextRules = validonce.MustBuild[ContactNext](
+	validonce.AtLeastOneOf([]string{"email", "phone"},
+		validonce.Key("rules.contact_email_or_phone"), validonce.ID("Contact.at_least_one_of.email")),
+	validonce.AllOrNone([]string{"street", "city", "postalCode"},
+		validonce.Key("rules.address_all_or_none"), validonce.ID("Contact.all_or_none.street")),
+	validonce.When(validonce.In("country", "US", "CA")).Require("postalCode",
+		validonce.Key("rules.postal_code_required_us_ca"), validonce.ID("Contact.required_when.postalCode")),
+	validonce.Cmp("availableTo").Ge(validonce.Ref("availableFrom"),
+		validonce.Key("rules.available_to_after_from"), validonce.ID("Contact.compare.availableTo")),
+)
+
+// TransformSchema publishes the next rules as x-validonce on the ContactNext component schema.
+func (ContactNext) TransformSchema(_ huma.Registry, s *huma.Schema) *huma.Schema {
+	return humaonce.Transform(contactNextRules, s)
+}

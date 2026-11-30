@@ -12,6 +12,7 @@ import {
   Module,
   type PipeTransform,
   Post,
+  UseGuards,
   ValidationPipe,
 } from "@nestjs/common";
 import { NestFactory } from "@nestjs/core";
@@ -32,6 +33,7 @@ import {
   addValidonceToDocument,
   ValidonceExceptionFilter,
   ValidonceRules,
+  ValidonceRulesGuard,
   ValidonceValidationPipe,
 } from "validonce/nestjs";
 
@@ -88,6 +90,33 @@ const contactRules = defineRules(
   { fields: contactFields },
 );
 // playground:end
+
+// The playground's "Simulate a rule change": the next version of the Contact rules (Canada now
+// needs a postal code). Served only on the demo routes; /contacts keeps the real rules.
+// See examples/CONTRACT.md.
+const contactNextRules = defineRules(
+  "Contact",
+  [
+    atLeastOneOf(C.email, C.phone, {
+      key: "rules.contact_email_or_phone",
+      id: "Contact.at_least_one_of.email",
+    }),
+    allOrNone(C.street, C.city, C.postalCode, {
+      key: "rules.address_all_or_none",
+      id: "Contact.all_or_none.street",
+    }),
+    when(C.country.isIn(["US", "CA"])).require(C.postalCode, {
+      key: "rules.postal_code_required_us_ca",
+      id: "Contact.required_when.postalCode",
+    }),
+    C.availableTo.ge(C.availableFrom, {
+      key: "rules.available_to_after_from",
+      id: "Contact.compare.availableTo",
+      type: "date",
+    }),
+  ],
+  { fields: contactFields },
+);
 
 const DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -189,10 +218,21 @@ export class Contact {
   availableTo?: string | null;
 }
 
+// Same fields and field checks as Contact (inherited); only the rules differ.
+@ValidonceRules(contactNextRules)
+export class ContactNext extends Contact {}
+
 class ContactFieldsPipe implements PipeTransform {
   private readonly pipe = new ValidationPipe();
   transform(value: unknown, metadata: ArgumentMetadata): Promise<unknown> {
     return this.pipe.transform(value, { ...metadata, metatype: Contact });
+  }
+}
+
+class ContactNextFieldsPipe implements PipeTransform {
+  private readonly pipe = new ValidationPipe();
+  transform(value: unknown, metadata: ArgumentMetadata): Promise<unknown> {
+    return this.pipe.transform(value, { ...metadata, metatype: ContactNext });
   }
 }
 
@@ -202,6 +242,35 @@ class ContactsController {
   @HttpCode(200)
   @ApiBody({ type: Contact })
   create(@Body(new ContactFieldsPipe(), new ValidonceValidationPipe(Contact)) _body: Contact): { ok: boolean } {
+    return { ok: true };
+  }
+}
+
+@Controller("contacts/next")
+class ContactsNextController {
+  @Post("report")
+  @HttpCode(200)
+  @UseGuards(new ValidonceRulesGuard(ContactNext, { mode: "report", exposeCurrent: true }))
+  @ApiBody({ type: ContactNext })
+  report(
+    @Body(new ContactNextFieldsPipe(), new ValidonceValidationPipe(ContactNext)) _body: ContactNext,
+  ): { ok: boolean } {
+    return { ok: true };
+  }
+
+  @Post("enforce")
+  @HttpCode(200)
+  @UseGuards(
+    new ValidonceRulesGuard(ContactNext, {
+      mode: "enforce",
+      exposeCurrent: true,
+      includeRules: true,
+    }),
+  )
+  @ApiBody({ type: ContactNext })
+  enforce(
+    @Body(new ContactNextFieldsPipe(), new ValidonceValidationPipe(ContactNext)) _body: ContactNext,
+  ): { ok: boolean } {
     return { ok: true };
   }
 }
@@ -231,7 +300,7 @@ class SignupsController {
   }
 }
 
-@Module({ controllers: [SignupsController, ContactsController, HealthController] })
+@Module({ controllers: [SignupsController, ContactsController, ContactsNextController, HealthController] })
 class AppModule {}
 
 /** Contact bodies are tiny; anything over 16 KB is rejected with 413. */
@@ -254,6 +323,8 @@ export async function buildApp() {
       "http://localhost:5180",
     ],
     methods: ["GET", "POST"],
+    allowedHeaders: ["Content-Type", "Validonce-Rules"],
+    exposedHeaders: ["Validonce-Rules-Status", "Validonce-Rules-Current"],
   });
   app.useGlobalFilters(new ValidonceExceptionFilter());
 
@@ -265,7 +336,7 @@ export async function buildApp() {
         .setVersion("0.1.0")
         .build(),
     ),
-    [Signup, Contact],
+    [Signup, Contact, ContactNext],
   );
   // Same-origin path the React form reads (`/openapi.json`).
   app.getHttpAdapter().get("/openapi.json", (_req: unknown, res: unknown) => {

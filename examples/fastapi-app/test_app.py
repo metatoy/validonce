@@ -1,6 +1,9 @@
 # SPDX-License-Identifier: Apache-2.0
 # Copyright 2026 Metatoy LLC
+import base64
+
 from fastapi.testclient import TestClient
+from validonce import rule_set_hash
 
 from app import app
 
@@ -70,3 +73,76 @@ def test_chunked_small_body_still_works() -> None:
 
     r = client.post("/contacts", content=gen(), headers={"content-type": "application/json"})
     assert r.status_code == 200
+
+
+# The playground's "Simulate a rule change" routes (examples/CONTRACT.md "ContactNext").
+NEXT_HASH = "sha256-nVDyv5rCzLnk+vMfLZreejcBwosDQrNxbdAATXKt5nU="
+CURRENT = ":" + base64.b64encode(base64.b64decode(NEXT_HASH[7:])).decode() + ":"
+STALE = ":" + base64.b64encode(bytes([1]) * 32).decode() + ":"
+# GB needs no postal code under either version of the rules.
+VALID_NEXT = {"email": "a@example.com", "country": "GB"}
+
+
+def test_contact_next_is_published_with_its_hash() -> None:
+    schemas = app.openapi()["components"]["schemas"]
+    assert rule_set_hash(schemas["ContactNext"]["x-validonce"]) == NEXT_HASH
+    assert rule_set_hash(schemas["Contact"]["x-validonce"]) != NEXT_HASH
+
+
+def test_next_report_handles_a_stale_request_and_flags_it() -> None:
+    r = client.post("/contacts/next/report", json=VALID_NEXT, headers={"Validonce-Rules": STALE})
+    assert r.status_code == 200
+    assert r.json() == {"ok": True}
+    assert r.headers["Validonce-Rules-Status"] == f"stale; current={CURRENT}"
+    assert r.headers["Validonce-Rules-Current"] == CURRENT
+
+
+def test_next_report_current_and_absent_headers_pass() -> None:
+    for headers in ({"Validonce-Rules": CURRENT}, {}):
+        r = client.post("/contacts/next/report", json=VALID_NEXT, headers=headers)
+        assert r.status_code == 200
+        assert "Validonce-Rules-Status" not in r.headers
+
+
+def test_next_enforce_stale_is_412_problem_json_with_rules() -> None:
+    r = client.post("/contacts/next/enforce", json=VALID_NEXT, headers={"Validonce-Rules": STALE})
+    assert r.status_code == 412
+    assert r.headers["content-type"].startswith("application/problem+json")
+    body = r.json()
+    assert body["validonce"]["current"] == NEXT_HASH
+    assert rule_set_hash(body["rules"]) == NEXT_HASH
+
+
+def test_next_enforce_current_and_absent_headers_pass() -> None:
+    for headers in ({"Validonce-Rules": CURRENT}, {}):
+        r = client.post("/contacts/next/enforce", json=VALID_NEXT, headers=headers)
+        assert r.status_code == 200
+        assert r.json() == {"ok": True}
+
+
+def test_next_rules_need_a_postal_code_in_canada_but_contacts_does_not() -> None:
+    r = client.post("/contacts/next/report", json=VALID)
+    assert r.status_code == 422
+    assert issues(r)["Contact.required_when.postalCode"]["ctx"]["key"] == "rules.postal_code_required_us_ca"
+    assert client.post("/contacts", json=VALID).status_code == 200
+
+
+def test_next_cors_allows_and_exposes_the_validonce_headers() -> None:
+    origin = "http://localhost:5180"
+    pre = client.options(
+        "/contacts/next/enforce",
+        headers={
+            "Origin": origin,
+            "Access-Control-Request-Method": "POST",
+            "Access-Control-Request-Headers": "validonce-rules,content-type",
+        },
+    )
+    assert "validonce-rules" in pre.headers["access-control-allow-headers"].lower()
+    r = client.post("/contacts/next/report", json=VALID_NEXT, headers={"Origin": origin})
+    exposed = r.headers["access-control-expose-headers"]
+    assert "Validonce-Rules-Status" in exposed and "Validonce-Rules-Current" in exposed
+
+
+def test_next_body_over_16_kb_is_413() -> None:
+    r = client.post("/contacts/next/enforce", json={**VALID_NEXT, "street": "x" * 20_000})
+    assert r.status_code == 413

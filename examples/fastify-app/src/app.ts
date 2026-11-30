@@ -83,6 +83,33 @@ const contactRules = defineRules(
 );
 // playground:end
 
+// The playground's "Simulate a rule change": the next version of the Contact rules (Canada now
+// needs a postal code). Served only on the demo routes; /contacts keeps the real rules.
+// See examples/CONTRACT.md.
+const contactNextRules = defineRules(
+  "Contact",
+  [
+    atLeastOneOf(C.email, C.phone, {
+      key: "rules.contact_email_or_phone",
+      id: "Contact.at_least_one_of.email",
+    }),
+    allOrNone(C.street, C.city, C.postalCode, {
+      key: "rules.address_all_or_none",
+      id: "Contact.all_or_none.street",
+    }),
+    when(C.country.isIn(["US", "CA"])).require(C.postalCode, {
+      key: "rules.postal_code_required_us_ca",
+      id: "Contact.required_when.postalCode",
+    }),
+    C.availableTo.ge(C.availableFrom, {
+      key: "rules.available_to_after_from",
+      id: "Contact.compare.availableTo",
+      type: "date",
+    }),
+  ],
+  { fields: contactFields },
+);
+
 const optionalString = (opts = {}) => Type.Optional(Type.Union([Type.String(opts), Type.Null()]));
 
 const Contact = withRules(
@@ -107,6 +134,11 @@ const Contact = withRules(
   contactRules,
 );
 
+const ContactNext = withRules(
+  { ...Contact, $id: "ContactNext" },
+  contactNextRules,
+);
+
 /** Contact bodies are tiny; anything over 16 KB is rejected with 413. */
 export const BODY_LIMIT = 16 * 1024;
 
@@ -126,6 +158,8 @@ export async function buildApp() {
       "http://localhost:5180",
     ],
     methods: ["GET", "POST"],
+    allowedHeaders: ["Content-Type", "Validonce-Rules"],
+    exposedHeaders: ["Validonce-Rules-Status", "Validonce-Rules-Current"],
   });
   await app.register(swagger, {
     openapi: { openapi: "3.1.0", info: { title: "validonce Fastify example", version: "0.1.0" } },
@@ -133,6 +167,7 @@ export async function buildApp() {
   });
   app.addSchema(Signup);
   app.addSchema(Contact);
+  app.addSchema(ContactNext);
 
   app.get("/openapi.json", { schema: { hide: true } }, async () => app.swagger());
   app.post(
@@ -143,6 +178,26 @@ export async function buildApp() {
   app.post(
     "/contacts",
     { schema: { body: { $ref: "Contact#" } }, preHandler: validonceHook(Contact) },
+    async () => ({ ok: true }),
+  );
+  app.post(
+    "/contacts/next/report",
+    {
+      schema: { body: { $ref: "ContactNext#" } },
+      preHandler: validonceHook(ContactNext, { mode: "report", exposeCurrent: true }),
+    },
+    async () => ({ ok: true }),
+  );
+  app.post(
+    "/contacts/next/enforce",
+    {
+      schema: { body: { $ref: "ContactNext#" } },
+      preHandler: validonceHook(ContactNext, {
+        mode: "enforce",
+        exposeCurrent: true,
+        includeRules: true,
+      }),
+    },
     async () => ({ ok: true }),
   );
   app.get("/", { schema: { hide: true } }, async () => ({ ok: true }));

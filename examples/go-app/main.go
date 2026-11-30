@@ -15,6 +15,7 @@ import (
 	"github.com/danielgtaylor/huma/v2"
 	"github.com/danielgtaylor/huma/v2/adapters/humago"
 
+	validonce "github.com/metatoy/validonce/go"
 	"github.com/metatoy/validonce/go/humaonce"
 )
 
@@ -33,6 +34,10 @@ type signupInput struct {
 
 type contactInput struct {
 	Body Contact
+}
+
+type contactNextInput struct {
+	Body ContactNext
 }
 
 type signupOutput struct {
@@ -68,6 +73,34 @@ func newAPI(mux *http.ServeMux) huma.API {
 		return out, nil
 	}))
 
+	// The playground's "Simulate a rule change" routes (examples/CONTRACT.md "ContactNext").
+	huma.Register(api, huma.Operation{
+		OperationID:  "createContactNextReport",
+		Method:       http.MethodPost,
+		Path:         "/contacts/next/report",
+		MaxBodyBytes: 16 * 1024,
+		Middlewares: huma.Middlewares{humaonce.RulesCheck(contactNextRules, humaonce.RulesOptions{
+			Mode: validonce.RulesReport, ExposeCurrent: true,
+		})},
+	}, humaonce.Wrap(contactNextRules, func(_ context.Context, _ *contactNextInput) (*signupOutput, error) {
+		out := &signupOutput{}
+		out.Body.OK = true
+		return out, nil
+	}))
+	huma.Register(api, huma.Operation{
+		OperationID:  "createContactNextEnforce",
+		Method:       http.MethodPost,
+		Path:         "/contacts/next/enforce",
+		MaxBodyBytes: 16 * 1024,
+		Middlewares: huma.Middlewares{humaonce.RulesCheck(contactNextRules, humaonce.RulesOptions{
+			Mode: validonce.RulesEnforce, ExposeCurrent: true, IncludeRules: true,
+		})},
+	}, humaonce.Wrap(contactNextRules, func(_ context.Context, _ *contactNextInput) (*signupOutput, error) {
+		out := &signupOutput{}
+		out.Body.OK = true
+		return out, nil
+	}))
+
 	mux.HandleFunc("GET /healthz", func(w http.ResponseWriter, _ *http.Request) {
 		w.Header().Set("Content-Type", "application/json")
 		_, _ = w.Write([]byte(`{"ok":true}`))
@@ -82,9 +115,8 @@ func cors(next http.Handler) http.Handler {
 			h.Set("Access-Control-Allow-Origin", origin)
 			h.Set("Vary", "Origin")
 			h.Set("Access-Control-Allow-Methods", "GET, POST, OPTIONS")
-			if reqHeaders := r.Header.Get("Access-Control-Request-Headers"); reqHeaders != "" {
-				h.Set("Access-Control-Allow-Headers", reqHeaders)
-			}
+			h.Set("Access-Control-Allow-Headers", "Content-Type, "+validonce.RulesHeader)
+			h.Set("Access-Control-Expose-Headers", validonce.RulesStatusHeader+", "+validonce.RulesCurrentHeader)
 			if r.Method == http.MethodOptions {
 				w.WriteHeader(http.StatusNoContent)
 				return
