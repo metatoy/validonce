@@ -295,7 +295,10 @@ function k8sCommand(
   return 0;
 }
 
-export function main(argv: readonly string[], io?: Partial<Io>): number | Promise<number> {
+export function main(
+  argv: readonly string[],
+  io?: Partial<Io>,
+): number | Promise<number> {
   const out = io?.out ?? ((s: string) => void process.stdout.write(s));
   const err = io?.err ?? ((s: string) => void process.stderr.write(s));
   const usage = (msg: string): number => {
