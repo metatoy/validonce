@@ -2,6 +2,11 @@
 
 All notable changes to validonce. Versions follow semantic versioning; before 1.0, minor versions may include breaking changes.
 
+## Unreleased
+
+### In the repository, not in the packages
+- **`validonce-mcp` 0.3.0** covers 0.6: `suggest_client_wiring` adds sending the `Validonce-Rules` header and recovering from a stale-rules 412 for every frontend, and the server snippets from `generate_code` note that the check is off by default and how to turn it on. The Claude Code plugin runs the latest `validonce-mcp`, so it picks this up without a plugin update.
+
 ## 0.6.0 (2026-11-29)
 
 Keeping clients current. A client can hold old rules: a bundled copy, a cached OpenAPI document, a tab left open across a deploy. In 0.6 a client sends a hash of the rules it checked with; a server can report or refuse a stale request (off by default), and the client swaps in the current rules without losing what the user typed. Rule format v1 is marked stable.
