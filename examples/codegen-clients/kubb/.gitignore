@@ -1,0 +1,2 @@
+# kubb 5.28+ writes a hash cache of its inputs and outputs; not generated source.
+kubb-lock.json
