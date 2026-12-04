@@ -1,0 +1,59 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Metatoy LLC
+name: dependabot-automerge
+# Turns on GitHub's auto-merge for Dependabot pull requests that the policy allows (minor and patch
+# updates, and GitHub Actions updates); GitHub then merges only after every required check passes.
+# Majors and deny-listed dependencies get a label and a comment and wait for a person.
+# The policy lives in .github/scripts/dependabot-policy.mjs.
+#
+# pull_request_target runs this file from main, and the checkout below is the base commit, so no code
+# from the pull request runs here; the workflow only reads Dependabot's metadata.
+on:
+  pull_request_target:
+    types: [opened, reopened, synchronize]
+permissions:
+  contents: read
+jobs:
+  policy:
+    if: github.event.pull_request.user.login == 'dependabot[bot]' && github.repository == 'metatoy/validonce'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      pull-requests: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          ref: ${{ github.event.pull_request.base.sha }}
+          persist-credentials: false
+      - name: Dependabot metadata
+        id: meta
+        uses: dependabot/fetch-metadata@v3
+      - name: Decide
+        id: decide
+        env:
+          UPDATE_TYPE: ${{ steps.meta.outputs.update-type }}
+          ECOSYSTEM: ${{ steps.meta.outputs.package-ecosystem }}
+          DEPENDENCY_NAMES: ${{ steps.meta.outputs.dependency-names }}
+        run: |
+          node .github/scripts/dependabot-policy.mjs | tee -a "$GITHUB_OUTPUT"
+      - name: Enable auto-merge
+        if: steps.decide.outputs.action == 'automerge'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+        run: gh pr merge --auto --squash "$PR_URL"
+      - name: Hold for a person
+        if: steps.decide.outputs.action == 'hold'
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          PR_URL: ${{ github.event.pull_request.html_url }}
+          REASON: ${{ steps.decide.outputs.reason }}
+        run: |
+          gh label create "deps: needs a person" --color D93F0B \
+            --description "Dependabot update the auto-merge policy holds for review" 2>/dev/null || true
+          gh pr edit "$PR_URL" --add-label "deps: needs a person"
+          marker="<!-- dependabot-policy -->"
+          if ! gh pr view "$PR_URL" --json comments --jq '.comments[].body' | grep -qF "$marker"; then
+            gh pr comment "$PR_URL" --body "$marker
+          **Needs a person:** $REASON. Auto-merge is off for this one; merge it by hand once you've checked it."
+          fi
