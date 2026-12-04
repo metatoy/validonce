@@ -1,0 +1,39 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Metatoy LLC
+name: dependabot-nightly
+# Each night at 2:00 am Central (08:00 UTC), rewrites the "Dependabot nightly" issue: which Dependabot
+# pull requests merged in the last day, and which open ones need a person. Read-only on pull requests;
+# the script is .github/scripts/dependabot-report.mjs.
+on:
+  schedule:
+    - cron: "0 8 * * *"
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency:
+  group: dependabot-nightly
+  cancel-in-progress: false
+jobs:
+  report:
+    if: github.repository == 'metatoy/validonce'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      pull-requests: read
+      checks: read
+      actions: read
+      issues: write
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: gh label create dependabot-nightly --color 0E8A16 --description "The nightly Dependabot report" 2>/dev/null || true
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_REPO: ${{ github.repository }}
+      - run: node .github/scripts/dependabot-report.mjs
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
