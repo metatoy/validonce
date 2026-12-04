@@ -49,6 +49,24 @@ describe("validonce-mcp", () => {
     for (const t of tools) expect(t.annotations?.readOnlyHint).toBe(t.name !== "generate_inputs");
   });
 
+  it("declares all four safety hints on every tool", async () => {
+    // Clients decide when to ask before calling a tool from these hints, and directories reject tools
+    // that leave any out. A new writing tool fails here until someone decides its hints on purpose.
+    const writing = new Set(["generate_inputs"]);
+    const c = await connectClient([golden]);
+    const { tools } = await c.listTools();
+    for (const t of tools) {
+      const a = t.annotations ?? {};
+      for (const hint of ["readOnlyHint", "destructiveHint", "idempotentHint", "openWorldHint"] as const) {
+        expect(typeof a[hint], `${t.name}.${hint}`).toBe("boolean");
+      }
+      expect(a.destructiveHint, `${t.name}.destructiveHint`).toBe(false);
+      expect(a.openWorldHint, `${t.name}.openWorldHint`).toBe(false);
+      expect(a.readOnlyHint, `${t.name}.readOnlyHint`).toBe(!writing.has(t.name));
+      expect(a.idempotentHint, `${t.name}.idempotentHint`).toBe(!writing.has(t.name));
+    }
+  });
+
   it("generate_code returns builder source for the Signup rules", async () => {
     const c = await connectClient([golden]);
     const doc = JSON.parse(readFileSync(resolve(golden, "fastapi.openapi.json"), "utf8"));
