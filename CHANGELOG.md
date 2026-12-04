@@ -4,6 +4,9 @@ All notable changes to validonce. Versions follow semantic versioning; before 1.
 
 ## Unreleased
 
+### Fixed
+- **npm package exports:** every `exports` entry now has a `default` condition beside `import`. Tools that resolve with `require` (Jest, including `jest-expo` for React Native) could not find `validonce` or its subpaths. Bundlers that use `import` (Vite, Angular, Metro) resolve the same files as before.
+
 ### In the repository, not in the packages
 - **`validonce-mcp` 0.3.0** covers 0.6: `suggest_client_wiring` adds sending the `Validonce-Rules` header and recovering from a stale-rules 412 for every frontend, and the server snippets from `generate_code` note that the check is off by default and how to turn it on. The Claude Code plugin runs the latest `validonce-mcp`, so it picks this up without a plugin update.
 
