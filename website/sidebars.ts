@@ -19,6 +19,7 @@ export const ORDER = {
   ],
   clients: [
     "client-react",
+    "client-react-native",
     "client-angular",
     "client-vue",
     "client-dom",

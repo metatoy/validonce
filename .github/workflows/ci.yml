@@ -86,6 +86,29 @@ jobs:
         run: pnpm typecheck && pnpm build
         working-directory: examples/vue-form
 
+  js-hermes:
+    # React Native: the conformance suite and a withRules + Zod smoke test under the Hermes engine
+    # (pinned CLI release, see js/test/hermes/fetch-hermes.sh), then the Expo example's typecheck and
+    # Jest tests. Device runs are manual.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+        working-directory: js
+      - name: Conformance and Zod smoke test under Hermes
+        run: pnpm test:hermes
+        working-directory: js
+      - name: React Native example typechecks and tests
+        run: pnpm typecheck && pnpm test
+        working-directory: examples/react-native-form
+
   e2e-k8s:
     # The Kubernetes example form: rules translated from the sample CRD's CEL run in the browser; the
     # untranslatable rule comes back through a recorded dry-run Status. No cluster needed.
