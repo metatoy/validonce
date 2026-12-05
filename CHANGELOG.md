@@ -2,7 +2,9 @@
 
 All notable changes to validonce. Versions follow semantic versioning; before 1.0, minor versions may include breaking changes.
 
-## Unreleased
+## 0.7.0 (2026-12-05)
+
+Validators beyond Zod, and TanStack Form. `validonce/standard-schema` adds the server's rules to a Valibot, ArkType or any Standard Schema validator, and TanStack Form works with the rules as they are.
 
 ### Added
 - **`validonce/standard-schema`:** `withRules` for any [Standard Schema](https://standardschema.dev) validator (Valibot, ArkType, Zod and others). It returns a Standard Schema with the same input and output types, so form libraries that take one (TanStack Form, react-hook-form's `standardSchemaResolver`) can use the server's rules without Zod. The rules evaluate the raw input and run alongside the validator's own checks, as in `validonce/zod`, and `liveRules` holders are read on every validation. Guide: [docs/client-standard-schema.md](docs/client-standard-schema.md).
