@@ -6,10 +6,12 @@ name: dependabot-automerge
 # Majors and deny-listed dependencies get a label and a comment and wait for a person.
 # The policy lives in .github/scripts/dependabot-policy.mjs.
 #
-# pull_request_target runs this file from main, and the checkout below is the base commit, so no code
-# from the pull request runs here; the workflow only reads Dependabot's metadata.
+# Triggered by pull_request, GitHub's documented pattern for Dependabot: on a Dependabot pull request
+# the token gets the write permissions granted below. (pull_request_target is blocked by default on
+# public repositories, and every run of it failed at startup.) The checkout is the base commit, so no
+# code from the pull request runs here; the workflow only reads Dependabot's metadata.
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened, synchronize]
 permissions:
   contents: read
