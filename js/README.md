@@ -44,6 +44,19 @@ const Signup = withRules(
 - Each issue has `code: "custom"`, `path`, `message` (catalog entry with `{param}` filled in, else the key) and `params: { validonce: true, ruleId, key, params }`.
 - A rule naming a field the schema lacks throws when you call `withRules`.
 
+## Valibot, ArkType and other validators: `validonce/standard-schema`
+
+Not on Zod? `withRules` from `validonce/standard-schema` wraps any [Standard Schema](https://standardschema.dev) validator and returns one, with the same input and output types:
+
+```ts
+import * as v from "valibot";
+import { withRules } from "validonce/standard-schema";
+
+const schema = withRules(v.object({ plan: v.picklist(["free", "pro"]), company: v.nullable(v.string()) }), rules, { messages });
+```
+
+Pass it to TanStack Form as a form-level validator, or to react-hook-form with `standardSchemaResolver`. Unlike the Zod binding it cannot check that every field a rule names exists in the schema. Guide: [docs/client-standard-schema.md](https://github.com/metatoy/validonce/blob/main/docs/client-standard-schema.md).
+
 ## Date fields: `isoDate` and `isoDateTime`
 
 `z.iso.date()` accepts year `0000`, which ASP.NET (`DateOnly`), Pydantic (`date`) and validonce's `date` type all reject. Use the matching helpers so the form rejects what the server rejects:

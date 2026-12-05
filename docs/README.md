@@ -16,6 +16,7 @@ The project overview, install and quick starts are in the [repository README](..
 
 - [React](client-react.md): react-hook-form and Zod
 - [TanStack Form](client-tanstack-form.md): a Zod schema as the form-level validator
+- [Valibot, ArkType and any Standard Schema validator](client-standard-schema.md): `validonce/standard-schema`
 - [React Native](client-react-native.md): Expo and Hermes, with rules loaded at runtime
 - [Angular](client-angular.md): Signal Forms and Reactive Forms
 - [Vue](client-vue.md): VeeValidate and Zod
