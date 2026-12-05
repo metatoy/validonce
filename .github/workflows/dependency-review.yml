@@ -19,4 +19,8 @@ jobs:
         with:
           fail-on-severity: high
           deny-licenses: GPL-2.0-only, GPL-2.0-or-later, GPL-3.0-only, GPL-3.0-or-later, AGPL-3.0-only, AGPL-3.0-or-later, SSPL-1.0
+          # node-forge is "BSD-3-Clause OR GPL-2.0"; we take it under BSD-3-Clause. It reaches the
+          # lockfile only through Expo, as a dev dependency of examples/react-native-form, and ships in
+          # no published package. Allowed by the founder, 2026-12-04.
+          allow-dependencies-licenses: pkg:npm/node-forge
           comment-summary-in-pr: on-failure
