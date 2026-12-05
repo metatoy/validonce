@@ -129,6 +129,7 @@
     "@hey-api/openapi-ts": "0.99.0",
     "@hookform/resolvers": "7.0.9",
     "@kubb/adapter-oas": "5.28.2",
+    "@kubb/core": "5.28.2",
     "@kubb/plugin-zod": "5.13.3",
     "@nestjs/common": "12.6.3",
     "@nestjs/core": "12.6.3",

@@ -16,6 +16,7 @@
   },
   "devDependencies": {
     "@kubb/adapter-oas": "5.28.2",
+    "@kubb/core": "5.28.2",
     "@kubb/plugin-zod": "5.13.3",
     "@types/node": "22.20.7",
     "kubb": "5.28.2",
