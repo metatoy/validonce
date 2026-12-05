@@ -12,7 +12,8 @@ export const signupRules = defineRules(
   "Signup",
   [
     when(F.plan.eq("pro")).require(F.company, { key: "rules.company_required" }),
-    F.end.ge(F.start, { key: "rules.end_after_start", type: "date" }),
+    // The end date stays in Joi below: Joi compares the parsed dates (it accepts a datetime), and
+    // a validonce date compare would pass text that is not a plain date.
   ],
   { fields },
 );
@@ -22,6 +23,6 @@ export const Signup = Joi.object({
   company: Joi.string().allow(null, ""),
   email: Joi.string().required(),
   start: Joi.date().iso().required(),
-  end: Joi.date().iso().allow(null),
+  end: Joi.date().iso().min(Joi.ref("start")).allow(null),
   quantity: Joi.number().integer().min(1).required(),
 });
