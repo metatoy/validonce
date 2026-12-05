@@ -2,7 +2,9 @@
 
 All notable changes to validonce. Versions follow semantic versioning; before 1.0, minor versions may include breaking changes.
 
-## Unreleased
+## 0.6.1 (2026-12-05)
+
+React Native. The npm package now resolves under Jest and `jest-expo`, and the repository adds a React Native guide, an Expo example and the conformance suite under the Hermes engine in CI.
 
 ### Fixed
 - **npm package exports:** every `exports` entry now has a `default` condition beside `import`. Tools that resolve with `require` (Jest, including `jest-expo` for React Native) could not find `validonce` or its subpaths. Bundlers that use `import` (Vite, Angular, Metro) resolve the same files as before.

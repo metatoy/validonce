@@ -15,7 +15,7 @@ Needs Java 21 and Spring Boot 3.5.
 
 ```kotlin
 dependencies {
-    implementation("com.metatoy:validonce-spring:0.6.0")
+    implementation("com.metatoy:validonce-spring:0.6.1")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:2.8.17")
 }

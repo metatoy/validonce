@@ -8,7 +8,7 @@ Write cross-field rules once, next to your request type. The server enforces the
 
 ```kotlin
 dependencies {
-    implementation("com.metatoy:validonce-spring:0.6.0")
+    implementation("com.metatoy:validonce-spring:0.6.1")
     implementation("org.springframework.boot:spring-boot-starter-validation")
     implementation("org.springdoc:springdoc-openapi-starter-webmvc-api:2.8.17")
 }
