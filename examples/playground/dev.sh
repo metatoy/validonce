@@ -31,7 +31,7 @@ run() { # name, dir, command...
   pids+=($!)
 }
 
-echo "installing and building (validonce, the four frames)..."
+echo "installing and building (validonce, the five frames)..."
 pnpm install --frozen-lockfile >/dev/null
 pnpm --filter validonce build >/dev/null
 pnpm -r --filter "validonce-playground-frame-*" build >/dev/null

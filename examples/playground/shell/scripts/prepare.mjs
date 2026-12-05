@@ -79,7 +79,7 @@ writeFileSync(
 // The frames and the CRD.
 const pub = resolve(shell, "public");
 rmSync(pub, { recursive: true, force: true });
-for (const fw of ["react", "angular", "vue", "dom"]) {
+for (const fw of ["react", "tanstack", "angular", "vue", "dom"]) {
   const dist = resolve(examples, "playground/frames", fw, "dist");
   if (!existsSync(resolve(dist, "index.html"))) {
     throw new Error(`frame ${fw} is not built: pnpm -r --filter "validonce-playground-frame-*" build`);

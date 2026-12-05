@@ -314,6 +314,8 @@ export function App() {
 
   const backend = backendInfo(sel.backend);
   const frontend = FRONTENDS.find((f) => f.id === sel.frontend) ?? (FRONTENDS[0] as (typeof FRONTENDS)[number]);
+  // "React form", but "TanStack Form", not "TanStack Form form".
+  const formName = /form$/i.test(frontend.label) ? frontend.label : `${frontend.label} form`;
   const link = shareUrl(sel);
   const shown = link.replace(/^https?:\/\//, "");
 
@@ -373,7 +375,7 @@ export function App() {
         <section className="card form-card" aria-label="Contact signup">
           <div className="card-head">
             <h2>Contact signup</h2>
-            <span className="pill">{frontend.label} form · {backend.label} API</span>
+            <span className="pill">{formName} · {backend.label} API</span>
           </div>
           {backend.simulated && (
             <p className="note" data-testid="simulated-note">

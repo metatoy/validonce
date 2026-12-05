@@ -5,7 +5,7 @@ import { existsSync } from "node:fs";
 import { homedir } from "node:os";
 import { defineConfig } from "@playwright/test";
 
-// Build the four frames first (`pnpm -r --filter "validonce-playground-frame-*" build`). The spec
+// Build the five frames first (`pnpm -r --filter "validonce-playground-frame-*" build`). The spec
 // serves each frame's dist and a stub backend itself, so no backend or dev server is needed.
 const cached = `${homedir()}/Library/Caches/ms-playwright/chromium_headless_shell-1243/chrome-headless-shell-mac-arm64/chrome-headless-shell`;
 const executablePath =

@@ -263,7 +263,7 @@ test("report: simulate, submit, the server's error and the stale flag, then upda
   await expect(frame.getByTestId("badge-server-postalCode")).toBeHidden();
 });
 
-for (const frontend of ["react", "angular", "vue", "dom"] as const) {
+for (const frontend of ["react", "tanstack", "angular", "vue", "dom"] as const) {
   test(`enforce (${frontend}): the 412 updates the form in place, then a fix is saved`, async ({ page }) => {
     await page.goto(`${origin}/?backend=fastapi&frontend=${frontend}&mode=enforce`);
     const frame = page.frameLocator("[data-testid=frame]");

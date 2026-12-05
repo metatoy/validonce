@@ -321,8 +321,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm build
         working-directory: js
-      - name: Build the four frames
-        run: for fw in react angular vue dom; do pnpm --filter "validonce-playground-frame-$fw" build || exit 1; done
+      - name: Build the five frames
+        run: for fw in react tanstack angular vue dom; do pnpm --filter "validonce-playground-frame-$fw" build || exit 1; done
       - name: Install the Playwright browser
         run: pnpm exec playwright install --with-deps chromium
         working-directory: examples/playground/frames/e2e
