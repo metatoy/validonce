@@ -15,6 +15,7 @@ The project overview, install and quick starts are in the [repository README](..
 ## Client
 
 - [React](client-react.md): react-hook-form and Zod
+- [React Native](client-react-native.md): Expo and Hermes, with rules loaded at runtime
 - [Angular](client-angular.md): Signal Forms and Reactive Forms
 - [Vue](client-vue.md): VeeValidate and Zod
 - [Plain HTML and web components](client-dom.md): `validonce/dom`

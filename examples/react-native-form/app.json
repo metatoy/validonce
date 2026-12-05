@@ -1,0 +1,17 @@
+{
+  "expo": {
+    "name": "validonce Contact",
+    "slug": "validonce-react-native-form",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "ios": {
+      "supportsTablet": true,
+      "bundleIdentifier": "test.example.validonce.form"
+    },
+    "android": {
+      "predictiveBackGestureEnabled": false,
+      "package": "test.example.validonce.form"
+    }
+  }
+}

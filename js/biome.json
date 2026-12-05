@@ -1,7 +1,14 @@
 {
   "formatter": { "indentStyle": "space", "indentWidth": 2 },
   "files": {
-    "includes": ["src/**", "test/**", "*.json", "!test/fixtures/openapi"]
+    "includes": [
+      "src/**",
+      "test/**",
+      "*.json",
+      "!test/fixtures/openapi",
+      "!test/hermes/dist",
+      "!test/hermes/bin"
+    ]
   },
   "javascript": { "parser": { "unsafeParameterDecoratorsEnabled": true } },
   "linter": { "enabled": true, "rules": { "preset": "recommended" } }

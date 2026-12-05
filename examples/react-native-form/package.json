@@ -1,0 +1,36 @@
+{
+  "name": "validonce-example-react-native-form",
+  "version": "0.0.0",
+  "private": true,
+  "license": "Apache-2.0",
+  "author": "Metatoy LLC",
+  "main": "index.ts",
+  "scripts": {
+    "start": "expo start",
+    "ios": "expo start --ios",
+    "android": "expo start --android",
+    "rules": "node scripts/fetch-rules.mjs",
+    "typecheck": "tsc --noEmit",
+    "test": "jest"
+  },
+  "dependencies": {
+    "@hookform/resolvers": "7.0.8",
+    "expo": "58.1.1",
+    "react": "19.3.0",
+    "react-hook-form": "7.92.0",
+    "react-native": "0.88.1",
+    "validonce": "workspace:*",
+    "zod": "4.6.7"
+  },
+  "devDependencies": {
+    "@react-native/jest-preset": "0.88.1",
+    "@types/jest": "30.0.0",
+    "@types/react": "19.3.0",
+    "jest": "30.5.2",
+    "jest-expo": "58.0.16",
+    "typescript": "7.0.2"
+  },
+  "jest": {
+    "preset": "jest-expo"
+  }
+}
