@@ -8,12 +8,12 @@ import { extname, join, normalize, resolve } from "node:path";
 import { expect, type Page, test } from "@playwright/test";
 import { ALLOW, CONTACT_HASH, EXPOSE, NEXT_HASH, nextRoute, OPENAPI } from "../../shell/e2e/next-rules";
 
-// One spec for all four frames. Each frame's built bundle (frames/<fw>/dist) and a stub backend
+// One spec for all five frames. Each frame's built bundle (frames/<fw>/dist) and a stub backend
 // (OpenAPI document with the Contact and ContactNext x-validonce, a POST /contacts that always
 // answers 422, and the two demo routes of examples/CONTRACT.md "ContactNext") are served by one
 // small node server, so no real backend is needed.
 
-const FRAMEWORKS = ["react", "angular", "vue", "dom"] as const;
+const FRAMEWORKS = ["react", "tanstack", "angular", "vue", "dom"] as const;
 const ROOT = resolve(import.meta.dirname, "..");
 
 // The shared 422 shape (ProblemDetails with a top-level `validonce` list).

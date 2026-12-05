@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Metatoy LLC
 
-// What the four playground frames (React, Angular, Vue, plain DOM) share: the Contact message
+// What the five playground frames (React, TanStack Form, Angular, Vue, plain DOM) share: the Contact message
 // catalog, the URL parameters, the postMessage bridge to the shell, the request helper and the
 // "one error per field, +1 more" view model. Each frame keeps its own form code.
 
@@ -24,7 +24,7 @@ import { type Catalog, formatMessage } from "validonce/messages";
 import { issuesFromResponse, isStaleRules } from "validonce/server-errors";
 import { z } from "zod";
 
-export type Framework = "react" | "angular" | "vue" | "dom";
+export type Framework = "react" | "tanstack" | "angular" | "vue" | "dom";
 
 /** The Contact fields, in form order. */
 export const FIELDS = [

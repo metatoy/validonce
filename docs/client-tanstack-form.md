@@ -1,5 +1,7 @@
 # Client: TanStack Form
 
+> **Try it first:** [the playground with TanStack Form](https://playground.metatoy.com/?backend=aspnet&frontend=tanstack) runs this frontend live against ASP.NET Core, FastAPI, Fastify, NestJS, Go, Spring Boot or a Kubernetes CRD.
+
 Use the server's rules in a [TanStack Form](https://tanstack.com/form) form with Zod 4. There is nothing to install beyond `validonce`: TanStack Form takes a Zod schema as a validator, and `withRules` returns one. The same code works against every validonce backend.
 
 ```sh

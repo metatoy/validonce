@@ -11,7 +11,7 @@ import { BACKENDS as PORTS } from "../../../react-form/src/backends";
 export const BACKEND_IDS = ["aspnet", "fastapi", "fastify", "nestjs", "go", "spring", "k8s"] as const;
 export type BackendId = (typeof BACKEND_IDS)[number];
 
-export const FRONTEND_IDS = ["react", "angular", "vue", "dom"] as const;
+export const FRONTEND_IDS = ["react", "tanstack", "angular", "vue", "dom"] as const;
 export type FrontendId = (typeof FRONTEND_IDS)[number];
 
 export interface BackendInfo {
@@ -43,7 +43,8 @@ export interface FrontendInfo {
 }
 
 export const FRONTENDS: readonly FrontendInfo[] = [
-  { id: "react", label: "React", sub: "JSX" },
+  { id: "react", label: "React", sub: "react-hook-form" },
+  { id: "tanstack", label: "TanStack Form", sub: "React" },
   { id: "angular", label: "Angular", sub: "TypeScript" },
   { id: "vue", label: "Vue", sub: "SFC" },
   { id: "dom", label: "Web components", sub: "custom elements" },

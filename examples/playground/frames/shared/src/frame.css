@@ -1,7 +1,7 @@
 /* SPDX-License-Identifier: Apache-2.0 */
 /* Copyright 2026 Metatoy LLC */
 
-/* The form column of the playground wireframe, shared by all four frames. */
+/* The form column of the playground wireframe, shared by all five frames. */
 :root {
   --bg: #ffffff;
   --fg: #231f20;

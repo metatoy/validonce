@@ -5,7 +5,7 @@ All notable changes to validonce. Versions follow semantic versioning; before 1.
 ## Unreleased
 
 ### In the repository, not in the packages
-- **TanStack Form:** the guide [docs/client-tanstack-form.md](docs/client-tanstack-form.md) and an example, `examples/tanstack-form`. A `withRules` Zod schema works as TanStack Form's form-level validator with no new code: rule errors land on their fields, dependent fields follow on every change, a server 422 goes back onto the same fields through `onSubmitAsync`, and stale rules are recovered with `liveRules`. The example runs the React example's browser tests unchanged, against ASP.NET Core and FastAPI in CI.
+- **TanStack Form:** the guide [docs/client-tanstack-form.md](docs/client-tanstack-form.md) and an example, `examples/tanstack-form`. A `withRules` Zod schema works as TanStack Form's form-level validator with no new code: rule errors land on their fields, dependent fields follow on every change, a server 422 goes back onto the same fields through `onSubmitAsync`, and stale rules are recovered with `liveRules`. The example runs the React example's browser tests unchanged, against ASP.NET Core and FastAPI in CI. The playground has TanStack Form as a fifth frontend (`?frontend=tanstack`), held to the same frame contract tests as the others.
 
 ## 0.6.1 (2026-12-05)
 
