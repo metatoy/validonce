@@ -2,6 +2,11 @@
 
 All notable changes to validonce. Versions follow semantic versioning; before 1.0, minor versions may include breaking changes.
 
+## Unreleased
+
+### In the repository, not in the packages
+- **TanStack Form:** the guide [docs/client-tanstack-form.md](docs/client-tanstack-form.md) and an example, `examples/tanstack-form`. A `withRules` Zod schema works as TanStack Form's form-level validator with no new code: rule errors land on their fields, dependent fields follow on every change, a server 422 goes back onto the same fields through `onSubmitAsync`, and stale rules are recovered with `liveRules`. The example runs the React example's browser tests unchanged, against ASP.NET Core and FastAPI in CI.
+
 ## 0.6.1 (2026-12-05)
 
 React Native. The npm package now resolves under Jest and `jest-expo`, and the repository adds a React Native guide, an Expo example and the conformance suite under the Hermes engine in CI.
