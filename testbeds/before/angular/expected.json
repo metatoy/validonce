@@ -27,7 +27,13 @@
       "type": "date",
       "message": {
         "key": "rules.end_after_start"
-      }
+      },
+      "optional": true,
+      "keptIf": {
+        "file": "signup.mjs",
+        "marker": "v\\.end\\s*<\\s*v\\.start"
+      },
+      "note": "Optional since 2026-12-05 (founder decision, closing Plan I). The original compares the dates without checking their format, and a validonce date compare passes malformed text, so no migration of this check keeps every verdict on malformed dates (free audit, spec evidence p05-audit). Migrating it or keeping it hand-written both pass; the date-format version of this case is the *-dates fixture."
     },
     {
       "id": "Signup.compare.quantity",
