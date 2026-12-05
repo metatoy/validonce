@@ -176,6 +176,7 @@ const NEST_SHIM = {
   "@nestjs/common": `class HttpException extends Error { constructor(r) { super("http"); this.response = r; } }
     const deco = () => () => {};
     export const Injectable = deco, Catch = deco;
+    export { HttpException };
     export class UnprocessableEntityException extends HttpException {}`,
 };
 

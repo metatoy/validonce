@@ -14,21 +14,6 @@
       "message": {
         "key": "rules.company_required"
       }
-    },
-    {
-      "id": "Signup.compare.end",
-      "kind": "compare",
-      "left": {
-        "field": "end"
-      },
-      "op": "ge",
-      "right": {
-        "field": "start"
-      },
-      "type": "date",
-      "message": {
-        "key": "rules.end_after_start"
-      }
     }
   ]
 }

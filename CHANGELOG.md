@@ -5,6 +5,7 @@ All notable changes to validonce. Versions follow semantic versioning; before 1.
 ## Unreleased
 
 ### In the repository, not in the packages
+- **Migration runner (Claude Code plugin, `skills/validonce-migrate/scripts/run-js.mjs`):** the `@nestjs/common` shim now exports `HttpException`. `validonce/nestjs` has imported it since 0.6, so bundling a migrated class-validator model failed and the whole-model check reported "the migrated validator could not run" for every NestJS migration. The rule-level check was not affected. Reaches plugin users with the next plugin version.
 - **TanStack Form:** the guide [docs/client-tanstack-form.md](docs/client-tanstack-form.md) and an example, `examples/tanstack-form`. A `withRules` Zod schema works as TanStack Form's form-level validator with no new code: rule errors land on their fields, dependent fields follow on every change, a server 422 goes back onto the same fields through `onSubmitAsync`, and stale rules are recovered with `liveRules`. The example runs the React example's browser tests unchanged, against ASP.NET Core and FastAPI in CI. The playground has TanStack Form as a fifth frontend (`?frontend=tanstack`), held to the same frame contract tests as the others.
 
 ## 0.6.1 (2026-12-05)
