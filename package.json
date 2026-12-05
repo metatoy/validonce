@@ -1,8 +1,9 @@
 {
   "name": "validonce-workspace",
   "private": true,
-  "description": "Workspace root for the validonce packages. Not published. It lets Dependabot update pnpm-lock.yaml.",
+  "description": "Workspace root for the validonce packages. Not published. It lets Dependabot update pnpm-lock.yaml; packageManager tells it which pnpm to use, so the overrides below stay in the lockfile.",
   "license": "Apache-2.0",
+  "packageManager": "pnpm@9.15.0",
   "pnpm": {
     "overrides": {
       "@hey-api/json-schema-ref-parser>js-yaml": "4.3.2",
