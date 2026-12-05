@@ -2,9 +2,15 @@
 
 All notable changes to validonce. Versions follow semantic versioning; before 1.0, minor versions may include breaking changes.
 
-## Unreleased
+## 0.6.1 (2026-12-05)
+
+React Native. The npm package now resolves under Jest and `jest-expo`, and the repository adds a React Native guide, an Expo example and the conformance suite under the Hermes engine in CI.
+
+### Fixed
+- **npm package exports:** every `exports` entry now has a `default` condition beside `import`. Tools that resolve with `require` (Jest, including `jest-expo` for React Native) could not find `validonce` or its subpaths. Bundlers that use `import` (Vite, Angular, Metro) resolve the same files as before.
 
 ### In the repository, not in the packages
+- **React Native:** the guide [docs/client-react-native.md](docs/client-react-native.md) and an Expo example, `examples/react-native-form` (the playground's Contact form: rules from the server's OpenAPI document with a bundled fallback, server errors under the fields, recovery from a stale-rules 412). CI runs the conformance suite (131 cases, both sides, plus the hash vectors) and a `withRules` + Zod test under the Hermes engine in a new `js-hermes` job, with the example's typecheck and Jest tests.
 - **`validonce-mcp` 0.3.0** covers 0.6: `suggest_client_wiring` adds sending the `Validonce-Rules` header and recovering from a stale-rules 412 for every frontend, and the server snippets from `generate_code` note that the check is off by default and how to turn it on. The Claude Code plugin runs the latest `validonce-mcp`, so it picks this up without a plugin update.
 
 ## 0.6.0 (2026-11-29)

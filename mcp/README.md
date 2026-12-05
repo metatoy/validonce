@@ -85,6 +85,23 @@ The old validator should run **only the migrated rules**; its other checks (requ
 
 ## The read-only promise
 
+### Tool safety
+
+Every tool declares all four MCP tool annotations, and a test (`mcp/test/server.test.ts`) keeps them that way.
+
+| Tool | `readOnlyHint` | `destructiveHint` | `idempotentHint` | `openWorldHint` |
+|---|---|---|---|---|
+| `read_openapi_rules` | true | false | true | false |
+| `check_rules` | true | false | true | false |
+| `evaluate` | true | false | true | false |
+| `generate_inputs` | **false** | false | **false** | false |
+| `compare_results` | true | false | true | false |
+| `generate_code` | true | false | true | false |
+| `translate_kubernetes` | true | false | true | false |
+| `suggest_client_wiring` | true | false | true | false |
+
+The server makes no network calls (`openWorldHint: false` everywhere; the `fetch(...)` calls in generated client snippets are text it returns, not calls it makes). Only `generate_inputs` writes, and only to a new file: it never overwrites.
+
 - Every tool except `generate_inputs` (`generate_code`, `translate_kubernetes` and `suggest_client_wiring` included) is marked `readOnlyHint: true`. The server runs no commands, opens no network connections, and never executes your code.
 - `generate_inputs` has one write, and only when you pass `outFile`: it creates one **new** `.jsonl` file inside the roots, never overwrites (exclusive create), never creates directories, and resolves symlinks first. It is not read-only (`readOnlyHint: false`, `destructiveHint: false`) because 10,000 inputs are far too large for a tool result or for an agent's context. Without `outFile` it is read-only in effect and returns small sets inline.
 - Paths are checked against the client's `roots` (symlinks resolved). Anything outside is rejected. A client that sends no roots gets the directory the server was started in.

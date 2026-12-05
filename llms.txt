@@ -1,6 +1,6 @@
 # validonce
 
-> Write cross-field validation rules once on the server (ASP.NET Core, FastAPI, Fastify, NestJS, Go with Huma, Spring Boot, or the CEL rules of a Kubernetes custom resource) and enforce the same rules in the browser (React, Angular, Vue, plain HTML and web components, Zod). Rules travel in the OpenAPI document under `x-validonce`. Five rule kinds: required_when, compare, at_least_one_of, exactly_one_of, all_or_none. Generator plugins carry the rules into the Zod schemas that kubb, Hey API and orval generate. An MCP server and a Claude Code plugin help an agent migrate existing checks and prove the result with a differential test.
+> Write cross-field validation rules once on the server (ASP.NET Core, FastAPI, Fastify, NestJS, Go with Huma, Spring Boot, or the CEL rules of a Kubernetes custom resource) and enforce the same rules in the browser and in mobile apps (React, React Native, Angular, Vue, plain HTML and web components, Zod). Rules travel in the OpenAPI document under `x-validonce`. Five rule kinds: required_when, compare, at_least_one_of, exactly_one_of, all_or_none. Generator plugins carry the rules into the Zod schemas that kubb, Hey API and orval generate. An MCP server and a Claude Code plugin help an agent migrate existing checks and prove the result with a differential test.
 
 ## Docs
 
@@ -27,6 +27,7 @@
 ## Getting started (client)
 
 - [React client](https://github.com/metatoy/validonce/blob/main/docs/client-react.md): react-hook-form and Zod
+- [React Native client](https://github.com/metatoy/validonce/blob/main/docs/client-react-native.md): Expo and Hermes, react-hook-form and Zod, rules loaded at runtime with a bundled fallback
 - [Angular client](https://github.com/metatoy/validonce/blob/main/docs/client-angular.md): Signal and Reactive Forms
 - [Vue client](https://github.com/metatoy/validonce/blob/main/docs/client-vue.md): VeeValidate and Zod
 - [Plain HTML and web components](https://github.com/metatoy/validonce/blob/main/docs/client-dom.md): validonce/dom

@@ -41,3 +41,9 @@ mcp/test/golden/out-targets/
 
 # Plugin eval results (claude plugin eval)
 plugin-evals/results/
+
+# Hermes CLI downloaded by js/test/hermes/fetch-hermes.sh
+js/test/hermes/bin/
+
+# Expo
+examples/react-native-form/.expo/

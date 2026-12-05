@@ -4,8 +4,8 @@ apiVersion: v2
 name: validonce-demo
 description: The validonce demo (FastAPI API + React form behind nginx) on Kubernetes.
 type: application
-version: 0.1.6
-appVersion: "0.6.0"
+version: 0.1.7
+appVersion: "0.6.1"
 home: https://github.com/metatoy/validonce
 sources:
   - https://github.com/metatoy/validonce

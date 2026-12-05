@@ -2,7 +2,7 @@
 # Copyright 2026 Metatoy LLC
 
 FORMAT_VERSION = 1
-__version__ = "0.6.0"
+__version__ = "0.6.1"
 
 from .evaluate import Issue, evaluate  # noqa: E402
 from .hash import canonical_json, rule_set_hash, rule_sets_hashes  # noqa: E402

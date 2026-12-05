@@ -1,6 +1,6 @@
 {
   "name": "validonce",
-  "version": "0.6.0",
+  "version": "0.6.1",
   "description": "Validate once, enforce everywhere: shared validation rules.",
   "license": "Apache-2.0",
   "author": "Metatoy LLC",
@@ -19,82 +19,101 @@
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
-      "import": "./dist/index.js"
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
     },
     "./zod": {
       "types": "./dist/zod.d.ts",
-      "import": "./dist/zod.js"
+      "import": "./dist/zod.js",
+      "default": "./dist/zod.js"
     },
     "./openapi": {
       "types": "./dist/openapi.d.ts",
-      "import": "./dist/openapi.js"
+      "import": "./dist/openapi.js",
+      "default": "./dist/openapi.js"
     },
     "./server-errors": {
       "types": "./dist/server-errors.d.ts",
-      "import": "./dist/server-errors.js"
+      "import": "./dist/server-errors.js",
+      "default": "./dist/server-errors.js"
     },
     "./messages": {
       "types": "./dist/messages.d.ts",
-      "import": "./dist/messages.js"
+      "import": "./dist/messages.js",
+      "default": "./dist/messages.js"
     },
     "./deps": {
       "types": "./dist/deps.d.ts",
-      "import": "./dist/deps.js"
+      "import": "./dist/deps.js",
+      "default": "./dist/deps.js"
     },
     "./dom": {
       "types": "./dist/dom.d.ts",
-      "import": "./dist/dom.js"
+      "import": "./dist/dom.js",
+      "default": "./dist/dom.js"
     },
     "./dom-element": {
       "types": "./dist/dom-element.d.ts",
-      "import": "./dist/dom-element.js"
+      "import": "./dist/dom-element.js",
+      "default": "./dist/dom-element.js"
     },
     "./react-hook-form": {
       "types": "./dist/react-hook-form.d.ts",
-      "import": "./dist/react-hook-form.js"
+      "import": "./dist/react-hook-form.js",
+      "default": "./dist/react-hook-form.js"
     },
     "./angular": {
       "types": "./dist/angular.d.ts",
-      "import": "./dist/angular.js"
+      "import": "./dist/angular.js",
+      "default": "./dist/angular.js"
     },
     "./rules": {
       "types": "./dist/rules.d.ts",
-      "import": "./dist/rules.js"
+      "import": "./dist/rules.js",
+      "default": "./dist/rules.js"
     },
     "./fastify": {
       "types": "./dist/fastify.d.ts",
-      "import": "./dist/fastify.js"
+      "import": "./dist/fastify.js",
+      "default": "./dist/fastify.js"
     },
     "./nestjs": {
       "types": "./dist/nestjs.d.ts",
-      "import": "./dist/nestjs.js"
+      "import": "./dist/nestjs.js",
+      "default": "./dist/nestjs.js"
     },
     "./kubernetes": {
       "types": "./dist/kubernetes.d.ts",
-      "import": "./dist/kubernetes.js"
+      "import": "./dist/kubernetes.js",
+      "default": "./dist/kubernetes.js"
     },
     "./vue": {
       "types": "./dist/vue.d.ts",
-      "import": "./dist/vue.js"
+      "import": "./dist/vue.js",
+      "default": "./dist/vue.js"
     },
     "./hey-api": {
       "types": "./dist/hey-api.d.ts",
-      "import": "./dist/hey-api.js"
+      "import": "./dist/hey-api.js",
+      "default": "./dist/hey-api.js"
     },
     "./orval": {
       "types": "./dist/orval.d.ts",
-      "import": "./dist/orval.js"
+      "import": "./dist/orval.js",
+      "default": "./dist/orval.js"
     },
     "./kubb": {
       "types": "./dist/kubb.d.ts",
-      "import": "./dist/kubb.js"
+      "import": "./dist/kubb.js",
+      "default": "./dist/kubb.js"
     }
   },
   "scripts": {
     "build": "esbuild src/index.ts src/zod.ts src/openapi.ts src/server-errors.ts src/messages.ts src/deps.ts src/react-hook-form.ts src/angular.ts src/rules.ts src/fastify.ts src/nestjs.ts src/dom.ts src/dom-element.ts src/vue.ts src/kubernetes.ts src/hey-api.ts --bundle --splitting --format=esm --platform=neutral --target=es2022 --external:zod --external:react-hook-form --external:react --external:@angular/core --external:@angular/forms --external:fastify --external:@nestjs/common --external:@nestjs/core --external:@nestjs/swagger --external:reflect-metadata --external:rxjs --external:vue --external:vee-validate --external:@hey-api/openapi-ts \"--external:node:*\" --outdir=dist && esbuild src/orval.ts --bundle --format=esm --platform=node --target=node20 --external:orval --external:zod --outfile=dist/orval.js && esbuild src/kubb.ts --bundle --format=esm --platform=node --target=node20 --external:zod --external:kubb --external:@kubb/* --outfile=dist/kubb.js && esbuild src/cli.ts --bundle --format=esm --platform=node --target=node20 --external:zod --outfile=dist/cli.js \"--banner:js=#!/usr/bin/env node\" && tsc -p tsconfig.build.json --emitDeclarationOnly",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
-    "lint": "biome check ."
+    "lint": "biome check .",
+    "test:hermes": "node test/hermes/build.mjs && node test/hermes/run.mjs"
   },
   "devDependencies": {
     "@angular/common": "22.3.0",
@@ -102,6 +121,8 @@
     "@angular/core": "22.3.0",
     "@angular/forms": "22.3.0",
     "@angular/platform-browser": "22.3.0",
+    "@babel/core": "7.29.13",
+    "@babel/plugin-transform-classes": "7.29.11",
     "@biomejs/biome": "2.6.9",
     "@fastify/cors": "11.4.3",
     "@fastify/swagger": "9.9.5",
