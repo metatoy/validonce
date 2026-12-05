@@ -20,6 +20,7 @@ export const ORDER = {
   clients: [
     "client-react",
     "client-tanstack-form",
+    "client-standard-schema",
     "client-react-native",
     "client-angular",
     "client-vue",

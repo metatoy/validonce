@@ -27,6 +27,7 @@
 ## Getting started (client)
 
 - [React client](https://github.com/metatoy/validonce/blob/main/docs/client-react.md): react-hook-form and Zod
+- [Standard Schema client](https://github.com/metatoy/validonce/blob/main/docs/client-standard-schema.md): validonce/standard-schema adds the rules to a Valibot, ArkType or any Standard Schema validator
 - [TanStack Form client](https://github.com/metatoy/validonce/blob/main/docs/client-tanstack-form.md): a withRules Zod schema as the form-level validator, server errors through onSubmitAsync
 - [React Native client](https://github.com/metatoy/validonce/blob/main/docs/client-react-native.md): Expo and Hermes, react-hook-form and Zod, rules loaded at runtime with a bundled fallback
 - [Angular client](https://github.com/metatoy/validonce/blob/main/docs/client-angular.md): Signal and Reactive Forms

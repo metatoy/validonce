@@ -60,6 +60,7 @@ The server always enforces the rules. The browser runs them first to give fast f
 | Server | Spring Boot (Java, Kotlin) | `com.metatoy:validonce-spring` (Maven Central) | [Spring Boot](docs/getting-started-spring.md) |
 | Client | React + react-hook-form | `validonce/zod`, `validonce/react-hook-form` | [React](docs/client-react.md) |
 | Client | React + TanStack Form | `validonce/zod` | [TanStack Form](docs/client-tanstack-form.md) |
+| Client | Valibot, ArkType or any Standard Schema validator | `validonce/standard-schema` | [Standard Schema](docs/client-standard-schema.md) |
 | Client | React Native (Expo, Hermes) + react-hook-form | `validonce/zod`, `validonce/react-hook-form` | [React Native](docs/client-react-native.md) |
 | Client | Angular (Signal or Reactive Forms) | `validonce/zod`, `validonce/angular` | [Angular](docs/client-angular.md) |
 | Client | Vue + VeeValidate | `validonce/vue` | [Vue](docs/client-vue.md) |
@@ -218,6 +219,7 @@ The docs are published at **[validonce.metatoy.com](https://validonce.metatoy.co
 **Client**
 - [React](docs/client-react.md)
 - [TanStack Form](docs/client-tanstack-form.md)
+- [Valibot, ArkType and any Standard Schema validator](docs/client-standard-schema.md)
 - [React Native](docs/client-react-native.md)
 - [Angular](docs/client-angular.md)
 - [Vue](docs/client-vue.md)
