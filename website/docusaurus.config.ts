@@ -41,7 +41,7 @@ const config: Config = {
           editUrl: `${REPO}/edit/main/`,
           editCurrentVersion: true,
           beforeDefaultRemarkPlugins: [repoLinks],
-          lastVersion: "0.5",
+          // No lastVersion: the default (/docs/) is the newest entry in versions.json, so each snapshot moves it.
           versions: {
             current: { label: "Next (unreleased)", path: "next", banner: "unreleased" },
           },
