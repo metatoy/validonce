@@ -65,7 +65,7 @@ The server always enforces the rules. The browser runs them first to give fast f
 | Client | Angular (Signal or Reactive Forms) | `validonce/zod`, `validonce/angular` | [Angular](docs/client-angular.md) |
 | Client | Vue + VeeValidate | `validonce/vue` | [Vue](docs/client-vue.md) |
 | Client | Plain HTML, web components | `validonce/dom` | [HTML and web components](docs/client-dom.md) |
-| Client codegen | kubb, Hey API, orval (generated Zod schemas get the rules) | `validonce/kubb`, `validonce/hey-api`, `validonce/orval` | [Generated clients](docs/client-codegen.md) |
+| Client codegen | kubb, Hey API, orval (generated Zod schemas get the rules) | `validonce/kubb` (or `kubb-plugin-validonce` from the Kubb registry), `validonce/hey-api`, `validonce/orval` | [Generated clients](docs/client-codegen.md) |
 | Rules from | Kubernetes CRDs (CEL `x-kubernetes-validations`) | `validonce/kubernetes`, `validonce k8s` | [Kubernetes](docs/kubernetes.md) |
 | AI tooling | Any MCP client; Claude Code (plugin: skill + server) | `validonce-mcp` (npm); `/plugin install validonce@validonce` | [Migrate with an agent](docs/agentic-migration.md) |
 
