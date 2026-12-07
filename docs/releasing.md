@@ -9,6 +9,12 @@ How the packages are published. Every package publishes from a GitHub Actions wo
 3. Go: nothing to do. `publish-go.yml` runs on the same Release: it tests the module, pushes `go/vX.Y.Z` on the Release's commit and fetches it through the Go module proxy. (For an older release, run it by hand with the release tag.)
 4. Maven Central: `publish-maven.yml` runs on the same Release once you approve the deployment (see below).
 5. Docs site, for a minor release (X.Y.0): freeze its docs with `node website/scripts/snapshot.mjs X.Y vX.Y.0` (after the tag exists), then open a PR with `website/versioned_docs/`, `website/versioned_sidebars/`, `website/versions.json` and `website/version-refs.json`. Once merged, validonce.metatoy.com shows X.Y as the default version and `main` stays under "Next". A patch release needs nothing unless a docs fix should reach the frozen copy.
+6. Public content, for a minor release (X.Y.0), or any release that adds a backend, frontend, validator or tool. The packages are not the only place the supported list lives, and each of these goes stale on its own:
+   - **README** (this repo): the **Status** line, the intro paragraph's lists, the banner alt text, and the "How it works" diagram (`assets/diagram/how-it-works.png` and `-dark.png`).
+   - **metatoy.com** (repo `metatoy/metatoy-www`): the validonce page `app/oss/validonce/page.js` (meta description, version chip, "The problem", the "How it works" figure, "What's in vX.Y", install versions, the package table), the home page card in `app/page.js` (body and the "N backends · N frontends" line), and the flow diagram the writing posts share, `components/ValidonceFlow.jsx`. Merging that PR deploys the site, so it needs the founder's yes.
+   - **Diagrams:** update the site's figure first (HTML), and once it is live re-render the README PNG from it with `node scripts/render-diagram.mjs` (the dark PNG and the banner come from Claude Design, project "validonce README assets"; refresh them there when the lists change).
+   - **Docs site landing** (`website/src/pages/index.tsx`) and **`llms.txt`**: the one-line lists of servers and clients.
+   - **Directory listings** that quote features (the Claude plugin directory listing, awesome-list lines): change only when a line is now wrong.
 
 ## Maven Central
 
