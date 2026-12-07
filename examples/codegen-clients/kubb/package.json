@@ -15,11 +15,11 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@kubb/adapter-oas": "5.28.2",
-    "@kubb/core": "5.28.2",
-    "@kubb/plugin-zod": "5.13.3",
+    "@kubb/adapter-oas": "5.31.0",
+    "@kubb/core": "5.31.0",
+    "@kubb/plugin-zod": "5.13.7",
     "@types/node": "22.20.7",
-    "kubb": "5.28.2",
+    "kubb": "5.31.0",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   }
