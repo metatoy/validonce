@@ -1,0 +1,33 @@
+{
+  "$schema": "https://kubb.dev/schemas/kubb-extension.json",
+  "kind": "plugin",
+  "name": "plugin-validonce",
+  "export": "pluginValidonce",
+  "displayName": "validonce",
+  "description": "Adds the cross-field rules from your OpenAPI document (x-validonce) to the Zod schemas plugin-zod generates.",
+  "category": "validation",
+  "icon": { "light": "https://metatoy.com/brand/oss-validonce-light.svg" },
+  "tags": ["zod", "validation", "cross-field", "forms", "openapi"],
+  "docs": "https://validonce.metatoy.com/docs/client-codegen",
+  "maintainers": [{ "name": "Metatoy", "github": "metatoy" }],
+  "dependencies": ["plugin-zod"],
+  "runtimeDependencies": { "validonce": "^0.7.0", "zod": "^4.0.0" },
+  "compatibility": { "kubb": ">=5.23.0", "node": ">=22.18" },
+  "options": [
+    {
+      "key": "zod",
+      "path": ["zod"],
+      "label": "Zod output",
+      "description": "The file or directory plugin-zod writes, relative to the output path. Defaults to schemas.ts when that file exists, otherwise zod.",
+      "type": "text"
+    },
+    {
+      "key": "output",
+      "path": ["output"],
+      "label": "Output file",
+      "description": "The file to write, relative to the output path.",
+      "type": "text",
+      "default": "validonce.gen.ts"
+    }
+  ]
+}

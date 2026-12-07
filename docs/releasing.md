@@ -16,6 +16,10 @@ How the packages are published. Every package publishes from a GitHub Actions wo
    - **Docs site landing** (`website/src/pages/index.tsx`) and **`llms.txt`**: the one-line lists of servers and clients.
    - **Directory listings** that quote features (the Claude plugin directory listing, awesome-list lines): change only when a line is now wrong.
 
+## kubb-plugin-validonce (the Kubb registry package)
+
+`kubb-plugin/` re-exports `validonce/kubb` with the `kubb-extension.json` manifest and `docs/` that the [Kubb registry](https://kubb.dev/extensions) reads. After a validonce release that changes the Kubb plugin, set `kubb-plugin/package.json` to the same version, keep `runtimeDependencies` and `compatibility` in `kubb-extension.json` current, and publish a GitHub Release tagged `kubb-plugin-validonce-vX.Y.Z` (the `publish-kubb-plugin` job in `publish-npm.yml`). The registry opens its own pull request each Monday to move its pin to the newest npm version. The first version was published by hand, before npm trusted publishing could be set up for the package.
+
 ## Maven Central
 
 Two artifacts, `com.metatoy:validonce-core` and `com.metatoy:validonce-spring`, built from `java/` (Gradle, JDK 21). The version is `version` in `java/gradle.properties` (set by `prepare-release.mjs`).
