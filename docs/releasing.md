@@ -10,6 +10,10 @@ How the packages are published. Every package publishes from a GitHub Actions wo
 4. Maven Central: `publish-maven.yml` runs on the same Release once you approve the deployment (see below).
 5. Docs site, for a minor release (X.Y.0): freeze its docs with `node website/scripts/snapshot.mjs X.Y vX.Y.0` (after the tag exists), then open a PR with `website/versioned_docs/`, `website/versioned_sidebars/`, `website/versions.json` and `website/version-refs.json`. Once merged, validonce.metatoy.com shows X.Y as the default version and `main` stays under "Next". A patch release needs nothing unless a docs fix should reach the frozen copy.
 
+## kubb-plugin-validonce (the Kubb registry package)
+
+`kubb-plugin/` re-exports `validonce/kubb` with the `kubb-extension.json` manifest and `docs/` that the [Kubb registry](https://kubb.dev/extensions) reads. After a validonce release that changes the Kubb plugin, set `kubb-plugin/package.json` to the same version, keep `runtimeDependencies` and `compatibility` in `kubb-extension.json` current, and publish a GitHub Release tagged `kubb-plugin-validonce-vX.Y.Z` (the `publish-kubb-plugin` job in `publish-npm.yml`). The registry opens its own pull request each Monday to move its pin to the newest npm version. The first version was published by hand, before npm trusted publishing could be set up for the package.
+
 ## Maven Central
 
 Two artifacts, `com.metatoy:validonce-core` and `com.metatoy:validonce-spring`, built from `java/` (Gradle, JDK 21). The version is `version` in `java/gradle.properties` (set by `prepare-release.mjs`).

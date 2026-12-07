@@ -51,6 +51,9 @@ jobs:
         working-directory: js
       - run: pnpm lint
         working-directory: js
+      - name: Kubb registry package builds, tests and packs
+        run: pnpm build && pnpm test && pnpm pack --pack-destination "$RUNNER_TEMP"
+        working-directory: kubb-plugin
       - name: Example form builds
         run: pnpm typecheck && pnpm build
         working-directory: examples/react-form

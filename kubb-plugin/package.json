@@ -1,0 +1,63 @@
+{
+  "name": "kubb-plugin-validonce",
+  "version": "0.7.0",
+  "description": "Kubb plugin: wraps the Zod schemas plugin-zod generates with the cross-field rules in your OpenAPI document (x-validonce).",
+  "license": "Apache-2.0",
+  "author": "Metatoy LLC",
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/metatoy/validonce",
+    "directory": "kubb-plugin"
+  },
+  "homepage": "https://validonce.metatoy.com/docs/client-codegen",
+  "bugs": "https://github.com/metatoy/validonce/issues",
+  "type": "module",
+  "engines": {
+    "node": ">=22.18"
+  },
+  "files": [
+    "dist",
+    "kubb-extension.json",
+    "docs",
+    "README.md",
+    "LICENSE",
+    "NOTICE"
+  ],
+  "exports": {
+    ".": {
+      "types": "./dist/index.d.ts",
+      "import": "./dist/index.js",
+      "default": "./dist/index.js"
+    },
+    "./kubb-extension.json": "./kubb-extension.json",
+    "./package.json": "./package.json"
+  },
+  "scripts": {
+    "build": "tsc -p tsconfig.json",
+    "typecheck": "tsc -p tsconfig.json --noEmit",
+    "test": "vitest run"
+  },
+  "dependencies": {
+    "validonce": "workspace:^"
+  },
+  "peerDependencies": {
+    "kubb": ">=5.23.0",
+    "zod": "^4.0.0"
+  },
+  "devDependencies": {
+    "@types/node": "22.20.7",
+    "kubb": "5.28.2",
+    "typescript": "7.0.2",
+    "vitest": "5.1.2",
+    "zod": "4.6.7"
+  },
+  "keywords": [
+    "kubb",
+    "kubb-plugin",
+    "zod",
+    "openapi",
+    "validation",
+    "cross-field",
+    "validonce"
+  ]
+}
