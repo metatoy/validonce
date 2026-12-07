@@ -7,6 +7,9 @@ name: publish-npm
 # - validonce-mcp: when a Release tagged validonce-mcp-v<mcp/package.json version> is published, or by hand
 #   (package: validonce-mcp). It is STAGED (`npm stage publish`): the version goes live only after a
 #   maintainer approves it on npmjs.com with 2FA. Its trusted publisher allows staged publishing only.
+# - kubb-plugin-validonce (the Kubb registry package): when a Release tagged
+#   kubb-plugin-validonce-v<kubb-plugin/package.json version> is published, or by hand. pnpm pack turns
+#   its workspace:^ dependency on validonce into a version range, then npm publishes the tarball.
 on:
   release:
     types: [published]
@@ -15,7 +18,7 @@ on:
       package:
         description: Package to publish
         type: choice
-        options: [validonce, validonce-mcp]
+        options: [validonce, validonce-mcp, kubb-plugin-validonce]
         default: validonce
 permissions:
   contents: read
@@ -94,3 +97,39 @@ jobs:
       - name: Stage the release (a maintainer approves it on npmjs.com)
         working-directory: mcp
         run: npm stage publish --access public --provenance
+  publish-kubb-plugin:
+    if: (github.event_name == 'release' && startsWith(github.event.release.tag_name, 'kubb-plugin-validonce-v')) || (github.event_name == 'workflow_dispatch' && inputs.package == 'kubb-plugin-validonce')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      id-token: write
+    steps:
+      - uses: actions/checkout@v7
+      - name: Check the release tag matches kubb-plugin/package.json
+        if: github.event_name == 'release'
+        env:
+          TAG: ${{ github.event.release.tag_name }}
+        run: |
+          version=$(node -p "require('./kubb-plugin/package.json').version")
+          [ "$TAG" = "kubb-plugin-validonce-v$version" ] || { echo "release tag $TAG does not match kubb-plugin/package.json version $version"; exit 1; }
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+      - name: Trusted publishing needs npm 11.5.1 or later
+        run: npm install -g npm@^11.5.1
+      - run: pnpm install --frozen-lockfile
+      - name: Build validonce (the package re-exports validonce/kubb)
+        working-directory: js
+        run: pnpm build
+      - name: Build and test
+        working-directory: kubb-plugin
+        run: pnpm build && pnpm test
+      - name: Publish
+        working-directory: kubb-plugin
+        run: |
+          pnpm pack --pack-destination "$RUNNER_TEMP"
+          npm publish "$RUNNER_TEMP"/kubb-plugin-validonce-*.tgz --access public --provenance

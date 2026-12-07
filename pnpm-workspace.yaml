@@ -4,6 +4,7 @@
 packages:
   - 'js'
   - 'mcp'
+  - 'kubb-plugin'
   - 'mcp/evals'
   - 'testbeds/before'
   - 'examples/*'
