@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/banner/readme-banner-dark.png">
-    <img alt="validonce: write rules once, enforce them everywhere. Rules written in ASP.NET Core, FastAPI, Fastify or NestJS, Go, or Spring Boot, or the CEL rules of Kubernetes custom resources, travel through the OpenAPI document to React, Angular, Vue and web component forms. 125 shared conformance cases in C#, Python, TypeScript, Go and Java; Kubernetes CEL checked against the API server." src="assets/brand/banner/readme-banner-light.png" width="830">
+    <img alt="validonce: write rules once, enforce them everywhere. Rules from Kubernetes custom resources (CEL), ASP.NET Core, FastAPI, Fastify or NestJS, Go, or Spring Boot travel through the OpenAPI document to React (react-hook-form or TanStack Form), React Native, Angular, Vue and web component forms. 131 shared conformance cases in C#, Python, TypeScript, Go and Java; Zod or any Standard Schema validator." src="assets/brand/banner/readme-banner-light.png" width="830">
   </picture>
 </p>
 

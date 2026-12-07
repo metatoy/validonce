@@ -12,7 +12,8 @@ How the packages are published. Every package publishes from a GitHub Actions wo
 6. Public content, for a minor release (X.Y.0), or any release that adds a backend, frontend, validator or tool. The packages are not the only place the supported list lives, and each of these goes stale on its own:
    - **README** (this repo): the **Status** line, the intro paragraph's lists, the banner alt text, and the "How it works" diagram (`assets/diagram/how-it-works.png` and `-dark.png`).
    - **metatoy.com** (repo `metatoy/metatoy-www`): the validonce page `app/oss/validonce/page.js` (meta description, version chip, "The problem", the "How it works" figure, "What's in vX.Y", install versions, the package table), the home page card in `app/page.js` (body and the "N backends · N frontends" line), and the flow diagram the writing posts share, `components/ValidonceFlow.jsx`. Merging that PR deploys the site, so it needs the founder's yes.
-   - **Diagrams:** update the site's figure first (HTML), and once it is live re-render the README PNG from it with `node scripts/render-diagram.mjs` (the dark PNG and the banner come from Claude Design, project "validonce README assets"; refresh them there when the lists change).
+   - **Banner:** edit `BACKENDS`, `FRONTENDS` and `FOOTER` in `scripts/make-banner.mjs`, then run `node scripts/make-banner.mjs` (needs `rsvg-convert`) and commit both PNGs.
+   - **"How it works" diagram:** update the figure on metatoy.com/oss/validonce first (HTML in metatoy-www), and once it is live re-render the README PNG from it with `node scripts/render-diagram.mjs`. The site has no dark theme, so the README shows that one PNG in both themes.
    - **Docs site landing** (`website/src/pages/index.tsx`) and **`llms.txt`**: the one-line lists of servers and clients.
    - **Directory listings** that quote features (the Claude plugin directory listing, awesome-list lines): change only when a line is now wrong.
 
