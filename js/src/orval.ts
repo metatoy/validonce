@@ -15,6 +15,7 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import type { Config, Options } from "orval";
 import { allRulesFromOpenApi } from "./openapi";
+import { outputInside } from "./output-path";
 import type { RuleSet } from "./types";
 import { wrap } from "./wrap";
 
@@ -95,9 +96,10 @@ export function createValidonce(
 ): Validonce {
   let doc: unknown;
   const zodFile = resolve(cwd, options.zodFile);
-  const outFile = join(
+  const outFile = outputInside(
     dirname(zodFile),
     options.fileName ?? "validonce.gen.ts",
+    "fileName",
   );
   return {
     transformer(spec) {

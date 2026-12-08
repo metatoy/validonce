@@ -15,9 +15,9 @@
  * Hey API's custom-plugin API is 0.x and unstable; the peer range is pinned tightly.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import type { DefinePlugin } from "@hey-api/openapi-ts";
 import { allRulesFromOpenApi } from "./openapi";
+import { outputInside } from "./output-path";
 import { type RuleSet, ValidonceFormatError } from "./types";
 import { pascal, wrap } from "./wrap";
 
@@ -102,7 +102,10 @@ const plugin: ValidoncePlugin["Config"] = {
     const outDir = (plugin.context.config as { output: { path: string } })
       .output.path;
     mkdirSync(outDir, { recursive: true });
-    writeFileSync(join(outDir, plugin.config.fileName), result.text);
+    writeFileSync(
+      outputInside(outDir, plugin.config.fileName, "fileName"),
+      result.text,
+    );
   },
 };
 
