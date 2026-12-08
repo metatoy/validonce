@@ -14,7 +14,7 @@ const FEATURES = [
   },
   {
     title: "Six backends, four frontends",
-    body: "ASP.NET Core, FastAPI, Fastify, NestJS, Go and Spring Boot on the server. React, Angular, Vue and plain web forms in the browser.",
+    body: "ASP.NET Core, FastAPI, Fastify, NestJS, Go and Spring Boot on the server. React (react-hook-form or TanStack Form), React Native, Angular, Vue and plain web forms on the client, with Zod or any Standard Schema validator.",
   },
   {
     title: "The server still decides",

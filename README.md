@@ -1,7 +1,7 @@
 <p align="center">
   <picture>
     <source media="(prefers-color-scheme: dark)" srcset="assets/brand/banner/readme-banner-dark.png">
-    <img alt="validonce: write rules once, enforce them everywhere. Rules written in ASP.NET Core, FastAPI, Fastify or NestJS, Go, or Spring Boot, or the CEL rules of Kubernetes custom resources, travel through the OpenAPI document to React, Angular, Vue and web component forms. 125 shared conformance cases in C#, Python, TypeScript, Go and Java; Kubernetes CEL checked against the API server." src="assets/brand/banner/readme-banner-light.png" width="830">
+    <img alt="validonce: write rules once, enforce them everywhere. Rules from Kubernetes custom resources (CEL), ASP.NET Core, FastAPI, Fastify or NestJS, Go, or Spring Boot travel through the OpenAPI document to React (react-hook-form or TanStack Form), React Native, Angular, Vue and web component forms. 131 shared conformance cases in C#, Python, TypeScript, Go and Java; Zod or any Standard Schema validator." src="assets/brand/banner/readme-banner-light.png" width="830">
   </picture>
 </p>
 
@@ -9,7 +9,7 @@
 
 Write cross-field validation rules once, on the server, and enforce the same rules in the browser.
 
-Field rules such as types, lengths and patterns already travel from a backend's OpenAPI document to the frontend. Rules that involve more than one field do not: "company is required when the plan is Pro", "the end date must be on or after the start date". Teams write those twice, once in the backend and once in the form, and the two copies drift. validonce exports the rules from your backend (ASP.NET Core, FastAPI, Fastify, NestJS, Go, Spring Boot, or a Kubernetes CRD's CEL) as data in your OpenAPI document, and a small runtime applies them in the browser, so React, Angular, Vue and plain HTML forms check the same rules and show each error on the right field.
+Field rules such as types, lengths and patterns already travel from a backend's OpenAPI document to the frontend. Rules that involve more than one field do not: "company is required when the plan is Pro", "the end date must be on or after the start date". Teams write those twice, once in the backend and once in the form, and the two copies drift. validonce exports the rules from your backend (ASP.NET Core, FastAPI, Fastify, NestJS, Go, Spring Boot, or a Kubernetes CRD's CEL) as data in your OpenAPI document, and a small runtime applies them in the browser and in mobile apps, so React (react-hook-form or TanStack Form), React Native, Angular, Vue and plain HTML forms check the same rules and show each error on the right field.
 
 **[▶ Try it in the playground](https://playground.metatoy.com)**: pick a backend and a frontend and watch the same rules run in both. No install.
 
@@ -25,11 +25,11 @@ Try it without installing anything: the button opens a ready-to-run demo (ASP.NE
 
 <p align="center"><img alt="A sign-up form: the browser shows 'Company is required on the Pro plan'; with browser checks off, the server answers 422 and the same error appears under the same field" src="assets/demo/validonce-demo.gif" width="420"></p>
 
-> **Status: v0.6.** Keeps clients current: a client sends a hash of the rules it checked with, a server can report or refuse a stale request, and the form swaps in the current rules without losing input ([guide](docs/keeping-clients-current.md)). Adds `validonce hash` and `validonce check`, and marks rule format v1 stable. v0.5 added Kubernetes custom resources and plugins for kubb, Hey API and orval; v0.4 added Go, Spring Boot (Java and Kotlin), Fastify, NestJS, Vue and plain HTML forms; v0.3 added `validonce wrap` and the Codespaces demo. The full history is in the [changelog](CHANGELOG.md).
+> **Status: v0.7.** Validators beyond Zod, and more forms: `validonce/standard-schema` adds the server's rules to Valibot, ArkType or any [Standard Schema](https://standardschema.dev) validator, and [TanStack Form](docs/client-tanstack-form.md) and [React Native](docs/client-react-native.md) (Expo, Hermes) each have a guide and an example. v0.6 added keeping clients current: a client sends a hash of the rules it checked with, a server can report or refuse a stale request, and the form swaps in the current rules without losing input ([guide](docs/keeping-clients-current.md)). v0.5 added Kubernetes custom resources and plugins for kubb, Hey API and orval; v0.4 added Go, Spring Boot (Java and Kotlin), Fastify, NestJS, Vue and plain HTML forms. The full history is in the [changelog](CHANGELOG.md).
 
 ## How it works
 
-<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/diagram/how-it-works-dark.png"><img src="assets/diagram/how-it-works.png" alt="How validonce works. 1, server rules: C# with FluentValidation (RequiredWhen, Compare), Python with Pydantic (__rules__), TypeScript with Fastify or NestJS (validonce/rules), Go with Huma (struct rules), Java or Kotlin with Spring Boot (Bean Validation), and Kubernetes CRDs (x-kubernetes-validations in CEL). 2, the OpenAPI document: the rules travel as data under x-validonce on components.schemas, five rule kinds in one format. 3, the browser: the validonce runtime, withRules for Zod, with React (react-hook-form), Angular (Signal and Reactive Forms), Vue (VeeValidate) and web components (validonce/dom). The server always enforces every request; a broken rule returns 422 with the same issue shape, mapped back onto each field." width="760"></picture></p>
+<p align="center"><picture><source media="(prefers-color-scheme: dark)" srcset="assets/diagram/how-it-works-dark.png"><img src="assets/diagram/how-it-works.png" alt="How validonce works. 1, server rules: C# with FluentValidation (RequiredWhen, Compare), Python with Pydantic (__rules__), TypeScript with Fastify or NestJS (validonce/rules), Go with Huma (struct rules), Java or Kotlin with Spring Boot (Bean Validation), and Kubernetes CRDs (x-kubernetes-validations in CEL). 2, the OpenAPI document: the rules travel as data under x-validonce on components.schemas, five rule kinds in one format. 3, browser and mobile: the validonce runtime, withRules for Zod or any Standard Schema validator, with React (react-hook-form), TanStack Form, React Native (Expo, Hermes), Angular (Signal and Reactive Forms), Vue (VeeValidate) and web components (validonce/dom). The server always enforces every request: a broken rule returns 422 mapped back onto each field, and out-of-date rules return 412 so the form swaps in the current set." width="760"></picture></p>
 
 The server always enforces the rules. The browser runs them first to give fast feedback. If the browser is skipped or out of date, the server's 422 response uses the same issue shape, and the client maps it back onto the form fields.
 
@@ -65,7 +65,7 @@ The server always enforces the rules. The browser runs them first to give fast f
 | Client | Angular (Signal or Reactive Forms) | `validonce/zod`, `validonce/angular` | [Angular](docs/client-angular.md) |
 | Client | Vue + VeeValidate | `validonce/vue` | [Vue](docs/client-vue.md) |
 | Client | Plain HTML, web components | `validonce/dom` | [HTML and web components](docs/client-dom.md) |
-| Client codegen | kubb, Hey API, orval (generated Zod schemas get the rules) | `validonce/kubb`, `validonce/hey-api`, `validonce/orval` | [Generated clients](docs/client-codegen.md) |
+| Client codegen | kubb, Hey API, orval (generated Zod schemas get the rules) | `validonce/kubb` (or `kubb-plugin-validonce` from the Kubb registry), `validonce/hey-api`, `validonce/orval` | [Generated clients](docs/client-codegen.md) |
 | Rules from | Kubernetes CRDs (CEL `x-kubernetes-validations`) | `validonce/kubernetes`, `validonce k8s` | [Kubernetes](docs/kubernetes.md) |
 | AI tooling | Any MCP client; Claude Code (plugin: skill + server) | `validonce-mcp` (npm); `/plugin install validonce@validonce` | [Migrate with an agent](docs/agentic-migration.md) |
 

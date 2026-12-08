@@ -44,6 +44,7 @@ export default defineConfig({
 - Options: `zod` (plugin-zod's file or directory, relative to `output.path`), `output` (default
   `validonce.gen.ts`), `map` (`{ Signup: "exportName" }` when names don't match).
 - kubb 5.23 or later; the input must be a local OpenAPI JSON file.
+- The same plugin is published as [`kubb-plugin-validonce`](https://www.npmjs.com/package/kubb-plugin-validonce) for the [Kubb extension registry](https://kubb.dev/extensions), so `kubb add metatoy/kubb-plugin-validonce` installs it and adds it to your config (the listing was submitted in December 2026 and is in review). Import `pluginValidonce` from either package; they are the same code.
 
 ## Hey API (`@hey-api/openapi-ts`)
 
