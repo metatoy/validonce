@@ -2,6 +2,16 @@
 
 All notable changes to validonce. Versions follow semantic versioning; before 1.0, minor versions may include breaking changes.
 
+## Unreleased
+
+### Fixed
+- **Generator plugins write only inside their output directory.** The kubb plugin's `output`, and the Hey API and orval plugins' `fileName`, are refused when they resolve outside the output directory (`../x.ts`, an absolute path elsewhere). Before, they were written where given. (From the Kubb registry review.)
+- **kubb plugin:** a `$&` or `$'` in a generated file path no longer corrupts `validonce.gen.ts` (the import header is inserted with a function, not a replacement string).
+- **`validonce wrap` and the generator plugins:** a schema named `constructor` or `toString` no longer fails, because `map` is read by own key only.
+
+### In the repository, not in the packages
+- **`kubb-plugin-validonce` 0.7.1** (the Kubb registry package): refuses an `output` that is absolute or climbs out with `..`, with any validonce 0.7.x, and is published from CI with npm provenance.
+
 ## 0.7.0 (2026-12-05)
 
 Validators beyond Zod, and TanStack Form. `validonce/standard-schema` adds the server's rules to a Valibot, ArkType or any Standard Schema validator, and TanStack Form works with the rules as they are.

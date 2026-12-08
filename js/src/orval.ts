@@ -17,6 +17,7 @@ import type { Config, Options } from "orval";
 import { allRulesFromOpenApi } from "./openapi";
 import type { RuleSet } from "./types";
 import { wrap } from "./wrap";
+import { outputInside } from "./output-path";
 
 export interface ValidonceOrvalOptions {
   /** Companion file name, written next to the Zod module. Default `validonce.gen.ts`. */
@@ -95,9 +96,10 @@ export function createValidonce(
 ): Validonce {
   let doc: unknown;
   const zodFile = resolve(cwd, options.zodFile);
-  const outFile = join(
+  const outFile = outputInside(
     dirname(zodFile),
     options.fileName ?? "validonce.gen.ts",
+    "fileName",
   );
   return {
     transformer(spec) {

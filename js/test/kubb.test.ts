@@ -9,6 +9,7 @@ import { pluginZod } from "@kubb/plugin-zod";
 import { createKubb } from "kubb";
 import { describe, expect, test } from "vitest";
 import { pluginValidonce, writeCompanion } from "../src/kubb";
+import { outputInside } from "../src/output-path";
 
 const golden = resolve(__dirname, "./fixtures/openapi/aspnet.openapi.json");
 
@@ -76,5 +77,43 @@ describe("pluginValidonce", () => {
         outFile: join(dir, "validonce.gen.ts"),
       }),
     ).toThrow(/Signup/);
+  });
+});
+
+describe("generator output paths stay inside the output directory", () => {
+  test("pluginValidonce refuses an output outside kubb's output directory", async () => {
+    for (const output of ["../escape.gen.ts", "/tmp/validonce-escape.gen.ts", "."]) {
+      const out = mkdtempSync(join(tmpdir(), "validonce-kubb-"));
+      const kubb = createKubb({
+        root: ".",
+        input: golden,
+        adapter: adapterOas(),
+        output: { path: out, clean: true },
+        plugins: [pluginZod({ output: { path: "./schemas.ts" } }), pluginValidonce({ output })],
+      });
+      await expect(kubb.build()).rejects.toThrow(/must name a file inside the output directory/);
+    }
+  });
+
+  test("a nested output inside the directory is still written", async () => {
+    const out = mkdtempSync(join(tmpdir(), "validonce-kubb-"));
+    const kubb = createKubb({
+      root: ".",
+      input: golden,
+      adapter: adapterOas(),
+      output: { path: out, clean: true },
+      plugins: [pluginZod({ output: { path: "./schemas.ts" } }), pluginValidonce({ output: "forms/validonce.gen.ts" })],
+    });
+    await kubb.build();
+    expect(readFileSync(join(out, "forms/validonce.gen.ts"), "utf8")).toContain("company_required");
+  });
+
+  test("outputInside", () => {
+    expect(outputInside("/a/b", "c.ts")).toBe(resolve("/a/b/c.ts"));
+    expect(outputInside("/a/b", "/a/b/d/c.ts")).toBe(resolve("/a/b/d/c.ts"));
+    expect(() => outputInside("/a/b", "../c.ts")).toThrow();
+    expect(() => outputInside("/a/b", "/a/c.ts")).toThrow();
+    expect(() => outputInside("/a/b", "d/../../c.ts")).toThrow();
+    expect(outputInside("/a/b", "..c.ts")).toBe(resolve("/a/b/..c.ts"));
   });
 });

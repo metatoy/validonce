@@ -14,6 +14,7 @@ import { defineExtension, type Plugin } from "kubb/kit";
 import { collect, sortKeys } from "./collect";
 import { type RuleSet, ValidonceFormatError } from "./types";
 import { wrap } from "./wrap";
+import { outputInside } from "./output-path";
 
 export interface PluginValidonceOptions {
   /**
@@ -87,7 +88,9 @@ function perFileImports(
     ? [`export * from ${JSON.stringify(spec(barrel))};`]
     : files.map((f) => `export * from ${JSON.stringify(spec(f))};`);
   const gen = body.match(/^import \* as _gen from .*$/m);
-  return body.replace(gen?.[0] ?? "", [...importLines, ...reexport].join("\n"));
+  // A function replacement, so `$&` or `$'` in a file path is inserted as written.
+  const header = [...importLines, ...reexport].join("\n");
+  return body.replace(gen?.[0] ?? "", () => header);
 }
 
 /**
@@ -175,7 +178,7 @@ export function pluginValidonce(options: PluginValidonceOptions = {}): Plugin {
         const warnings = writeCompanion({
           openapi: resolve(ctx.config.root, openapi),
           zodFile: at(zod),
-          outFile: at(options.output ?? "validonce.gen.ts"),
+          outFile: outputInside(ctx.outputDir, options.output ?? "validonce.gen.ts"),
           ...(options.map ? { map: options.map } : {}),
         });
         for (const w of warnings) console.warn(`validonce: warning: ${w}`);

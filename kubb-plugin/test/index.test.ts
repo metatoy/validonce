@@ -33,3 +33,16 @@ describe("kubb registry package", () => {
       expect(overview).not.toContain(banned);
   });
 });
+
+describe("output stays inside the Kubb output directory", () => {
+  it("refuses absolute paths and paths that climb out", () => {
+    for (const output of ["../x.gen.ts", "/tmp/x.gen.ts", "a/../../x.gen.ts", ".", ".."])
+      expect(() => entry.pluginValidonce({ output })).toThrow(/inside the Kubb output directory/);
+  });
+
+  it("accepts the default and nested relative paths", () => {
+    expect(() => entry.assertOutputInside(undefined)).not.toThrow();
+    for (const output of ["validonce.gen.ts", "forms/validonce.gen.ts", "..x.gen.ts"])
+      expect(() => entry.assertOutputInside(output)).not.toThrow();
+  });
+});

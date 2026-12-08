@@ -15,11 +15,11 @@
  * Hey API's custom-plugin API is 0.x and unstable; the peer range is pinned tightly.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
 import type { DefinePlugin } from "@hey-api/openapi-ts";
 import { allRulesFromOpenApi } from "./openapi";
 import { type RuleSet, ValidonceFormatError } from "./types";
 import { pascal, wrap } from "./wrap";
+import { outputInside } from "./output-path";
 
 export interface ValidonceUserConfig {
   /** File name written next to the Zod output. */
@@ -102,7 +102,7 @@ const plugin: ValidoncePlugin["Config"] = {
     const outDir = (plugin.context.config as { output: { path: string } })
       .output.path;
     mkdirSync(outDir, { recursive: true });
-    writeFileSync(join(outDir, plugin.config.fileName), result.text);
+    writeFileSync(outputInside(outDir, plugin.config.fileName, "fileName"), result.text);
   },
 };
 

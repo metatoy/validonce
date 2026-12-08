@@ -144,7 +144,8 @@ export function wrap(input: WrapInput): WrapResult {
 
     // Match the generated export.
     let target: string | undefined;
-    const mapped = input.map[name];
+    // Own keys only, so a schema named `constructor` or `toString` is not read off the prototype.
+    const mapped = Object.hasOwn(input.map, name) ? input.map[name] : undefined;
     if (mapped !== undefined) {
       if (!exported.has(mapped))
         errors.push(
