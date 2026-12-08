@@ -17,9 +17,9 @@
 import { mkdirSync, writeFileSync } from "node:fs";
 import type { DefinePlugin } from "@hey-api/openapi-ts";
 import { allRulesFromOpenApi } from "./openapi";
+import { outputInside } from "./output-path";
 import { type RuleSet, ValidonceFormatError } from "./types";
 import { pascal, wrap } from "./wrap";
-import { outputInside } from "./output-path";
 
 export interface ValidonceUserConfig {
   /** File name written next to the Zod output. */
@@ -102,7 +102,10 @@ const plugin: ValidoncePlugin["Config"] = {
     const outDir = (plugin.context.config as { output: { path: string } })
       .output.path;
     mkdirSync(outDir, { recursive: true });
-    writeFileSync(outputInside(outDir, plugin.config.fileName, "fileName"), result.text);
+    writeFileSync(
+      outputInside(outDir, plugin.config.fileName, "fileName"),
+      result.text,
+    );
   },
 };
 

@@ -82,16 +82,34 @@ describe("pluginValidonce", () => {
 
 describe("generator output paths stay inside the output directory", () => {
   test("pluginValidonce refuses an output outside kubb's output directory", async () => {
-    for (const output of ["../escape.gen.ts", "/tmp/validonce-escape.gen.ts", "."]) {
+    for (const output of [
+      "../escape.gen.ts",
+      "/tmp/validonce-escape.gen.ts",
+      ".",
+    ]) {
       const out = mkdtempSync(join(tmpdir(), "validonce-kubb-"));
       const kubb = createKubb({
         root: ".",
         input: golden,
         adapter: adapterOas(),
         output: { path: out, clean: true },
-        plugins: [pluginZod({ output: { path: "./schemas.ts" } }), pluginValidonce({ output })],
+        plugins: [
+          pluginZod({ output: { path: "./schemas.ts" } }),
+          pluginValidonce({ output }),
+        ],
       });
-      await expect(kubb.build()).rejects.toThrow(/must name a file inside the output directory/);
+      // kubb reports plugin errors as an AggregateError; the message is in `errors`.
+      const err = await kubb.build().then(
+        () => undefined,
+        (e: unknown) => e,
+      );
+      const messages =
+        (err as AggregateError | undefined)?.errors?.map((x) =>
+          String((x as Error)?.message ?? x),
+        ) ?? [];
+      expect(messages.join("\n")).toMatch(
+        /must name a file inside the output directory/,
+      );
     }
   });
 
@@ -102,10 +120,15 @@ describe("generator output paths stay inside the output directory", () => {
       input: golden,
       adapter: adapterOas(),
       output: { path: out, clean: true },
-      plugins: [pluginZod({ output: { path: "./schemas.ts" } }), pluginValidonce({ output: "forms/validonce.gen.ts" })],
+      plugins: [
+        pluginZod({ output: { path: "./schemas.ts" } }),
+        pluginValidonce({ output: "forms/validonce.gen.ts" }),
+      ],
     });
     await kubb.build();
-    expect(readFileSync(join(out, "forms/validonce.gen.ts"), "utf8")).toContain("company_required");
+    expect(readFileSync(join(out, "forms/validonce.gen.ts"), "utf8")).toContain(
+      "company_required",
+    );
   });
 
   test("outputInside", () => {

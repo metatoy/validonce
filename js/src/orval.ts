@@ -15,9 +15,9 @@ import { mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, isAbsolute, join, relative, resolve } from "node:path";
 import type { Config, Options } from "orval";
 import { allRulesFromOpenApi } from "./openapi";
+import { outputInside } from "./output-path";
 import type { RuleSet } from "./types";
 import { wrap } from "./wrap";
-import { outputInside } from "./output-path";
 
 export interface ValidonceOrvalOptions {
   /** Companion file name, written next to the Zod module. Default `validonce.gen.ts`. */

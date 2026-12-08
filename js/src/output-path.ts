@@ -9,11 +9,21 @@ import { isAbsolute, relative, resolve } from "node:path";
  * Code generators run in build pipelines, so a config value must not be able to write anywhere
  * else on disk.
  */
-export function outputInside(dir: string, file: string, option = "output"): string {
+export function outputInside(
+  dir: string,
+  file: string,
+  option = "output",
+): string {
   const base = resolve(dir);
   const target = resolve(base, file);
   const rel = relative(base, target);
-  if (rel === "" || rel === ".." || rel.startsWith(`..${"/"}`) || rel.startsWith("..\\") || isAbsolute(rel))
+  if (
+    rel === "" ||
+    rel === ".." ||
+    rel.startsWith(`..${"/"}`) ||
+    rel.startsWith("..\\") ||
+    isAbsolute(rel)
+  )
     throw new Error(
       `validonce: \`${option}\` "${file}" must name a file inside the output directory ${base}`,
     );

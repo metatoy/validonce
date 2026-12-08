@@ -12,9 +12,9 @@ import {
 import { basename, dirname, isAbsolute, relative, resolve } from "node:path";
 import { defineExtension, type Plugin } from "kubb/kit";
 import { collect, sortKeys } from "./collect";
+import { outputInside } from "./output-path";
 import { type RuleSet, ValidonceFormatError } from "./types";
 import { wrap } from "./wrap";
-import { outputInside } from "./output-path";
 
 export interface PluginValidonceOptions {
   /**
@@ -178,7 +178,10 @@ export function pluginValidonce(options: PluginValidonceOptions = {}): Plugin {
         const warnings = writeCompanion({
           openapi: resolve(ctx.config.root, openapi),
           zodFile: at(zod),
-          outFile: outputInside(ctx.outputDir, options.output ?? "validonce.gen.ts"),
+          outFile: outputInside(
+            ctx.outputDir,
+            options.output ?? "validonce.gen.ts",
+          ),
           ...(options.map ? { map: options.map } : {}),
         });
         for (const w of warnings) console.warn(`validonce: warning: ${w}`);

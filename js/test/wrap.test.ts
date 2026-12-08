@@ -249,12 +249,30 @@ describe("wrap: map lookups use own keys only", () => {
   test("a schema named constructor is matched by name, not read off the prototype", () => {
     const rules = {
       version: 1,
-      rules: [{ id: "constructor.required_when.b", kind: "required_when", field: "b", when: { eq: { field: "a", value: true } }, message: { key: "rules.b_required" } }],
+      rules: [
+        {
+          id: "constructor.required_when.b",
+          kind: "required_when",
+          field: "b",
+          when: { eq: { field: "a", value: true } },
+          message: { key: "rules.b_required" },
+        },
+      ],
     } as unknown as RuleSet;
     const r = wrapApi({
-      doc: { components: { schemas: { constructor: { type: "object", properties: { a: { type: "boolean" }, b: { type: "string" } } } } } },
+      doc: {
+        components: {
+          schemas: {
+            constructor: {
+              type: "object",
+              properties: { a: { type: "boolean" }, b: { type: "string" } },
+            },
+          },
+        },
+      },
       rules: { constructor: rules },
-      zodSource: 'import * as z from "zod";\nexport const constructorSchema = z.object({ a: z.boolean(), b: z.string().optional() });\n',
+      zodSource:
+        'import * as z from "zod";\nexport const constructorSchema = z.object({ a: z.boolean(), b: z.string().optional() });\n',
       zodImport: "./schemas",
       style: "kubb",
       map: {},
