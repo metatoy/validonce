@@ -11,9 +11,11 @@
   },
   "scripts": {
     "dry-run": "PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 PROMPTFOO_DISABLE_SHARING=1 node dry-run.mjs",
+    "dry-run:pydantic-ai": "PROMPTFOO_DISABLE_TELEMETRY=1 PROMPTFOO_DISABLE_UPDATE=1 PROMPTFOO_DISABLE_SHARING=1 node dry-run.mjs --pydantic-ai",
     "matrix": "node matrix.mjs",
     "eval:claude": "node run-eval.mjs claude",
     "eval:copilot": "node run-eval.mjs copilot",
+    "eval:pydantic-ai": "node run-eval.mjs pydantic-ai-haiku,pydantic-ai-sonnet",
     "prepare:vscode": "node prepare-vscode.mjs",
     "score:vscode": "node score-vscode.mjs",
     "dry-verify:vscode": "PROMPTFOO_DISABLE_TELEMETRY=1 node dry-verify-vscode.mjs"

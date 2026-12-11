@@ -1,0 +1,19 @@
+# SPDX-License-Identifier: Apache-2.0
+# Copyright 2026 Metatoy LLC
+
+[project]
+name = "validonce-pydantic-agent"
+version = "0.0.0"
+description = "Pydantic AI agent runner for the validonce migration evals"
+requires-python = ">=3.12,<3.13"
+dependencies = ["pydantic-ai==2.80.0"]
+
+[dependency-groups]
+dev = ["pytest"]
+
+[tool.uv]
+package = false
+
+[tool.pytest.ini_options]
+pythonpath = ["."]
+testpaths = ["tests"]
