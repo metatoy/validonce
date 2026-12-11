@@ -70,6 +70,27 @@ node score-vscode.mjs <run-id>          # runs promptfoo with only the copilot-v
 
 `providers/vscode-score.mjs` returns the folder as the working directory and reads cost (credits x $0.01), minutes and model from `run.json`, so the same assertions apply. The pristine copy is kept outside the opened folder (`.score/<case>/`). `node dry-verify-vscode.mjs` checks the whole flow without Copilot: it drops recorded replays into three folders, scores them, and starts the server with the exact command in `.vscode/mcp.json` to run `initialize` and `tools/list`.
 
+### Pydantic AI agent
+
+`providers/pydantic-ai.mjs` runs a second agent built on Pydantic AI (`pydantic_agent/runner.py`, Python under uv, pinned `pydantic-ai==2.80.0`). It gets the same skill, `.mcp.json` and prompt as the Claude agent. Its file tools are confined to the scratch folder, and its shell commands run under `/usr/bin/sandbox-exec` with no network. If `sandbox-exec` is missing, the provider refuses to run. API keys reach only the runner process, never the sandbox or the MCP server. Providers: `pydantic-ai-haiku`, `pydantic-ai-sonnet` (real, budget gate applies) and `pydantic-ai-dry-good`, `pydantic-ai-dry-bad` (scripted, free).
+
+```sh
+VALIDONCE_EVAL_PLAN_ONLY=1 VALIDONCE_EVAL_APPROVED=1 VALIDONCE_EVAL_BUDGET=0 node run-eval.mjs pydantic-ai-haiku --filter-pattern zod --repeat 1   # passes the gate, prints the command in the result, calls nothing
+pnpm --filter validonce-mcp-evals dry-run:pydantic-ai                                             # free: scripted models through the real runner
+VALIDONCE_EVAL_APPROVED=1 VALIDONCE_EVAL_BUDGET=<amount> pnpm --filter validonce-mcp-evals eval:pydantic-ai -- --filter-pattern zod --repeat 1   # pilot
+```
+
+Caps per run: `maxUsd` (1.9 in `promptfooconfig.yaml`), 60 requests, 20 minute timeout. The API key is read from the macOS Keychain (`anthropic-api-key`) and passed to the runner on stdin, never through an environment variable: a sandboxed command can read the start-up environment of other processes owned by the same user. The provider refuses to run if a provider key is set in its environment.
+
+First results (2026-12-11, one run per cell, baseline skill):
+
+| Model | `before/zod` | `before/pydantic` | `tricky/arithmetic-ts` | Cost |
+|---|---|---|---|---|
+| `anthropic:claude-haiku-5-5` | fail: `rules` recall 0.50 (one rule left hand-written; `differential` passed) | pass | pass | $0.28 |
+| `anthropic:claude-sonnet-5-5` | pass | pass | pass | $2.45 |
+
+Per run: Haiku 5 to 32 turns, 13 s to 4 min; Sonnet 4 to 19 turns, 13 s to 75 s. One run per cell is a first look, not a pass rate; use `--repeat 3` for a claim.
+
 ### Providers
 
 - `providers/claude.mjs`: the Claude Agent SDK `query()`, the same SDK promptfoo's `anthropic:claude-agent-sdk` wraps. It is a wrapper, not the built-in provider id, because the built-in takes one static `working_dir` per provider entry and this eval needs a fresh scratch dir per call (and the assertions need to find it). Model `opus` by default (`EVAL_CLAUDE_MODEL` overrides). Tools: Read, Edit, Write, Glob, Grep, Bash, Skill and the `validonce` MCP server; sandboxed Bash, no network, `settingSources: ["project"]` so only the scratch dir's skill and `.mcp.json` load (no user settings, hooks or CLAUDE.md).

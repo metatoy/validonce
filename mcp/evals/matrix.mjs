@@ -3,7 +3,9 @@
 // Copyright 2026 Metatoy LLC
 
 // Prints the planned real-run matrix and how to estimate its cost. Calls nothing.
-import { AGENTS, CASES, REPEATS } from "./cases.mjs";
+import { AGENTS as BASE_AGENTS, CASES, REPEATS } from "./cases.mjs";
+
+const AGENTS = [...BASE_AGENTS, "pydantic-ai-haiku", "pydantic-ai-sonnet"];
 
 const cases = Object.keys(CASES);
 const variants = Number(process.env.EVAL_VARIANTS ?? 1);
@@ -18,4 +20,5 @@ Cost estimate method: tokens per run are UNKNOWN until a pilot. Pilot first: 1 r
   Claude   estimate = runs x mean cost_usd (USD; opus rates apply)
   Copilot  estimate = runs x mean credits (1 credit = $0.01; Pro+ has 7,000 credits a month)
 A tuning round re-runs the whole matrix once per changed variant (at most 3 rounds); state each round's run count
-and estimate before it starts. Hard caps: Claude maxBudgetUsd per run (default 5), run timeout 20 min.`);
+and estimate before it starts. Hard caps: Claude maxBudgetUsd per run (default 5), run timeout 20 min.
+Pydantic AI (haiku, sonnet): per-run cap maxUsd (default 2) and 60 requests; cost_usd comes from the runner (null if the model price is unknown).`);

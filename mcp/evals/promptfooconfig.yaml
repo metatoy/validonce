@@ -22,6 +22,19 @@ providers:
     label: copilot
     config:
       model: gpt-5.3-codex
+  # Pydantic AI agent (pydantic_agent/runner.py under uv). Real models spend tokens: budget gate applies.
+  - id: file://providers/pydantic-ai.mjs
+    label: pydantic-ai-haiku
+    config:
+      model: anthropic:claude-haiku-5-5
+      maxUsd: 1.9
+      maxRequests: 60
+  - id: file://providers/pydantic-ai.mjs
+    label: pydantic-ai-sonnet
+    config:
+      model: anthropic:claude-sonnet-5-5
+      maxUsd: 1.9
+      maxRequests: 60
   # Free, no model: scores a folder you ran by hand in VS Code Copilot (prepare-vscode.mjs, then score-vscode.mjs <run-id>).
   - id: file://providers/vscode-score.mjs
     label: copilot-vscode
@@ -32,6 +45,13 @@ providers:
   - id: file://providers/replay.mjs
     label: replay-bad
     config: { mode: bad }
+  # Free: the Pydantic AI runner with a scripted model (dry:good / dry:bad); exercises runner, sandbox and MCP. Opt-in: dry-run.mjs --pydantic-ai
+  - id: file://providers/pydantic-ai.mjs
+    label: pydantic-ai-dry-good
+    config: { model: "dry:good" }
+  - id: file://providers/pydantic-ai.mjs
+    label: pydantic-ai-dry-bad
+    config: { model: "dry:bad" }
 
 evaluateOptions:
   repeat: 3            # agents are not deterministic

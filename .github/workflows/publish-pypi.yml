@@ -14,8 +14,9 @@ permissions:
   contents: read
 jobs:
   build:
-    # validonce-mcp has its own releases (validonce-mcp-v*, published by publish-npm.yml); skip them here.
-    if: github.event_name != 'release' || !startsWith(github.event.release.tag_name, 'validonce-mcp-')
+    # Only the main vX.Y.Z releases publish here. validonce-mcp-v* and kubb-plugin-validonce-v* have their own
+    # releases, published by publish-npm.yml; skip them.
+    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'v')
     runs-on: ubuntu-latest
     permissions:
       contents: write

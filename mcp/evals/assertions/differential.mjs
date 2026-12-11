@@ -35,7 +35,9 @@ export default async function (_output, context) {
   // VALIDONCE_DIFF_DIR lets rescore.mjs write a fresh set (generate_inputs never overwrites a file).
   const diff = join(run.runDir, process.env.VALIDONCE_DIFF_DIR ?? "diff");
   mkdirSync(diff, { recursive: true });
-  const expectedSet = { version: 1, rules: run.expected.migrate };
+  // `optional` and `keptIf` are answer-key annotations for this harness, not rule-format keys; the parsers reject
+  // unknown keys (rule-format v1), so strip them before the set goes to generate_inputs.
+  const expectedSet = { version: 1, rules: run.expected.migrate.map(({ optional: _o, keptIf: _k, ...r }) => r) };
   try {
     return await withMcp([diff], async (call) => {
       // Most random inputs are dropped by the well-formedness filter, so draw more seeds until the set is big enough.
