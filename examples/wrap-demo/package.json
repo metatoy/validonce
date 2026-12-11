@@ -15,12 +15,12 @@
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@kubb/adapter-oas": "5.28.2",
-    "@kubb/core": "5.28.2",
-    "@kubb/plugin-zod": "5.13.3",
+    "@kubb/adapter-oas": "5.41.5",
+    "@kubb/core": "5.41.5",
+    "@kubb/plugin-zod": "5.14.1",
     "@types/node": "22.20.7",
-    "kubb": "5.28.2",
-    "orval": "8.49.0",
+    "kubb": "5.41.5",
+    "orval": "8.51.0",
     "typescript": "7.0.2",
     "vitest": "5.1.2"
   }
