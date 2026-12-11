@@ -4,7 +4,7 @@
 
 // Wrapper around `promptfoo eval`: results and promptfoo's own state go under $TMPDIR/validonce-evals only,
 // telemetry/sharing/update checks are off, and real agents need the budget gate.
-//   node run-eval.mjs <claude|copilot|replay-good|replay-bad|a,b> [extra promptfoo args...]
+//   node run-eval.mjs <claude|copilot|pydantic-ai-haiku|pydantic-ai-sonnet|pydantic-ai-dry-good|pydantic-ai-dry-bad|replay-good|replay-bad|a,b> [extra promptfoo args...]
 // Real agents: VALIDONCE_EVAL_APPROVED=1 VALIDONCE_EVAL_BUDGET="<usd or credits you set>" node run-eval.mjs claude
 import { spawnSync } from "node:child_process";
 import { join } from "node:path";
@@ -13,7 +13,7 @@ import { defaultRunId } from "./prepare.mjs";
 
 const [providers = "", ...rest] = process.argv.slice(2);
 if (!providers) { console.error("usage: node run-eval.mjs <provider[,provider]> [promptfoo args]"); process.exit(2); }
-const real = providers.split(",").some((p) => p === "claude" || p === "copilot");
+const real = providers.split(",").some((p) => ["claude", "copilot", "pydantic-ai-haiku", "pydantic-ai-sonnet"].includes(p));
 if (real && (process.env.VALIDONCE_EVAL_APPROVED !== "1" || !process.env.VALIDONCE_EVAL_BUDGET)) {
   console.error("Budget gate: real agents spend model tokens / Copilot credits. Set a budget first, then:\n  VALIDONCE_EVAL_APPROVED=1 VALIDONCE_EVAL_BUDGET=<amount> node run-eval.mjs " + providers + "\nPrint the matrix with: pnpm --filter validonce-mcp-evals matrix");
   process.exit(3);

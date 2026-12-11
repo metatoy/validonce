@@ -32,7 +32,7 @@ export function defaultRunId() {
 }
 
 /**
- * agent: "claude" | "copilot" (CLI) | "replay" | "vscode" (Copilot in VS Code, run by hand; MCP config in .vscode/mcp.json).
+ * agent: "claude" | "pydantic-ai" (same files as claude) | "copilot" (CLI) | "replay" | "vscode" (Copilot in VS Code, run by hand; MCP config in .vscode/mcp.json).
  * layout (optional): { runDir, work, pristine } to place the directories yourself (prepare-vscode.mjs does).
  */
 export function prepare({ caseId, variant = "baseline", agent, runId = process.env.EVAL_RUN_ID ?? defaultRunId(), layout }) {
