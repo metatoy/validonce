@@ -126,7 +126,7 @@
     "@angular/core": "22.3.2",
     "@angular/forms": "22.3.2",
     "@angular/platform-browser": "22.3.2",
-    "@babel/core": "7.29.13",
+    "@babel/core": "8.1.5",
     "@babel/plugin-transform-classes": "8.1.5",
     "@biomejs/biome": "2.6.10",
     "@fastify/cors": "11.4.3",
