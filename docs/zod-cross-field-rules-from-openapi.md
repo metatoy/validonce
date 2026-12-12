@@ -10,7 +10,7 @@ Take a sign-up form with a plan field. Choose the Pro plan, and now a company na
 
 Zod can check this with a `refine` or `superRefine`, but someone has to write it by hand. Then there are two copies of one rule, kept by two teams. A few releases later someone changes one copy and not the other. The form tells you everything is fine, and the server says no.
 
-If you generate your Zod schemas from OpenAPI, you still hit this. Generators turn type, required, length, enum and `pattern` into Zod, because those are standard JSON Schema keywords. JSON Schema has no keyword for "required when the plan is Pro", so there is nothing in the document for a generator to translate.
+If you generate your Zod schemas from OpenAPI, you still hit this. Generators typically turn type, required, length, enum and `pattern` into Zod, because those are standard JSON Schema keywords. JSON Schema has no keyword for "required when the plan is Pro", so there is nothing in the document for a generator to translate.
 
 ## How validonce does it
 
