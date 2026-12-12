@@ -11,6 +11,7 @@ All notable changes to validonce. Versions follow semantic versioning; before 1.
 
 ### In the repository, not in the packages
 - **`kubb-plugin-validonce` 0.7.1** (the Kubb registry package): refuses an `output` that is absolute or climbs out with `..`, with any validonce 0.7.x, and is published from CI with npm provenance.
+- **`validonce-mcp` 0.3.1**: listed in the official MCP registry. It adds `mcpName` to `package.json` and a `server.json`; no behaviour change. A manually started workflow, `publish-mcp-registry.yml`, publishes the listing after the version is live on npm.
 
 ## 0.7.0 (2026-12-05)
 
