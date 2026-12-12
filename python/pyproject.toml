@@ -5,7 +5,8 @@ build-backend = "hatchling.build"
 [project]
 name = "validonce"
 version = "0.7.0"
-description = "Validate once, enforce everywhere: shared validation rules."
+description = "Share Pydantic cross-field validation rules from FastAPI with browser and mobile forms (Zod, React, Angular, Vue) through your OpenAPI document."
+keywords = ["validation", "cross-field-validation", "pydantic", "fastapi", "openapi", "zod", "forms", "json-schema"]
 readme = "README.md"
 requires-python = ">=3.10"
 license = "Apache-2.0"

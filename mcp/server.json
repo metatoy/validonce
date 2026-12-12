@@ -1,0 +1,21 @@
+{
+  "$schema": "https://static.modelcontextprotocol.io/schemas/2025-12-11/server.schema.json",
+  "name": "io.github.metatoy/validonce",
+  "description": "Read, check, evaluate and compare validonce cross-field validation rules. Read-only, local.",
+  "repository": {
+    "url": "https://github.com/metatoy/validonce",
+    "source": "github",
+    "subfolder": "mcp"
+  },
+  "version": "0.3.1",
+  "packages": [
+    {
+      "registryType": "npm",
+      "identifier": "validonce-mcp",
+      "version": "0.3.1",
+      "transport": {
+        "type": "stdio"
+      }
+    }
+  ]
+}

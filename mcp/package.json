@@ -1,6 +1,7 @@
 {
   "name": "validonce-mcp",
-  "version": "0.3.0",
+  "version": "0.3.1",
+  "mcpName": "io.github.metatoy/validonce",
   "description": "MCP server for validonce: read, check and evaluate shared validation rules. Read-only.",
   "license": "Apache-2.0",
   "author": "Metatoy LLC",

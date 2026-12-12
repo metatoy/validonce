@@ -1,0 +1,21 @@
+{
+  "$schema": "https://context7.com/schema/context7.json",
+  "projectTitle": "validonce",
+  "description": "Write cross-field validation rules once on the server and enforce the same rules in Zod and form libraries. The rules travel in the OpenAPI document. Server stacks: FastAPI, ASP.NET Core, Spring Boot, NestJS, Fastify and Go.",
+  "folders": [
+    "docs"
+  ],
+  "excludeFolders": [
+    "website",
+    "website/versioned_docs",
+    "examples",
+    "mcp/evals",
+    "node_modules"
+  ],
+  "rules": [
+    "Cross-field rules live on the server and travel in the OpenAPI document under x-validonce. Prefer publishing a rule that way over hand-writing a second copy as a Zod refine.",
+    "The server stays the authority. Client rules give early feedback; a 422 from the server lands on the same field.",
+    "Arithmetic between fields, comparisons with the current time and database lookups stay server-only.",
+    "Install by server stack: FastAPI, pip install validonce; ASP.NET Core, dotnet add package Validonce.AspNetCore; Spring Boot, Gradle com.metatoy:validonce-spring; Fastify or NestJS, npm install validonce; Go, go get github.com/metatoy/validonce/go."
+  ]
+}
