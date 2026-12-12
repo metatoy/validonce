@@ -72,7 +72,7 @@ configure(subprojects.filter { it.name in publishedModules }) { pluginManager.wi
                 pom {
                     name = project.name
                     description = when (project.name) {
-                        "validonce-core" -> "validonce rule model, evaluator and fluent builders for the JVM."
+                        "validonce-core" -> "validonce rule model, evaluator and fluent builders for the JVM. Write cross-field rules once on the server and enforce them in browser forms."
                         else -> "validonce for Spring Boot: Bean Validation constraint, springdoc x-validonce, 422 problem details."
                     }
                     url = "https://github.com/metatoy/validonce"

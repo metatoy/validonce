@@ -1,7 +1,7 @@
 {
   "name": "validonce",
   "version": "0.7.0",
-  "description": "Validate once, enforce everywhere: shared validation rules.",
+  "description": "Write cross-field validation rules once on the server (FastAPI, ASP.NET Core, Spring Boot, NestJS, Fastify, Go) and enforce them in Zod and form libraries through your OpenAPI document.",
   "license": "Apache-2.0",
   "author": "Metatoy LLC",
   "repository": "github:metatoy/validonce",
