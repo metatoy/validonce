@@ -22,7 +22,7 @@ jobs:
   publish:
     # Only the main vX.Y.Z releases publish here. validonce-mcp-v* and kubb-plugin-validonce-v* have their own
     # releases, published by publish-npm.yml; skip them.
-    if: github.event_name != 'release' || startsWith(github.event.release.tag_name, 'v')
+    if: github.event_name != 'release' || (startsWith(github.event.release.tag_name, 'v') && !startsWith(github.event.release.tag_name, 'validonce-mcp-'))
     runs-on: ubuntu-latest
     environment: maven-central
     permissions:
