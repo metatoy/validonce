@@ -18,7 +18,7 @@ The longer explanation, with `withRules` in a hand-written Zod schema, is in [Cr
 npm install validonce
 ```
 
-<!-- from examples/codegen-clients/kubb/kubb.config.ts -->
+<!-- adapted from examples/codegen-clients/kubb/kubb.config.ts (input path only) -->
 ```ts
 import { adapterOas } from "@kubb/adapter-oas";
 import { pluginZod } from "@kubb/plugin-zod";
@@ -27,7 +27,7 @@ import { pluginValidonce } from "validonce/kubb";
 
 export default defineConfig({
   root: ".",
-  input: "../../../conformance/golden/aspnet.openapi.json",
+  input: "./openapi.json",
   adapter: adapterOas(),
   output: { path: "./src/gen", clean: true },
   plugins: [
@@ -46,14 +46,14 @@ Import `signupSchema` from `src/gen/validonce.gen.ts` instead of `schemas.ts`. I
 npm install validonce
 ```
 
-<!-- from examples/codegen-clients/orval/orval.config.mjs -->
+<!-- adapted from examples/codegen-clients/orval/orval.config.mjs (input path only) -->
 ```js
 import { withValidonce } from "validonce/orval";
 
 // Zod schemas from orval, then validonce.gen.ts next to them (same names, rules attached).
 export default withValidonce({
   signup: {
-    input: "../../../conformance/golden/aspnet.openapi.json",
+    input: "./openapi.json",
     output: {
       client: "zod",
       mode: "single",
@@ -72,13 +72,13 @@ Import `Signup` from `src/gen/validonce.gen.ts`. It keeps orval's export names a
 npm install validonce
 ```
 
-<!-- from examples/codegen-clients/hey-api/openapi-ts.config.ts -->
+<!-- adapted from examples/codegen-clients/hey-api/openapi-ts.config.ts (input path only) -->
 ```ts
 import { defineConfig } from "@hey-api/openapi-ts";
 import { validonce } from "validonce/hey-api";
 
 export default defineConfig({
-  input: "../../../conformance/golden/aspnet.openapi.json",
+  input: "./openapi.json",
   output: "src/gen",
   plugins: ["zod", validonce()],
 });
