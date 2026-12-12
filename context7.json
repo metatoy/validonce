@@ -13,9 +13,9 @@
     "node_modules"
   ],
   "rules": [
-    "Cross-field rules live on the server and travel in the OpenAPI document under x-validonce. Do not hand-write a second copy as a Zod refine.",
+    "Cross-field rules live on the server and travel in the OpenAPI document under x-validonce. Prefer publishing a rule that way over hand-writing a second copy as a Zod refine.",
     "The server stays the authority. Client rules give early feedback; a 422 from the server lands on the same field.",
     "Arithmetic between fields, comparisons with the current time and database lookups stay server-only.",
-    "Install by server stack: FastAPI, pip install validonce; ASP.NET Core, dotnet add package Validonce.AspNetCore; Spring Boot, com.metatoy:validonce-spring; Fastify or NestJS, npm install validonce; Go, go get github.com/metatoy/validonce/go."
+    "Install by server stack: FastAPI, pip install validonce; ASP.NET Core, dotnet add package Validonce.AspNetCore; Spring Boot, Gradle com.metatoy:validonce-spring; Fastify or NestJS, npm install validonce; Go, go get github.com/metatoy/validonce/go."
   ]
 }
