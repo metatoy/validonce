@@ -9,6 +9,7 @@ const GH = "https://github.com/metatoy/validonce/blob/main";
 // scripts/check.mjs fails the build if a docs/*.md file is missing from here.
 export const ORDER = {
   overview: ["README", "how-it-works"],
+  problems: ["sync-frontend-backend-validation", "zod-cross-field-rules-from-openapi"],
   server: [
     "getting-started-aspnet",
     "getting-started-fastapi",
@@ -37,6 +38,7 @@ export const ORDER = {
 const sidebars: SidebarsConfig = {
   docs: [
     { type: "category", label: "Overview", collapsible: false, items: [...ORDER.overview] },
+    { type: "category", label: "Common problems", items: [...ORDER.problems] },
     { type: "category", label: "Getting started: server", items: [...ORDER.server] },
     { type: "category", label: "Clients", items: [...ORDER.clients] },
     { type: "category", label: "Rule format", items: [...ORDER.format] },

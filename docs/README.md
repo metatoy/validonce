@@ -2,6 +2,11 @@
 
 The project overview, install and quick starts are in the [repository README](../README.md).
 
+## Common problems
+
+- [Keep frontend and backend validation in sync](sync-frontend-backend-validation.md): one rule on the server, enforced by every form
+- [Cross-field validation in Zod from an OpenAPI document](zod-cross-field-rules-from-openapi.md): `withRules` on a Zod schema, including generated ones
+
 ## Server
 
 - [Getting started: ASP.NET Core](getting-started-aspnet.md): a `ValidonceValidator<T>`
