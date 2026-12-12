@@ -6,6 +6,7 @@ The project overview, install and quick starts are in the [repository README](..
 
 - [Keep frontend and backend validation in sync](sync-frontend-backend-validation.md): one rule on the server, enforced by every form
 - [Cross-field validation in Zod from an OpenAPI document](zod-cross-field-rules-from-openapi.md): `withRules` on a Zod schema, including generated ones
+- [Cross-field validation in kubb, orval and Hey API generated Zod schemas](zod-cross-field-rules-kubb-orval-hey-api.md): a validonce plugin for each generator
 
 ## Server
 
