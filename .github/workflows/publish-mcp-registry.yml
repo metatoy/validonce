@@ -11,6 +11,8 @@ permissions:
   id-token: write
 jobs:
   publish-mcp-registry:
+    # Only from main: a dispatch from another branch could publish a different server.json under this repo's identity.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-latest
     env:
       # mcp-publisher v1.8.26, linux amd64. The sha256 is the line for this file in the release's
@@ -24,6 +26,7 @@ jobs:
           version=$(jq -r .version mcp/package.json)
           [ "$(jq -r .version mcp/server.json)" = "$version" ] || { echo "mcp/server.json version differs from mcp/package.json $version"; exit 1; }
           name=$(jq -r .mcpName mcp/package.json)
+          [ "$(jq -r .name mcp/server.json)" = "$name" ] || { echo "mcp/server.json name differs from mcpName '$name'"; exit 1; }
           npm_name=$(npm view "validonce-mcp@$version" mcpName) || { echo "validonce-mcp@$version is not on npm yet"; exit 1; }
           [ "$npm_name" = "$name" ] || { echo "npm has mcpName '$npm_name' for validonce-mcp@$version, expected '$name'"; exit 1; }
       - name: Download mcp-publisher and check its checksum
