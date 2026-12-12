@@ -9,7 +9,7 @@ const GH = "https://github.com/metatoy/validonce/blob/main";
 // scripts/check.mjs fails the build if a docs/*.md file is missing from here.
 export const ORDER = {
   overview: ["README", "how-it-works"],
-  problems: ["sync-frontend-backend-validation", "zod-cross-field-rules-from-openapi"],
+  problems: ["sync-frontend-backend-validation", "zod-cross-field-rules-from-openapi", "zod-cross-field-rules-kubb-orval-hey-api"],
   server: [
     "getting-started-aspnet",
     "getting-started-fastapi",
