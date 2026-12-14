@@ -45,6 +45,8 @@ test("client: pro plan needs company, no POST made", async ({ page }) => {
   await page.getByTestId("submit").click();
   await expect(page.getByTestId("error-company")).toHaveText(MSG.company);
   await expectUnderField(page, "company");
+  // Focus goes to the first invalid control in document order (Company; Plan is valid).
+  await expect(page.getByTestId("company")).toBeFocused();
   expect(posts).toEqual([]);
   await page.screenshot({ path: `e2e/screenshots/${backend}-client.png` });
 });
@@ -100,18 +102,46 @@ test("valid data is saved", async ({ page }) => {
   await expect(page.getByTestId("result")).toHaveText("Saved");
 });
 
-test("live update: switching plan clears the company error", async ({ page }) => {
+test("live update: switching plan marks company required, and shows its error only after blur", async ({
+  page,
+}) => {
   await load(page);
+  const company = page.getByTestId("company");
+  const status = page.locator("[data-validonce-status]");
+  await expect(company).not.toHaveAttribute("aria-required", "true");
   await page.getByTestId("plan").selectOption("pro");
+  // Required state shows at once; the error waits until the user has left the field.
+  await expect(company).toHaveAttribute("aria-required", "true");
+  await expect(company).toHaveAttribute("data-validonce-required", "");
+  await expect(status).toHaveText("Company is now required.");
+  await expect(page.getByTestId("error-company")).toBeHidden();
+  await expect(company).not.toHaveAttribute("aria-invalid", "true");
+  await company.locator("input").focus();
+  await company.locator("input").blur();
   await expect(page.getByTestId("error-company")).toHaveText(MSG.company);
   await page.getByTestId("plan").selectOption("free");
   await expect(page.getByTestId("error-company")).toBeHidden();
+  await expect(company).not.toHaveAttribute("aria-required", "true");
+  await expect(company).not.toHaveAttribute("data-validonce-required", "");
+  await expect(status).toHaveText("Company is no longer required.");
+});
+
+test("no error is shown before the field is left", async ({ page }) => {
+  await load(page);
+  await page.getByTestId("quantity").fill("0");
+  await expect(page.getByTestId("error-quantity")).toBeHidden();
+  await page.getByTestId("quantity").blur();
+  await expect(page.getByTestId("error-quantity")).toHaveText(MSG.quantity);
+  // From here on it updates as they type.
+  await page.getByTestId("quantity").fill("2");
+  await expect(page.getByTestId("error-quantity")).toBeHidden();
 });
 
 test("live update: moving start earlier clears the end error", async ({ page }) => {
   await load(page);
   await page.getByTestId("start").fill("2026-03-10");
   await page.getByTestId("end").fill("2026-03-01");
+  await page.getByTestId("end").blur();
   await expect(page.getByTestId("error-end")).toHaveText(MSG.end);
   await page.getByTestId("start").fill("2026-02-01");
   await expect(page.getByTestId("error-end")).toBeHidden();
@@ -143,6 +173,7 @@ test("live update: changing start clears the end error without touching end", as
   await load(page);
   await page.getByTestId("start").fill("2026-03-10");
   await page.getByTestId("end").fill("2026-03-01");
+  await page.getByTestId("end").blur();
   await expect(page.getByTestId("error-end")).toHaveText(MSG.end);
   expect(await validationMessage(page, "end")).toBe(MSG.end);
   // From here on, any input or change event on end is counted. (Not focus/blur: filling start

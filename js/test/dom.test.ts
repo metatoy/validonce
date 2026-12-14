@@ -92,7 +92,7 @@ describe("readForm", () => {
 describe("attachRules", () => {
   it("sets validity, text, aria-invalid and a linked live region", () => {
     const form = build();
-    attachRules(form, rules, { messages });
+    attachRules(form, rules, { messages, reveal: "input" });
     input(form, "plan", "pro");
     const company = field(form, "company");
     expect(company.validationMessage).toBe("Company is required");
@@ -114,7 +114,7 @@ describe("attachRules", () => {
     p.setAttribute("data-validonce-error", "company");
     p.hidden = true;
     field(form, "company").closest("label")?.after(p);
-    attachRules(form, rules, { messages });
+    attachRules(form, rules, { messages, reveal: "input" });
     input(form, "plan", "pro");
     expect(p.textContent).toBe("Company is required");
     expect(form.querySelectorAll("[data-validonce-error]").length).toBe(1);
@@ -130,7 +130,7 @@ describe("attachRules", () => {
 
   it("changing start re-checks end without touching end", () => {
     const form = build();
-    attachRules(form, rules, { messages });
+    attachRules(form, rules, { messages, reveal: "input" });
     input(form, "start", "2026-03-10");
     input(form, "end", "2026-03-01");
     const end = field(form, "end");
@@ -220,7 +220,7 @@ describe("attachRules", () => {
         el,
       ],
     });
-    attachRules(form, rules, { messages });
+    attachRules(form, rules, { messages, reveal: "input" });
     const plan = form.querySelector("[name=plan]") as HTMLSelectElement;
     plan.value = "pro";
     plan.dispatchEvent(new Event("input", { bubbles: true }));
@@ -252,7 +252,7 @@ describe("<validonce-form>", () => {
   it("attaches rules set as a property to the slotted form", async () => {
     const { defineValidonceForm } = await import("../src/dom-element");
     defineValidonceForm();
-    document.body.innerHTML = `<validonce-form><form>
+    document.body.innerHTML = `<validonce-form reveal="input"><form>
       <select name="plan"><option value="free">free</option><option value="pro">pro</option></select>
       <input name="company"></form></validonce-form>`;
     const host = document.querySelector("validonce-form") as HTMLElement &
@@ -282,7 +282,7 @@ describe("<validonce-form>", () => {
   async function mount(attrs: string) {
     const { defineValidonceForm } = await import("../src/dom-element");
     defineValidonceForm();
-    document.body.innerHTML = `<validonce-form ${attrs}><form>
+    document.body.innerHTML = `<validonce-form reveal="input" ${attrs}><form>
       <select name="plan"><option value="free">free</option><option value="pro">pro</option></select>
       <input name="company"></form></validonce-form>`;
     const host = document.querySelector("validonce-form") as HTMLElement &
@@ -406,5 +406,317 @@ describe("replacing rules (keeping clients current)", () => {
     const result = attached.replaceRules(rules);
     expect(result.valid).toBe(false);
     expect(result.errors.company).toBe("Company is required");
+  });
+});
+
+// ---- Accessibility: reveal timing, required state, status region, focus ----
+
+function blur(form: HTMLFormElement, name: string) {
+  field(form, name).dispatchEvent(
+    new Event("focusout", { bubbles: true, composed: true }),
+  );
+}
+const submit = (form: HTMLFormElement) => {
+  const ev = new Event("submit", { cancelable: true, bubbles: true });
+  form.dispatchEvent(ev);
+  return ev;
+};
+const slot = (form: HTMLFormElement, name: string) =>
+  form.querySelector(`[data-validonce-error="${name}"]`) as HTMLElement | null;
+const statusOf = (form: HTMLFormElement) =>
+  form.querySelector("[data-validonce-status]") as HTMLElement | null;
+
+describe("reveal timing", () => {
+  it("shows nothing while typing, then the error after blur, then live", () => {
+    const form = build();
+    attachRules(form, rules, { messages });
+    input(form, "quantity", "0");
+    expect(field(form, "quantity").validationMessage).toBe("");
+    expect(field(form, "quantity").hasAttribute("aria-invalid")).toBe(false);
+    blur(form, "quantity");
+    expect(field(form, "quantity").validationMessage).toBe("At least 1");
+    expect(field(form, "quantity").getAttribute("aria-invalid")).toBe("true");
+    input(form, "quantity", "3");
+    expect(field(form, "quantity").validationMessage).toBe("");
+    input(form, "quantity", "0");
+    expect(field(form, "quantity").validationMessage).toBe("At least 1");
+  });
+
+  it('reveal: "input" shows the error as the user types', () => {
+    const form = build();
+    attachRules(form, rules, { messages, reveal: "input" });
+    input(form, "quantity", "0");
+    expect(field(form, "quantity").validationMessage).toBe("At least 1");
+  });
+
+  it("does not reveal a dependent field early, but marks it required", () => {
+    const form = build();
+    attachRules(form, rules, { messages });
+    input(form, "plan", "pro");
+    const company = field(form, "company");
+    expect(company.getAttribute("aria-required")).toBe("true");
+    expect(company.hasAttribute("aria-invalid")).toBe(false);
+    expect(company.validationMessage).toBe("");
+    blur(form, "company");
+    expect(company.getAttribute("aria-invalid")).toBe("true");
+  });
+
+  it("a submit attempt and validate() reveal every field", () => {
+    const form = build();
+    const a = attachRules(form, rules, { messages, reportValidity: false });
+    input(form, "plan", "pro");
+    input(form, "quantity", "0");
+    expect(submit(form).defaultPrevented).toBe(true);
+    expect(field(form, "company").getAttribute("aria-invalid")).toBe("true");
+    expect(field(form, "quantity").getAttribute("aria-invalid")).toBe("true");
+    const form2 = build();
+    const b = attachRules(form2, rules, { messages });
+    input(form2, "quantity", "0");
+    b.validate();
+    expect(field(form2, "quantity").getAttribute("aria-invalid")).toBe("true");
+    a.detach();
+  });
+
+  it("server errors are shown at once", () => {
+    const form = build();
+    const a = attachRules(form, rules, { messages });
+    a.applyServerErrors({
+      validonce: [
+        {
+          path: ["company"],
+          ruleId: "S.company",
+          key: "rules.company_required",
+          params: {},
+        },
+      ],
+    });
+    expect(field(form, "company").getAttribute("aria-invalid")).toBe("true");
+    expect(slot(form, "company")?.textContent).toBe("Company is required");
+  });
+
+  it("keeps a server error when the user only leaves the field, clears it on an edit", () => {
+    const form = build();
+    const a = attachRules(form, rules, { messages });
+    a.applyServerErrors({
+      validonce: [
+        {
+          path: ["company"],
+          ruleId: "S.company",
+          key: "rules.company_required",
+          params: {},
+        },
+      ],
+    });
+    blur(form, "company");
+    expect(slot(form, "company")?.textContent).toBe("Company is required");
+    expect(field(form, "company").getAttribute("aria-invalid")).toBe("true");
+    // Another field's edit does not clear it either.
+    input(form, "plan", "free");
+    expect(slot(form, "company")?.textContent).toBe("Company is required");
+    // Editing the field itself hands it back to the client rules.
+    input(form, "company", "Acme");
+    expect(field(form, "company").hasAttribute("aria-invalid")).toBe(false);
+    a.detach();
+  });
+
+  it("gives generated error elements id-safe ids", () => {
+    const form = build();
+    const a = attachRules(form, rules, { messages });
+    input(form, "plan", "pro");
+    a.validate();
+    const id = field(form, "company").getAttribute("aria-describedby") ?? "";
+    expect(id).toMatch(/^[A-Za-z0-9_-]+( [A-Za-z0-9_-]+)*$/);
+    a.detach();
+  });
+});
+
+describe("required state", () => {
+  it("toggles aria-required and data-validonce-required on and off", () => {
+    const form = build();
+    attachRules(form, rules, { messages });
+    const company = field(form, "company");
+    expect(company.hasAttribute("aria-required")).toBe(false);
+    input(form, "plan", "pro");
+    expect(company.getAttribute("aria-required")).toBe("true");
+    expect(company.hasAttribute("data-validonce-required")).toBe(true);
+    expect(company.hasAttribute("required")).toBe(false);
+    input(form, "plan", "free");
+    expect(company.hasAttribute("aria-required")).toBe(false);
+    expect(company.hasAttribute("data-validonce-required")).toBe(false);
+  });
+
+  it("leaves a required or aria-required the author set alone", () => {
+    const form = build();
+    const company = field(form, "company");
+    company.setAttribute("aria-required", "true");
+    const start = field(form, "start");
+    start.setAttribute("required", "");
+    attachRules(form, rules, { messages, nativeRequired: true });
+    input(form, "plan", "pro");
+    expect(company.hasAttribute("required")).toBe(true); // nativeRequired set it
+    input(form, "plan", "free");
+    expect(company.getAttribute("aria-required")).toBe("true"); // the author's
+    expect(company.hasAttribute("required")).toBe(false);
+    expect(start.hasAttribute("required")).toBe(true);
+  });
+
+  it("sets the native required attribute only with nativeRequired", () => {
+    const form = build();
+    const a = attachRules(form, rules, { messages, nativeRequired: true });
+    input(form, "plan", "pro");
+    expect(field(form, "company").hasAttribute("required")).toBe(true);
+    input(form, "plan", "free");
+    expect(field(form, "company").hasAttribute("required")).toBe(false);
+    input(form, "plan", "pro");
+    a.detach();
+    expect(field(form, "company").hasAttribute("required")).toBe(false);
+  });
+
+  it("markRequired: false leaves the ARIA attributes off", () => {
+    const form = build();
+    attachRules(form, rules, { messages, markRequired: false });
+    input(form, "plan", "pro");
+    expect(field(form, "company").hasAttribute("aria-required")).toBe(false);
+  });
+});
+
+describe("status region", () => {
+  it("creates a hidden region and announces a field becoming required", () => {
+    const form = build();
+    attachRules(form, rules, { messages });
+    const status = statusOf(form) as HTMLElement;
+    expect(status.getAttribute("role")).toBe("status");
+    expect(status.getAttribute("aria-live")).toBe("polite");
+    expect(status.getAttribute("aria-atomic")).toBe("true");
+    expect(status.style.cssText).toContain("clip-path");
+    expect(status.textContent).toBe("");
+    input(form, "plan", "pro");
+    expect(status.textContent).toBe("Company is now required.");
+    input(form, "plan", "free");
+    expect(status.textContent).toBe("Company is no longer required.");
+  });
+
+  it("uses an existing region and adds missing attributes", () => {
+    const form = build();
+    const mine = document.createElement("div");
+    mine.setAttribute("data-validonce-status", "");
+    form.append(mine);
+    const a = attachRules(form, rules, { messages });
+    expect(form.querySelectorAll("[data-validonce-status]").length).toBe(1);
+    expect(mine.getAttribute("role")).toBe("status");
+    input(form, "plan", "pro");
+    expect(mine.textContent).toBe("Company is now required.");
+    a.detach();
+    expect(mine.hasAttribute("role")).toBe(false);
+    expect(mine.textContent).toBe("");
+  });
+
+  it("announceRequired: false makes no region", () => {
+    const form = build();
+    attachRules(form, rules, { messages, announceRequired: false });
+    expect(statusOf(form)).toBeNull();
+  });
+
+  it("uses labels: the option first, else the label text without a trailing *", () => {
+    const form = build();
+    field(form, "company").closest("label")?.setAttribute("for", "x");
+    attachRules(form, rules, { messages });
+    input(form, "plan", "pro");
+    expect(statusOf(form)?.textContent).toBe("Company is now required.");
+    const form2 = build();
+    field(form2, "company").setAttribute("aria-label", "Firm *");
+    attachRules(form2, rules, { messages, labels: { company: "Employer" } });
+    input(form2, "plan", "pro");
+    expect(statusOf(form2)?.textContent).toBe("Employer is now required.");
+    const form3 = build();
+    const l = field(form3, "company").closest("label") as HTMLElement;
+    l.innerHTML = 'Company * <input name="company">';
+    attachRules(form3, rules, { messages });
+    input(form3, "plan", "pro");
+    expect(statusOf(form3)?.textContent).toBe("Company is now required.");
+  });
+});
+
+describe("focus", () => {
+  it("focuses the first invalid control after a failed submit", () => {
+    const form = build();
+    attachRules(form, rules, { messages, reportValidity: false });
+    input(form, "plan", "pro");
+    input(form, "quantity", "0");
+    submit(form);
+    expect(document.activeElement).toBe(field(form, "company"));
+  });
+
+  it("focusInvalid: false leaves focus alone", () => {
+    const form = build();
+    attachRules(form, rules, {
+      messages,
+      reportValidity: false,
+      focusInvalid: false,
+    });
+    input(form, "plan", "pro");
+    submit(form);
+    expect(document.activeElement).not.toBe(field(form, "company"));
+  });
+});
+
+describe("detach and replaceRules (a11y)", () => {
+  it("detach restores every attribute and removes a created region", () => {
+    const form = build();
+    const before = form.innerHTML;
+    const a = attachRules(form, rules, { messages, nativeRequired: true });
+    input(form, "plan", "pro");
+    blur(form, "company");
+    a.detach();
+    expect(statusOf(form)).toBeNull();
+    for (const n of ["company", "quantity", "start"]) {
+      const el = field(form, n);
+      for (const attr of [
+        "aria-required",
+        "aria-invalid",
+        "aria-describedby",
+        "data-validonce-required",
+        "required",
+      ])
+        expect(el.hasAttribute(attr)).toBe(false);
+    }
+    expect(form.innerHTML.replace(/ selected=""/g, "")).toBe(
+      before.replace(/ selected=""/g, ""),
+    );
+  });
+
+  it("replaceRules updates the required marks and recomputes", () => {
+    const form = build();
+    const a = attachRules(form, rules.slice(1), { messages });
+    field(form, "plan").value = "pro";
+    expect(field(form, "company").hasAttribute("aria-required")).toBe(false);
+    a.replaceRules(rules);
+    expect(field(form, "company").getAttribute("aria-required")).toBe("true");
+    expect(statusOf(form)?.textContent).toBe(""); // a swap announces nothing
+    a.replaceRules(rules.slice(1));
+    expect(field(form, "company").hasAttribute("aria-required")).toBe(false);
+  });
+});
+
+describe("group rules", () => {
+  it("points a shared fieldset at the group error slot", () => {
+    document.body.innerHTML = `<form><fieldset aria-describedby="hint">
+      <input name="email"><input name="phone"></fieldset></form>`;
+    const form = document.querySelector("form") as HTMLFormElement;
+    const group = [
+      {
+        id: "G.contact",
+        kind: "at_least_one_of",
+        fields: ["email", "phone"],
+        message: { key: "g.msg" },
+      },
+    ] as Rule[];
+    const a = attachRules(form, group, { messages: { "g.msg": "Give one" } });
+    const fs = form.querySelector("fieldset") as HTMLElement;
+    const id = slot(form, "email")?.id as string;
+    expect(id).toBeTruthy();
+    expect(fs.getAttribute("aria-describedby")).toBe(`hint ${id}`);
+    a.detach();
+    expect(fs.getAttribute("aria-describedby")).toBe("hint");
   });
 });

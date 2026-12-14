@@ -83,3 +83,33 @@ export function formatMessage(
   }
   return issue.key;
 }
+
+/**
+ * Default English text for the status messages a form announces when another
+ * field makes a field required, or stops requiring it. `{label}` is the
+ * field's label.
+ */
+export const defaultStatusMessages: Readonly<Record<string, string>> = {
+  "validonce.required_now": "{label} is now required.",
+  "validonce.required_no_longer": "{label} is no longer required.",
+};
+
+/**
+ * The text for one status message: `catalog[key]` if present, else the
+ * default, else the key; `{param}` filled from `params`.
+ */
+export function formatStatus(
+  key: string,
+  params: Record<string, unknown>,
+  catalog?: Catalog,
+): string {
+  const template =
+    catalog && Object.hasOwn(catalog, key)
+      ? (catalog[key] as string)
+      : Object.hasOwn(defaultStatusMessages, key)
+        ? (defaultStatusMessages[key] as string)
+        : key;
+  return interpolate(template, params);
+}
+
+export { lintMessages, type MessageProblem } from "./lint-messages";

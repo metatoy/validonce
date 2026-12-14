@@ -53,7 +53,12 @@ for (const { name, entry, jitless } of bundles) {
     define:
       entry === "conformance"
         ? { __CONFORMANCE__: JSON.stringify(data) }
-        : { __JITLESS__: String(jitless) },
+        : {
+            __JITLESS__: String(jitless),
+            // As Metro does for a React Native app: React (pulled in by the
+            // react-hook-form entry) reads process.env.NODE_ENV.
+            "process.env.NODE_ENV": JSON.stringify("production"),
+          },
     outfile: file,
     logLevel: "warning",
   });

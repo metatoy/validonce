@@ -127,7 +127,10 @@ async function main(): Promise<void> {
     e.stopImmediatePropagation();
     void post();
   });
-  attachRules(form, rules, { messages, reportValidity: false });
+  // The frame draws its own error lines from the shared touched/submitted state, so the library
+  // reveals as the user types and render() decides what is on screen. Required marks, the
+  // status announcement and focus on the first invalid field come from the library's defaults.
+  attachRules(form, rules, { messages, reportValidity: false, reveal: "input" });
   // After attachRules' own re-check on a swap, draw the fields again with the new rules.
   rules.subscribe(() => render());
   // Run after attachRules' handlers, so they re-render what the library wrote.

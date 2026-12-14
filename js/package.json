@@ -52,6 +52,11 @@
       "import": "./dist/deps.js",
       "default": "./dist/deps.js"
     },
+    "./a11y": {
+      "types": "./dist/a11y.d.ts",
+      "import": "./dist/a11y.js",
+      "default": "./dist/a11y.js"
+    },
     "./dom": {
       "types": "./dist/dom.d.ts",
       "import": "./dist/dom.js",
@@ -71,6 +76,11 @@
       "types": "./dist/angular.d.ts",
       "import": "./dist/angular.js",
       "default": "./dist/angular.js"
+    },
+    "./angular-a11y": {
+      "types": "./dist/angular-a11y.d.ts",
+      "import": "./dist/angular-a11y.js",
+      "default": "./dist/angular-a11y.js"
     },
     "./rules": {
       "types": "./dist/rules.d.ts",
@@ -114,7 +124,7 @@
     }
   },
   "scripts": {
-    "build": "esbuild src/index.ts src/zod.ts src/standard-schema.ts src/openapi.ts src/server-errors.ts src/messages.ts src/deps.ts src/react-hook-form.ts src/angular.ts src/rules.ts src/fastify.ts src/nestjs.ts src/dom.ts src/dom-element.ts src/vue.ts src/kubernetes.ts src/hey-api.ts --bundle --splitting --format=esm --platform=neutral --target=es2022 --external:zod --external:react-hook-form --external:react --external:@angular/core --external:@angular/forms --external:fastify --external:@nestjs/common --external:@nestjs/core --external:@nestjs/swagger --external:reflect-metadata --external:rxjs --external:vue --external:vee-validate --external:@hey-api/openapi-ts \"--external:node:*\" --outdir=dist && esbuild src/orval.ts --bundle --format=esm --platform=node --target=node20 --external:orval --external:zod --outfile=dist/orval.js && esbuild src/kubb.ts --bundle --format=esm --platform=node --target=node20 --external:zod --external:kubb --external:@kubb/* --outfile=dist/kubb.js && esbuild src/cli.ts --bundle --format=esm --platform=node --target=node20 --external:zod --outfile=dist/cli.js \"--banner:js=#!/usr/bin/env node\" && tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "build": "esbuild src/index.ts src/zod.ts src/standard-schema.ts src/openapi.ts src/server-errors.ts src/messages.ts src/deps.ts src/a11y.ts src/react-hook-form.ts src/angular.ts src/angular-a11y.ts src/rules.ts src/fastify.ts src/nestjs.ts src/dom.ts src/dom-element.ts src/vue.ts src/kubernetes.ts src/hey-api.ts --bundle --splitting --format=esm --platform=neutral --target=es2022 --charset=utf8 --external:zod --external:react-hook-form --external:react --external:@angular/core --external:@angular/forms --external:fastify --external:@nestjs/common --external:@nestjs/core --external:@nestjs/swagger --external:reflect-metadata --external:rxjs --external:vue --external:vee-validate --external:@hey-api/openapi-ts \"--external:node:*\" --outdir=dist && esbuild src/orval.ts --bundle --format=esm --platform=node --target=node20 --external:orval --external:zod --outfile=dist/orval.js && esbuild src/kubb.ts --bundle --format=esm --platform=node --target=node20 --external:zod --external:kubb --external:@kubb/* --outfile=dist/kubb.js && esbuild src/cli.ts --bundle --format=esm --platform=node --target=node20 --external:zod --outfile=dist/cli.js \"--banner:js=#!/usr/bin/env node\" && tsc -p tsconfig.build.json --emitDeclarationOnly",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "biome check .",
@@ -142,6 +152,7 @@
     "@nestjs/swagger": "12.1.3",
     "@sinclair/typebox": "0.34.52",
     "@types/node": "22.20.7",
+    "@types/react": "19.3.3",
     "arktype": "3.0.4",
     "esbuild": "0.28.2",
     "fastify": "5.12.8",
@@ -168,6 +179,7 @@
     "fastify": ">=5.0.0",
     "kubb": ">=5.23.0",
     "orval": "^8.0.0",
+    "react": ">=18",
     "react-hook-form": "^7.55.0",
     "reflect-metadata": ">=0.2.0",
     "vee-validate": "^4.12.0 || ^5.0.0-beta.0",
@@ -197,6 +209,9 @@
       "optional": true
     },
     "orval": {
+      "optional": true
+    },
+    "react": {
       "optional": true
     },
     "react-hook-form": {

@@ -4,6 +4,14 @@
 // Browser-native form validation from validonce rules: plain HTML forms, Lit, Stencil and
 // any other web-component stack. No framework, no runtime dependencies.
 
+import {
+  createRequiredTracker,
+  errorId,
+  type Labels,
+  type Reveal,
+  statusProps,
+  visuallyHiddenCss,
+} from "./a11y";
 import { dependentFields } from "./deps";
 import { evaluate } from "./evaluate";
 import { isLiveRules } from "./live";
@@ -21,6 +29,34 @@ export interface AttachOptions {
    * rendered into the linked error element either way.
    */
   reportValidity?: boolean;
+  /**
+   * When a field's error first shows: `"blur"` (default) after the user leaves the field or a
+   * submit is attempted, then on every input; `"input"` shows it as they type.
+   */
+  reveal?: Reveal;
+  /**
+   * Put `aria-required="true"` and `data-validonce-required` on a control while the rules
+   * require it for the current values (default true). A `required` or `aria-required` the page
+   * author set is never touched.
+   */
+  markRequired?: boolean;
+  /** Also toggle the native `required` attribute (default false). */
+  nativeRequired?: boolean;
+  /**
+   * Announce "<label> is now required." (and "no longer required") in a status region when
+   * another field's change makes a field required or not (default true).
+   */
+  announceRequired?: boolean;
+  /**
+   * After a failed submit, focus the first invalid control in document order (default true).
+   * With `reportValidity` on, the browser already does this.
+   */
+  focusInvalid?: boolean;
+  /**
+   * Field labels for announcements. Default: the control's accessible name (`aria-label`, else
+   * its `<label>` text with any trailing `*` removed), else the field name.
+   */
+  labels?: Labels;
 }
 
 export interface ValidationResult {
@@ -152,6 +188,45 @@ function findErrorElement(
   return null;
 }
 
+function cleanLabelText(label: Element): string {
+  const clone = label.cloneNode(true) as Element;
+  for (const x of Array.from(
+    clone.querySelectorAll(
+      "input,select,textarea,button,output,[name],[data-validonce-error]",
+    ),
+  ))
+    x.remove();
+  return (clone.textContent ?? "")
+    .replace(/\s+/g, " ")
+    .trim()
+    .replace(/\*$/, "")
+    .trim();
+}
+
+/** The control's accessible name: aria-label, else its label's text; "" when neither. */
+function accessibleName(form: HTMLFormElement, c: Control): string {
+  const aria = c.getAttribute("aria-label")?.trim();
+  if (aria) return aria;
+  const id = c.getAttribute("id");
+  if (id) {
+    const root = form.getRootNode() as Document | ShadowRoot;
+    for (const l of Array.from(root.querySelectorAll("label"))) {
+      if (l.getAttribute("for") === id) {
+        const t = cleanLabelText(l);
+        if (t) return t;
+      }
+    }
+  }
+  const wrap = c.closest("label");
+  return wrap ? cleanLabelText(wrap) : "";
+}
+
+interface Marks {
+  aria: boolean;
+  data: boolean;
+  native: boolean;
+}
+
 /**
  * Bind rules to a form. Errors are written with `setCustomValidity` on the failing
  * control (so `validationMessage`, `:invalid` and `reportValidity()` all work) and as text
@@ -173,6 +248,61 @@ export function attachRules(
   const slots = new Map<string, ErrorSlot>();
   const addedDescribedBy = new Map<Control, string>();
   let counter = 0;
+  const revealMode: Reveal = options.reveal ?? "blur";
+  const touched = new Set<string>();
+  // Fields showing a server error: kept until the user edits that field (a blur alone must not clear it).
+  const serverHeld = new Set<string>();
+  let submitted = false;
+  const marks = new Map<Control, Marks>();
+  const groupTokens = new Map<Element, string[]>();
+
+  function labelFor(name: string): string | undefined {
+    const l = options.labels;
+    const explicit =
+      typeof l === "function"
+        ? l(name)
+        : l && Object.hasOwn(l, name)
+          ? l[name]
+          : undefined;
+    if (explicit) return explicit;
+    const c = control(name);
+    return c ? accessibleName(form, c) || undefined : undefined;
+  }
+  const tracker = createRequiredTracker(ruleList, {
+    announceRequired: options.announceRequired,
+    labels: labelFor,
+    messages,
+  });
+
+  // The status region: the author's `[data-validonce-status]`, or one made here.
+  let status: HTMLElement | null = null;
+  let statusCreated = false;
+  let statusText = "";
+  const statusAdded: string[] = [];
+  if (options.announceRequired !== false) {
+    status = form.querySelector<HTMLElement>("[data-validonce-status]");
+    if (status) {
+      statusText = status.textContent ?? "";
+      for (const [k, v] of Object.entries(statusProps())) {
+        if (!status.hasAttribute(k)) {
+          status.setAttribute(k, v);
+          statusAdded.push(k);
+        }
+      }
+    } else {
+      status = form.ownerDocument.createElement("div");
+      status.setAttribute("data-validonce-status", "");
+      for (const [k, v] of Object.entries(statusProps()))
+        status.setAttribute(k, v);
+      status.style.cssText = visuallyHiddenCss;
+      form.append(status);
+      statusCreated = true;
+    }
+  }
+
+  function revealedNow(name: string): boolean {
+    return revealMode === "input" || submitted || touched.has(name);
+  }
 
   function control(name: string): Control | undefined {
     return controlsByName(form).get(name)?.[0];
@@ -199,7 +329,7 @@ export function attachRules(
       hadId: el.id !== "",
       liveSet: el.hasAttribute("aria-live"),
     };
-    if (!el.id) el.id = `validonce-error-${name}-${++counter}`;
+    if (!el.id) el.id = `${errorId(name)}-${++counter}`;
     if (!slot.liveSet) el.setAttribute("aria-live", "polite");
     const tokens = (c.getAttribute("aria-describedby") ?? "")
       .split(/\s+/)
@@ -257,10 +387,104 @@ export function attachRules(
     for (const name of controlsByName(form).keys()) show(name, null);
   }
 
+  function applyRequired(required: readonly string[]): void {
+    const want = new Set(required);
+    for (const [name, list] of controlsByName(form)) {
+      for (const c of list) {
+        const m = marks.get(c) ?? { aria: false, data: false, native: false };
+        if (want.has(name)) {
+          if (options.markRequired !== false) {
+            if (!m.aria && !c.hasAttribute("aria-required")) {
+              c.setAttribute("aria-required", "true");
+              m.aria = true;
+            }
+            if (!m.data && !c.hasAttribute("data-validonce-required")) {
+              c.setAttribute("data-validonce-required", "");
+              m.data = true;
+            }
+          }
+          if (
+            options.nativeRequired === true &&
+            !m.native &&
+            !c.hasAttribute("required")
+          ) {
+            c.setAttribute("required", "");
+            m.native = true;
+          }
+          marks.set(c, m);
+        } else if (marks.has(c)) {
+          unmark(c, m);
+        }
+      }
+    }
+  }
+
+  function unmark(c: Control, m: Marks): void {
+    if (m.aria) c.removeAttribute("aria-required");
+    if (m.data) c.removeAttribute("data-validonce-required");
+    if (m.native) c.removeAttribute("required");
+    marks.delete(c);
+  }
+
+  // Point a shared <fieldset> at the error slot of an at_least_one_of / exactly_one_of rule.
+  function clearGroups(): void {
+    for (const [fs, ids] of groupTokens) {
+      const left = (fs.getAttribute("aria-describedby") ?? "")
+        .split(/\s+/)
+        .filter((t) => t && !ids.includes(t));
+      if (left.length) fs.setAttribute("aria-describedby", left.join(" "));
+      else fs.removeAttribute("aria-describedby");
+    }
+    groupTokens.clear();
+  }
+
+  function syncGroups(groups: readonly { ruleId: string; fields: string[] }[]) {
+    clearGroups();
+    for (const g of groups) {
+      const rule = ruleList.find((r) => r.id === g.ruleId);
+      const target = ((rule as { path?: string } | undefined)?.path ??
+        g.fields[0]) as string | undefined;
+      const members = g.fields.flatMap(
+        (f) => controlsByName(form).get(f) ?? [],
+      );
+      const holder = target ? control(target) : undefined;
+      if (!holder || members.length === 0) continue;
+      const sets = new Set(members.map((c) => c.closest("fieldset")));
+      const fs = sets.size === 1 ? [...sets][0] : null;
+      if (!fs) continue;
+      const id = slotFor(target as string, holder).el.id;
+      const tokens = (fs.getAttribute("aria-describedby") ?? "")
+        .split(/\s+/)
+        .filter(Boolean);
+      if (tokens.includes(id)) continue;
+      fs.setAttribute("aria-describedby", [...tokens, id].join(" "));
+      groupTokens.set(fs, [...(groupTokens.get(fs) ?? []), id]);
+    }
+  }
+
+  function updateRequired(changed?: string): void {
+    const { state, announcement } = tracker.update(readForm(form), changed);
+    applyRequired(state.required);
+    if (status && announcement) status.textContent = announcement;
+  }
+
+  // Show what should be showing: revealed fields get their error, the rest stay clear.
+  function refresh(errors: Record<string, string>): void {
+    clearAll();
+    for (const [name, text] of Object.entries(errors)) {
+      if (revealedNow(name)) show(name, text);
+    }
+  }
+
   function replaceRules(next: RulesInput): ValidationResult {
     ruleList = listRules(next);
     deps = dependentFields(ruleList);
-    return validate();
+    tracker.replaceRules(ruleList);
+    updateRequired();
+    syncGroups(tracker.current().groups);
+    const errors = evaluateNow();
+    refresh(errors);
+    return { valid: Object.keys(errors).length === 0, errors };
   }
 
   const unsubscribe = isLiveRules(rules)
@@ -275,8 +499,10 @@ export function attachRules(
   }
 
   function validate(): ValidationResult {
+    submitted = true;
     const errors = evaluateNow();
     clearAll();
+    serverHeld.clear();
     for (const [name, text] of Object.entries(errors)) show(name, text);
     return { valid: Object.keys(errors).length === 0, errors };
   }
@@ -285,41 +511,88 @@ export function attachRules(
     const issues = issuesFromResponse(body);
     const errors = fieldErrorsFromIssues(issues, messages, ruleList);
     clearAll();
-    for (const [name, text] of Object.entries(errors)) show(name, text);
+    for (const [name, text] of Object.entries(errors)) {
+      touched.add(name);
+      serverHeld.add(name);
+      show(name, text);
+    }
     return errors;
   }
 
   // Re-check one field and the fields whose rules read it; leave the rest as they are.
   function recheck(name: string): void {
     const errors = evaluateNow();
-    for (const n of [name, ...(deps[name] ?? [])]) show(n, errors[n] ?? null);
+    for (const n of [name, ...(deps[name] ?? [])]) {
+      if (serverHeld.has(n)) continue;
+      show(n, revealedNow(n) ? (errors[n] ?? null) : null);
+    }
+  }
+
+  function fieldOf(e: Event): string {
+    const t = e.target as Element | null;
+    if (!t || !form.contains(t)) return "";
+    const name = nameOf(t);
+    return name && controlsByName(form).has(name) ? name : "";
   }
 
   function onInput(e: Event): void {
-    const t = e.target as Element | null;
-    if (!t || !form.contains(t)) return;
-    const name = nameOf(t);
-    if (name && controlsByName(form).has(name)) recheck(name);
+    const name = fieldOf(e);
+    if (!name) return;
+    serverHeld.delete(name);
+    updateRequired(name);
+    recheck(name);
+  }
+
+  function onFocusOut(e: Event): void {
+    const name = fieldOf(e);
+    if (!name) return;
+    touched.add(name);
+    recheck(name);
+  }
+
+  function focusFirstInvalid(errors: Record<string, string>): void {
+    for (const [name, list] of controlsByName(form)) {
+      if (!Object.hasOwn(errors, name)) continue;
+      const c = list[0] as Control;
+      const root = form.getRootNode() as Document | ShadowRoot;
+      if (root.activeElement !== c) c.focus();
+      return;
+    }
   }
 
   function onSubmit(e: Event): void {
-    const { valid } = validate();
+    const { valid, errors } = validate();
     if (!valid) {
       e.preventDefault();
       if (options.reportValidity !== false) form.reportValidity();
+      if (options.focusInvalid !== false) focusFirstInvalid(errors);
     }
   }
 
   form.addEventListener("input", onInput);
   form.addEventListener("change", onInput);
+  form.addEventListener("focusout", onFocusOut);
   form.addEventListener("submit", onSubmit);
+
+  updateRequired();
+  syncGroups(tracker.current().groups);
 
   function detach(): void {
     unsubscribe?.();
     form.removeEventListener("input", onInput);
     form.removeEventListener("change", onInput);
+    form.removeEventListener("focusout", onFocusOut);
     form.removeEventListener("submit", onSubmit);
     clearAll();
+    clearGroups();
+    for (const [c, m] of [...marks]) unmark(c, m);
+    if (status) {
+      if (statusCreated) status.remove();
+      else {
+        for (const k of statusAdded) status.removeAttribute(k);
+        status.textContent = statusText;
+      }
+    }
     for (const [c, id] of addedDescribedBy) {
       const left = (c.getAttribute("aria-describedby") ?? "")
         .split(/\s+/)

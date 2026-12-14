@@ -1,0 +1,501 @@
+{
+  "description": "Required state: which fields the rules require for a given input, before any error. Client guidance, not part of rule evaluation. `side` defaults to server.",
+  "cases": [
+    {
+      "id": "required-when-holds",
+      "description": "The field is required while the condition holds",
+      "rules": [
+        {
+          "id": "company_on_pro",
+          "kind": "required_when",
+          "field": "company",
+          "when": {
+            "eq": {
+              "field": "plan",
+              "value": "pro"
+            }
+          },
+          "message": {
+            "key": "rules.company_on_pro"
+          }
+        }
+      ],
+      "data": {
+        "plan": "pro"
+      },
+      "expect": {
+        "required": [
+          "company"
+        ],
+        "groups": []
+      }
+    },
+    {
+      "id": "required-when-does-not-hold",
+      "description": "Not required when the condition is false",
+      "rules": [
+        {
+          "id": "company_on_pro",
+          "kind": "required_when",
+          "field": "company",
+          "when": {
+            "eq": {
+              "field": "plan",
+              "value": "pro"
+            }
+          },
+          "message": {
+            "key": "rules.company_on_pro"
+          }
+        }
+      ],
+      "data": {
+        "plan": "free"
+      },
+      "expect": {
+        "required": [],
+        "groups": []
+      }
+    },
+    {
+      "id": "required-when-already-filled",
+      "description": "Still required once it has a value: required is a state, not an error",
+      "rules": [
+        {
+          "id": "company_on_pro",
+          "kind": "required_when",
+          "field": "company",
+          "when": {
+            "eq": {
+              "field": "plan",
+              "value": "pro"
+            }
+          },
+          "message": {
+            "key": "rules.company_on_pro"
+          }
+        }
+      ],
+      "data": {
+        "plan": "pro",
+        "company": "Acme"
+      },
+      "expect": {
+        "required": [
+          "company"
+        ],
+        "groups": []
+      }
+    },
+    {
+      "id": "required-when-missing-trigger",
+      "description": "A missing trigger field means the condition is false",
+      "rules": [
+        {
+          "id": "company_on_pro",
+          "kind": "required_when",
+          "field": "company",
+          "when": {
+            "eq": {
+              "field": "plan",
+              "value": "pro"
+            }
+          },
+          "message": {
+            "key": "rules.company_on_pro"
+          }
+        }
+      ],
+      "data": {},
+      "expect": {
+        "required": [],
+        "groups": []
+      }
+    },
+    {
+      "id": "all-or-none-empty",
+      "description": "No member filled: none required",
+      "rules": [
+        {
+          "id": "address",
+          "kind": "all_or_none",
+          "fields": [
+            "street",
+            "city",
+            "postal_code"
+          ],
+          "message": {
+            "key": "rules.address"
+          }
+        }
+      ],
+      "data": {
+        "street": "",
+        "city": null
+      },
+      "expect": {
+        "required": [],
+        "groups": []
+      }
+    },
+    {
+      "id": "all-or-none-one-filled",
+      "description": "One member filled: every member is required, sorted",
+      "rules": [
+        {
+          "id": "address",
+          "kind": "all_or_none",
+          "fields": [
+            "street",
+            "city",
+            "postal_code"
+          ],
+          "message": {
+            "key": "rules.address"
+          }
+        }
+      ],
+      "data": {
+        "city": "Leeds"
+      },
+      "expect": {
+        "required": [
+          "city",
+          "postal_code",
+          "street"
+        ],
+        "groups": []
+      }
+    },
+    {
+      "id": "at-least-one-of-none",
+      "description": "A group rule requires no single field; it is reported as an unsatisfied group",
+      "rules": [
+        {
+          "id": "contact",
+          "kind": "at_least_one_of",
+          "fields": [
+            "email",
+            "phone"
+          ],
+          "message": {
+            "key": "rules.contact"
+          }
+        }
+      ],
+      "data": {},
+      "expect": {
+        "required": [],
+        "groups": [
+          {
+            "ruleId": "contact",
+            "kind": "at_least_one_of",
+            "fields": [
+              "email",
+              "phone"
+            ],
+            "satisfied": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "at-least-one-of-one",
+      "description": "One member filled satisfies the group",
+      "rules": [
+        {
+          "id": "contact",
+          "kind": "at_least_one_of",
+          "fields": [
+            "email",
+            "phone"
+          ],
+          "message": {
+            "key": "rules.contact"
+          }
+        }
+      ],
+      "data": {
+        "phone": "555 0100"
+      },
+      "expect": {
+        "required": [],
+        "groups": [
+          {
+            "ruleId": "contact",
+            "kind": "at_least_one_of",
+            "fields": [
+              "email",
+              "phone"
+            ],
+            "satisfied": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "exactly-one-of-two",
+      "description": "Two members filled does not satisfy exactly one of",
+      "rules": [
+        {
+          "id": "payment",
+          "kind": "exactly_one_of",
+          "fields": [
+            "card",
+            "invoice"
+          ],
+          "message": {
+            "key": "rules.payment"
+          }
+        }
+      ],
+      "data": {
+        "card": "x",
+        "invoice": "y"
+      },
+      "expect": {
+        "required": [],
+        "groups": [
+          {
+            "ruleId": "payment",
+            "kind": "exactly_one_of",
+            "fields": [
+              "card",
+              "invoice"
+            ],
+            "satisfied": false
+          }
+        ]
+      }
+    },
+    {
+      "id": "exactly-one-of-one",
+      "description": "Exactly one member filled satisfies it",
+      "rules": [
+        {
+          "id": "payment",
+          "kind": "exactly_one_of",
+          "fields": [
+            "card",
+            "invoice"
+          ],
+          "message": {
+            "key": "rules.payment"
+          }
+        }
+      ],
+      "data": {
+        "card": "x"
+      },
+      "expect": {
+        "required": [],
+        "groups": [
+          {
+            "ruleId": "payment",
+            "kind": "exactly_one_of",
+            "fields": [
+              "card",
+              "invoice"
+            ],
+            "satisfied": true
+          }
+        ]
+      }
+    },
+    {
+      "id": "compare-never-requires",
+      "description": "A compare rule makes nothing required",
+      "rules": [
+        {
+          "id": "end_after_start",
+          "kind": "compare",
+          "left": {
+            "field": "end"
+          },
+          "op": "ge",
+          "right": {
+            "field": "start"
+          },
+          "type": "date",
+          "message": {
+            "key": "rules.end_after_start"
+          }
+        }
+      ],
+      "data": {
+        "start": "2026-01-02",
+        "end": "2026-01-01"
+      },
+      "expect": {
+        "required": [],
+        "groups": []
+      }
+    },
+    {
+      "id": "server-only-on-server",
+      "description": "A server-only rule counts on the server side",
+      "rules": [
+        {
+          "id": "tax_id_eu",
+          "kind": "required_when",
+          "field": "tax_id",
+          "when": {
+            "in": {
+              "field": "country",
+              "values": [
+                "DE",
+                "FR"
+              ]
+            }
+          },
+          "message": {
+            "key": "rules.tax_id_eu"
+          },
+          "server_only": true
+        }
+      ],
+      "data": {
+        "country": "DE"
+      },
+      "side": "server",
+      "expect": {
+        "required": [
+          "tax_id"
+        ],
+        "groups": []
+      }
+    },
+    {
+      "id": "server-only-on-client",
+      "description": "A server-only rule is skipped on the client side",
+      "rules": [
+        {
+          "id": "tax_id_eu",
+          "kind": "required_when",
+          "field": "tax_id",
+          "when": {
+            "in": {
+              "field": "country",
+              "values": [
+                "DE",
+                "FR"
+              ]
+            }
+          },
+          "message": {
+            "key": "rules.tax_id_eu"
+          },
+          "server_only": true
+        }
+      ],
+      "data": {
+        "country": "DE"
+      },
+      "side": "client",
+      "expect": {
+        "required": [],
+        "groups": []
+      }
+    },
+    {
+      "id": "several-rules",
+      "description": "Rules combine; required is sorted and has no duplicates; groups keep rule order",
+      "rules": [
+        {
+          "id": "payment",
+          "kind": "exactly_one_of",
+          "fields": [
+            "card",
+            "invoice"
+          ],
+          "message": {
+            "key": "rules.payment"
+          }
+        },
+        {
+          "id": "company_on_pro",
+          "kind": "required_when",
+          "field": "company",
+          "when": {
+            "eq": {
+              "field": "plan",
+              "value": "pro"
+            }
+          },
+          "message": {
+            "key": "rules.company_on_pro"
+          }
+        },
+        {
+          "id": "address",
+          "kind": "all_or_none",
+          "fields": [
+            "street",
+            "city",
+            "postal_code"
+          ],
+          "message": {
+            "key": "rules.address"
+          }
+        },
+        {
+          "id": "contact",
+          "kind": "at_least_one_of",
+          "fields": [
+            "email",
+            "phone"
+          ],
+          "message": {
+            "key": "rules.contact"
+          }
+        },
+        {
+          "id": "company_when_invoiced",
+          "kind": "required_when",
+          "field": "company",
+          "when": {
+            "present": {
+              "field": "invoice"
+            }
+          },
+          "message": {
+            "key": "rules.company_when_invoiced"
+          }
+        }
+      ],
+      "data": {
+        "plan": "pro",
+        "invoice": "y",
+        "street": "1 High St"
+      },
+      "expect": {
+        "required": [
+          "city",
+          "company",
+          "postal_code",
+          "street"
+        ],
+        "groups": [
+          {
+            "ruleId": "payment",
+            "kind": "exactly_one_of",
+            "fields": [
+              "card",
+              "invoice"
+            ],
+            "satisfied": true
+          },
+          {
+            "ruleId": "contact",
+            "kind": "at_least_one_of",
+            "fields": [
+              "email",
+              "phone"
+            ],
+            "satisfied": false
+          }
+        ]
+      }
+    }
+  ]
+}

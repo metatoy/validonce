@@ -2,8 +2,16 @@
 // Copyright 2026 Metatoy LLC
 
 import { useForm, useStore } from "@tanstack/react-form";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { Issue, LiveRules } from "validonce";
+import {
+  createRequiredTracker,
+  errorProps,
+  fieldA11y,
+  requiredNow,
+  statusProps,
+  visuallyHiddenStyle,
+} from "validonce/a11y";
 import { rulesFromOpenApi } from "validonce/openapi";
 import { withRules } from "validonce/zod";
 import {
@@ -34,10 +42,11 @@ const params = readParams();
 applyTheme(params.theme);
 
 function Errors({ name, entries }: { name: Field; entries: Entry[] }) {
+  const errorAttrs = errorProps(errorIdOf(name));
   const [open, setOpen] = useState(false);
   const [first, ...rest] = entries;
   return (
-    <div className="errors" id={`error-wrap-${name}`} hidden={!first}>
+    <div className="errors" {...errorAttrs} hidden={!first}>
       <div className="line">
         <span data-testid={`error-${name}`}>{first?.text}</span>
         {first?.server && (
@@ -69,6 +78,8 @@ function Errors({ name, entries }: { name: Field; entries: Entry[] }) {
     </div>
   );
 }
+
+const errorIdOf = (name: Field) => `error-wrap-${name}`;
 
 /** A validator error is a string here (the form-level validator below returns text per field). */
 function text(error: unknown): string | undefined {
@@ -167,11 +178,34 @@ function Form({ rules }: { rules: LiveRules }) {
     void form.handleSubmit();
   }
 
-  const a11y = (name: Field) => ({
-    "aria-invalid": entries[name].length > 0 ? true : undefined,
-    "aria-describedby": `error-wrap-${name}`,
-    "data-testid": `field-${name}`,
-  });
+  // The frame decides what to show (its own entries), so only the required state and the
+  // announcements come from validonce/a11y. Same as the hook in examples/tanstack-form.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the live rules change in place
+  const snapshot = useMemo(() => [...rules.rules], [rules, version]);
+  const data: Record<string, unknown> = values;
+  const { required } = useMemo(() => requiredNow(snapshot, data), [snapshot, data]);
+  const tracker = useRef(createRequiredTracker(snapshot, { labels: LABELS }));
+  const previous = useRef(data);
+  const [announced, setAnnounced] = useState("");
+  useEffect(() => {
+    const changed = Object.keys(data).find((k) => !Object.is(previous.current[k], data[k]));
+    previous.current = data;
+    const { announcement } = tracker.current.update(data, changed);
+    if (announcement === "") return;
+    // Clear first so the same sentence is announced again.
+    setAnnounced("");
+    setTimeout(() => setAnnounced(announcement), 50);
+  }, [data]);
+  const a11y = (name: Field) => {
+    const shown = entries[name].length > 0;
+    return {
+      ...fieldA11y(
+        { invalid: shown, required: required.includes(name), errorId: errorIdOf(name) },
+        { describe: "invalid" },
+      ),
+      "data-testid": `field-${name}`,
+    };
+  };
   const changed = (name: Field) => {
     setTouched((t) => touch(t, name, rules));
     setServer([]);
@@ -251,6 +285,9 @@ function Form({ rules }: { rules: LiveRules }) {
       <button type="submit" className="submit" data-testid="submit">
         Submit
       </button>
+      <div {...statusProps()} style={visuallyHiddenStyle} data-testid="announcer">
+        {announced}
+      </div>
       <p className="status" data-testid="result" hidden={!saved}>
         Saved
       </p>

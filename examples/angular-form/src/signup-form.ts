@@ -1,11 +1,26 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Metatoy LLC
 
-import { Component, computed, inject, Injectable, signal } from "@angular/core";
-import { form, FormField, validateStandardSchema } from "@angular/forms/signals";
+import { Component, inject, Injectable, signal, viewChild } from "@angular/core";
+import {
+  AbstractControl,
+  FormControl,
+  FormGroup,
+  ReactiveFormsModule,
+  ValidationErrors,
+  Validators,
+} from "@angular/forms";
+import type { RuleSet } from "validonce";
+import {
+  validonceGroupValidator,
+} from "validonce/angular";
+import {
+  SERVER_ERROR_KEY,
+  VALIDONCE_DIRECTIVES,
+  ValidonceFormDirective,
+  type ValidonceA11yOptions,
+} from "validonce/angular-a11y";
 import { fieldErrorsFromIssues, issuesFromResponse } from "validonce/server-errors";
-import { withRules } from "validonce/zod";
-import { z } from "zod";
 
 export const messages: Record<string, string> = {
   "rules.company_required": "Company is required on the Pro plan",
@@ -13,87 +28,78 @@ export const messages: Record<string, string> = {
   "rules.quantity_min": "Quantity must be at least {min}",
 };
 
-export const baseSchema = z.object({
-  plan: z.enum(["free", "pro"]),
-  company: z.string(),
-  email: z.string().min(1, "Email is required").email("Enter a valid email"),
-  start: z.string().min(1, "Start date is required"),
-  end: z.string(),
-  quantity: z.number("Quantity is required"),
-});
-
-type Field = "plan" | "company" | "email" | "start" | "end" | "quantity";
-const fields: Field[] = ["plan", "company", "email", "start", "end", "quantity"];
-
 // Default: same-origin `/api`, proxied to the chosen backend by proxy.conf.mjs. `?api=http://host:port`
 // still points the form at a backend directly.
 export const api = (new URLSearchParams(window.location.search).get("api") ?? "/api").replace(/\/$/, "");
 
-/** Holds the server-derived schema; set once the OpenAPI document has loaded. */
+/** Holds the server's rules; set once the OpenAPI document has loaded. */
 @Injectable({ providedIn: "root" })
-export class SchemaStore {
-  readonly schema = signal<z.ZodObject | null>(null);
+export class RulesStore {
+  readonly rules = signal<RuleSet | null>(null);
 }
+
+/** A field check that carries its own message (any error value with a string `message` is shown). */
+const needed =
+  (message: string) =>
+  (c: AbstractControl): ValidationErrors | null =>
+    Validators.required(c) ? { required: { message } } : null;
 
 @Component({
   selector: "app-signup-form",
-  imports: [FormField],
+  imports: [ReactiveFormsModule, VALIDONCE_DIRECTIVES],
   templateUrl: "./signup-form.html",
   styleUrl: "./signup-form.css",
 })
 export class SignupForm {
-  private readonly schema = inject(SchemaStore).schema;
+  protected readonly rules = inject(RulesStore).rules;
   protected readonly skipClient = signal(false);
   protected readonly saved = signal(false);
-  protected readonly showClient = signal(false);
-  protected readonly serverErrors = signal<Record<string, string>>({});
+  private readonly validonce = viewChild.required(ValidonceFormDirective);
 
-  protected readonly model = signal<{
-    plan: "free" | "pro";
-    company: string;
-    email: string;
-    start: string;
-    end: string;
-    quantity: number | null;
-  }>({ plan: "free", company: "", email: "", start: "", end: "", quantity: 1 });
+  /** Ids `error-company` and so on; labels for "Company is now required." */
+  protected readonly a11y: ValidonceA11yOptions = {
+    idPrefix: "error",
+    labels: {
+      plan: "Plan",
+      company: "Company",
+      email: "Email",
+      start: "Start date",
+      end: "End date",
+      quantity: "Quantity",
+    },
+  };
 
-  protected readonly f = form(this.model, (p) => {
-    // The only cross-field rules come from the server's OpenAPI document.
-    validateStandardSchema(p, this.schema() as z.ZodObject as never);
-  });
-
-  protected readonly errors = computed(() => {
-    const out: Partial<Record<Field, string>> = {};
-    const server = this.serverErrors();
-    for (const name of fields) {
-      const client = this.showClient()
-        ? this.f[name]().errors().find((e) => e.message)?.message
-        : undefined;
-      const text = server[name] ?? client;
-      if (text) out[name] = text;
-    }
-    return out;
-  });
+  protected readonly form = new FormGroup(
+    {
+      plan: new FormControl<"free" | "pro">("free", { nonNullable: true }),
+      company: new FormControl("", { nonNullable: true }),
+      email: new FormControl("", {
+        nonNullable: true,
+        validators: [
+          needed("Email is required"),
+          (c) => (Validators.email(c) ? { email: { message: "Enter a valid email" } } : null),
+        ],
+      }),
+      start: new FormControl("", { nonNullable: true, validators: [needed("Start date is required")] }),
+      end: new FormControl("", { nonNullable: true }),
+      quantity: new FormControl<number | null>(1, [needed("Quantity is required")]),
+    },
+    // The cross-field rules come from the server's OpenAPI document.
+    { validators: validonceGroupValidator(() => this.rules() ?? [], { messages }) },
+  );
 
   protected onSkip(e: Event) {
     this.skipClient.set((e.target as HTMLInputElement).checked);
   }
 
-  protected async submit(e: Event) {
-    e.preventDefault();
+  protected async submit() {
     this.saved.set(false);
-    this.serverErrors.set({});
-    const v = this.model();
-    if (this.skipClient()) {
-      this.showClient.set(false);
-      await this.post(v);
-      return;
-    }
-    this.showClient.set(true);
-    if (this.f().valid()) await this.post(v);
+    // "Skip browser checks" sends whatever is in the form, so the server's 422 can be seen.
+    if (this.skipClient() || this.form.valid) await this.post();
   }
 
-  private async post(v: ReturnType<typeof this.model>) {
+  private async post() {
+    const v = this.form.getRawValue();
     const body = {
       ...v,
       company: v.company === "" ? null : v.company,
@@ -109,6 +115,12 @@ export class SignupForm {
       return;
     }
     const json: unknown = await res.json().catch(() => null);
-    this.serverErrors.set(fieldErrorsFromIssues(issuesFromResponse(json), messages));
+    const errors = fieldErrorsFromIssues(issuesFromResponse(json), messages);
+    for (const [name, text] of Object.entries(errors)) {
+      const control = this.form.get(name);
+      // A `server` error is shown at once; the next edit clears it.
+      control?.setErrors({ ...(control.errors ?? {}), [SERVER_ERROR_KEY]: text });
+    }
+    this.validonce().focusFirstInvalid();
   }
 }
