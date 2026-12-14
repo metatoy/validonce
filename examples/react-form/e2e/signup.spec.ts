@@ -43,6 +43,8 @@ test("client: pro plan needs company, no POST made", async ({ page }) => {
   await page.getByTestId("submit").click();
   await expect(page.getByTestId("error-company")).toHaveText(MSG.company);
   await expectUnderField(page, "company");
+  // After a failed submit, focus is on the first invalid control.
+  await expect(page.getByTestId("company")).toBeFocused();
   expect(posts).toEqual([]);
   await page.screenshot({ path: `e2e/screenshots/${backend}-client.png` });
 });
@@ -98,18 +100,46 @@ test("valid data is saved", async ({ page }) => {
   await expect(page.getByTestId("result")).toHaveText("Saved");
 });
 
-test("live update: switching plan clears the company error", async ({ page }) => {
+test("live update: switching plan makes company required, then not", async ({ page }) => {
   await load(page);
+  const company = page.getByTestId("company");
+  await expect(company).not.toHaveAttribute("aria-required", "true");
   await page.getByTestId("plan").selectOption("pro");
+  // Required at once, announced, but no error until the user leaves the field.
+  await expect(company).toHaveAttribute("aria-required", "true");
+  await expect(company).toHaveAttribute("data-validonce-required", "");
+  await expect(company).not.toHaveAttribute("required", /.*/);
+  await expect(page.getByTestId("announcer")).toHaveText("Company is now required.");
+  await expect(page.getByTestId("error-company")).toBeHidden();
+  await expect(company).not.toHaveAttribute("aria-invalid", "true");
+  // Leaving the empty field shows the error.
+  await company.focus();
+  await company.blur();
   await expect(page.getByTestId("error-company")).toHaveText(MSG.company);
   await page.getByTestId("plan").selectOption("free");
   await expect(page.getByTestId("error-company")).toBeHidden();
+  await expect(company).not.toHaveAttribute("aria-required", "true");
+  await expect(company).not.toHaveAttribute("data-validonce-required", "");
+  await expect(page.getByTestId("announcer")).toHaveText("Company is no longer required.");
+});
+
+test("reveal: an error waits for blur, then follows typing", async ({ page }) => {
+  await load(page);
+  await page.getByTestId("start").fill("2026-03-10");
+  await page.getByTestId("end").fill("2026-03-01");
+  await expect(page.getByTestId("error-end")).toBeHidden();
+  await page.getByTestId("end").blur();
+  await expect(page.getByTestId("error-end")).toHaveText(MSG.end);
+  await expect(page.getByTestId("end")).toHaveAttribute("aria-invalid", "true");
+  await page.getByTestId("end").fill("2026-03-20");
+  await expect(page.getByTestId("error-end")).toBeHidden();
 });
 
 test("live update: moving start earlier clears the end error", async ({ page }) => {
   await load(page);
   await page.getByTestId("start").fill("2026-03-10");
   await page.getByTestId("end").fill("2026-03-01");
+  await page.getByTestId("end").blur();
   await expect(page.getByTestId("error-end")).toHaveText(MSG.end);
   await page.getByTestId("start").fill("2026-02-01");
   await expect(page.getByTestId("error-end")).toBeHidden();

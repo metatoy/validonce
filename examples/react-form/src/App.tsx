@@ -5,7 +5,8 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useMemo, useState } from "react";
 import { useForm } from "react-hook-form";
 import type { Catalog } from "validonce/messages";
-import { registerDeps } from "validonce/react-hook-form";
+import { visuallyHiddenStyle } from "validonce/a11y";
+import { registerDeps, useValidonceA11y } from "validonce/react-hook-form";
 import { rulesFromOpenApi } from "validonce/openapi";
 import {
   fieldErrorsFromIssues,
@@ -49,19 +50,14 @@ const openapiPath =
 function Form({ rules }: { rules: RuleSet }) {
   const [skipClient, setSkipClient] = useState(false);
   const [saved, setSaved] = useState(false);
-  const [serverErrors, setServerErrors] = useState<Record<string, string>>({});
   const schema = useMemo(
     () => withRules(baseSchema, rules, { messages }),
     [rules],
   );
   // Changing one field re-checks the fields whose rules read it.
   const deps = useMemo(() => registerDeps<Field>(rules), [rules]);
-  const {
-    register,
-    handleSubmit,
-    getValues,
-    formState: { errors },
-  } = useForm<FormValues>({
+  // shouldFocusError (on by default) moves focus to the first invalid field after a failed submit.
+  const form = useForm<FormValues>({
     resolver: zodResolver(schema),
     mode: "onChange",
     defaultValues: {
@@ -73,10 +69,17 @@ function Form({ rules }: { rules: RuleSet }) {
       quantity: 1,
     },
   });
+  const { register, handleSubmit, getValues, setError, clearErrors } = form;
+  // Required state, error wiring and the "Company is now required." announcement.
+  // idPrefix "error" gives each error element the id `error-<field>`.
+  const a11y = useValidonceA11y(rules, form, {
+    idPrefix: "error",
+    labels: { company: "Company", end: "End date", quantity: "Quantity" },
+  });
 
   async function post(values: unknown) {
     setSaved(false);
-    setServerErrors({});
+    clearErrors();
     const res = await fetch(`${api}/signups`, {
       method: "POST",
       headers: { "Content-Type": "application/json" },
@@ -87,29 +90,25 @@ function Form({ rules }: { rules: RuleSet }) {
       return;
     }
     const body: unknown = await res.json().catch(() => null);
-    setServerErrors(fieldErrorsFromIssues(issuesFromResponse(body), messages, rules));
+    // The server's 422 goes onto the same fields; type "server" shows them at once.
+    const fromServer = fieldErrorsFromIssues(issuesFromResponse(body), messages, rules);
+    for (const [name, message] of Object.entries(fromServer)) {
+      setError(name as Field, { type: "server", message });
+    }
   }
 
   const onValid = (values: FormValues) => post(values);
   const onSkip = () => post(getValues());
 
-  function error(name: Field) {
-    return errors[name]?.message ?? serverErrors[name];
-  }
-
-  // The error for a field sits directly under that field, linked for screen readers.
+  // The error sits directly under its field; the control points at it while it is shown.
   function fieldError(name: Field) {
-    const text = error(name);
+    const text = a11y.state(name).message;
     return (
-      <p id={`error-${name}`} className="error" data-testid={`error-${name}`} hidden={!text}>
+      <p {...a11y.error(name)} className="error" data-testid={`error-${name}`} hidden={!text}>
         {text}
       </p>
     );
   }
-  const a11y = (name: Field) => ({
-    "aria-invalid": error(name) ? true : undefined,
-    "aria-describedby": `error-${name}`,
-  });
 
   return (
     <form
@@ -118,7 +117,7 @@ function Form({ rules }: { rules: RuleSet }) {
     >
       <label>
         Plan
-        <select {...register("plan", { ...deps("plan") })} {...a11y("plan")} data-testid="plan">
+        <select {...register("plan", { ...deps("plan") })} {...a11y.field("plan")} data-testid="plan">
           <option value="free">free</option>
           <option value="pro">pro</option>
         </select>
@@ -128,19 +127,19 @@ function Form({ rules }: { rules: RuleSet }) {
         Company
         <input
           data-testid="company"
-          {...a11y("company")}
+          {...a11y.field("company")}
           {...register("company", { ...deps("company"), setValueAs: (v) => (v === "" ? null : v) })}
         />
       </label>
       {fieldError("company")}
       <label>
         Email
-        <input data-testid="email" {...a11y("email")} {...register("email", { ...deps("email") })} />
+        <input data-testid="email" {...a11y.field("email")} {...register("email", { ...deps("email") })} />
       </label>
       {fieldError("email")}
       <label>
         Start date
-        <input type="date" data-testid="start" {...a11y("start")} {...register("start", { ...deps("start") })} />
+        <input type="date" data-testid="start" {...a11y.field("start")} {...register("start", { ...deps("start") })} />
       </label>
       {fieldError("start")}
       <label>
@@ -148,7 +147,7 @@ function Form({ rules }: { rules: RuleSet }) {
         <input
           type="date"
           data-testid="end"
-          {...a11y("end")}
+          {...a11y.field("end")}
           {...register("end", { ...deps("end"), setValueAs: (v) => (v === "" ? null : v) })}
         />
       </label>
@@ -158,7 +157,7 @@ function Form({ rules }: { rules: RuleSet }) {
         <input
           type="number"
           data-testid="quantity"
-          {...a11y("quantity")}
+          {...a11y.field("quantity")}
           {...register("quantity", {
             ...deps("quantity"),
             setValueAs: (v) => (v === "" || v == null ? Number.NaN : Number(v)),
@@ -178,6 +177,9 @@ function Form({ rules }: { rules: RuleSet }) {
       <button type="submit" data-testid="submit">
         Sign up
       </button>
+      <div {...a11y.status.props} style={visuallyHiddenStyle} data-testid="announcer">
+        {a11y.status.text}
+      </div>
       {saved && <p data-testid="result">Saved</p>}
     </form>
   );
@@ -215,6 +217,8 @@ export function App() {
         input, select { padding: .4rem; font: inherit; }
         button { background: #4f7a17; color: #fff; border: 0; padding: .6rem; font: inherit; cursor: pointer; }
         .error { color: #9b2c1d; margin: 0; }
+        /* A control the rules require for the current values gets a marker. */
+        [data-validonce-required] { border: 1px solid #9b2c1d; border-left-width: 5px; }
         [hidden] { display: none; }
       `}</style>
     </main>

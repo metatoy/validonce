@@ -5,8 +5,10 @@ import { zodResolver } from "@hookform/resolvers/zod";
 import { useEffect, useMemo, useRef, useState } from "react";
 import { type Resolver, useForm } from "react-hook-form";
 import type { Issue, LiveRules } from "validonce";
+import type { A11yApi } from "validonce/a11y";
 import { rulesFromOpenApi } from "validonce/openapi";
-import { registerDeps } from "validonce/react-hook-form";
+import { visuallyHiddenStyle } from "validonce/a11y";
+import { registerDeps, useValidonceA11y } from "validonce/react-hook-form";
 import { withRules } from "validonce/zod";
 import {
   announceReady,
@@ -35,11 +37,19 @@ import {
 const params = readParams();
 applyTheme(params.theme);
 
-function Errors({ name, entries }: { name: Field; entries: Entry[] }) {
+function Errors({
+  name,
+  entries,
+  a11y,
+}: {
+  name: Field;
+  entries: Entry[];
+  a11y: A11yApi;
+}) {
   const [open, setOpen] = useState(false);
   const [first, ...rest] = entries;
   return (
-    <div className="errors" id={`error-wrap-${name}`} hidden={!first}>
+    <div className="errors" {...a11y.error(name)} hidden={!first}>
       <div className="line">
         <span data-testid={`error-${name}`}>{first?.text}</span>
         {first?.server && (
@@ -91,14 +101,14 @@ function Form({ rules }: { rules: LiveRules }) {
     return ((values, ctx, opts) =>
       inner(toBody(values) as never, ctx, opts as never)) as Resolver<FormValues>;
   }, [schema]);
-  const {
-    register,
-    handleSubmit,
-    getValues,
-    trigger,
-    watch,
-    formState: { errors },
-  } = useForm<FormValues>({ resolver, mode: "onChange", defaultValues });
+  const form = useForm<FormValues>({ resolver, mode: "onChange", defaultValues });
+  const { register, handleSubmit, getValues, trigger, watch } = form;
+  const { errors } = form.formState;
+  // The frame decides what to show (its own entries, with server issues), so the hook supplies the
+  // required state and the status region. The rules are read from a snapshot that follows `version`.
+  // biome-ignore lint/correctness/useExhaustiveDependencies: the live rules change in place
+  const snapshot = useMemo(() => [...rules.rules], [rules, version]);
+  const a11y = useValidonceA11y(snapshot, form, { labels: LABELS });
   const values = watch();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the live rules change in place
@@ -163,19 +173,23 @@ function Form({ rules }: { rules: LiveRules }) {
         setSaved(false);
       },
     });
-  const a11y = (name: Field) => ({
-    "aria-invalid": entries[name].length > 0 ? true : undefined,
-    "aria-describedby": `error-wrap-${name}`,
-    "data-testid": `field-${name}`,
-  });
+  const attrs = (name: Field) => {
+    const shown = entries[name].length > 0;
+    return {
+      ...a11y.field(name),
+      "aria-invalid": shown ? ("true" as const) : undefined,
+      "aria-describedby": shown ? a11y.state(name).errorId : undefined,
+      "data-testid": `field-${name}`,
+    };
+  };
 
   const field = (name: Field, type = "text") => (
     <div className="field">
       <label>
         {LABELS[name]}
-        <input type={type} {...a11y(name)} {...reg(name)} />
+        <input type={type} {...attrs(name)} {...reg(name)} />
       </label>
-      <Errors name={name} entries={entries[name]} />
+      <Errors name={name} entries={entries[name]} a11y={a11y} />
     </div>
   );
 
@@ -191,7 +205,7 @@ function Form({ rules }: { rules: LiveRules }) {
       <div className="field">
         <label>
           {LABELS.country}
-          <select {...a11y("country")} {...reg("country")}>
+          <select {...attrs("country")} {...reg("country")}>
             {COUNTRIES.map((c) => (
               <option key={c.value} value={c.value}>
                 {c.label}
@@ -199,7 +213,7 @@ function Form({ rules }: { rules: LiveRules }) {
             ))}
           </select>
         </label>
-        <Errors name="country" entries={entries.country} />
+        <Errors name="country" entries={entries.country} a11y={a11y} />
       </div>
       <div className="row">
         {field("availableFrom", "date")}
@@ -217,6 +231,9 @@ function Form({ rules }: { rules: LiveRules }) {
       <button type="submit" className="submit" data-testid="submit">
         Submit
       </button>
+      <div {...a11y.status.props} style={visuallyHiddenStyle} data-testid="announcer">
+        {a11y.status.text}
+      </div>
       <p className="status" data-testid="result" hidden={!saved}>
         Saved
       </p>
