@@ -31,6 +31,8 @@ async function fill(page: Page, v: Record<string, string>) {
   await page.getByTestId("start").fill(v.start ?? "2026-03-10");
   await page.getByTestId("end").fill(v.end ?? "");
   await page.getByTestId("quantity").fill(v.quantity ?? "1");
+  // Leave the last field so its error is shown (and the layout has settled) before the next click.
+  await page.getByTestId("quantity").blur();
 }
 
 test("client: pro plan needs company, no POST made", async ({ page }) => {
