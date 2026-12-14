@@ -77,7 +77,10 @@ const entries = computed(() => {
   return entriesByField({
     rules: props.rules,
     values: values as FormValues,
-    primary: Object.fromEntries(FIELDS.map((f) => [f, errors.value[f]])) as Partial<Record<Field, string>>,
+    // The form's own message shows once the user left the field or submitted.
+    primary: Object.fromEntries(
+      FIELDS.map((f) => [f, submitted.value || touched.value.has(f) ? errors.value[f] : undefined]),
+    ) as Partial<Record<Field, string>>,
     touched: touched.value,
     submitted: submitted.value,
     server: server.value,
@@ -102,14 +105,17 @@ function onSubmit(e: Event) {
 
 function edit(name: Field, e: Event) {
   setFieldValue(name, (e.target as HTMLInputElement).value);
-  touched.value = touch(touched.value, name, props.rules);
   server.value = [];
   saved.value = false;
 }
 const attrs = (name: Field) => ({
   "aria-required": a11y.field(name)["aria-required"],
   "data-validonce-required": a11y.field(name)["data-validonce-required"],
-  onBlur: () => a11y.touch(name),
+  // Errors show once the user leaves a field (or submits), then follow typing.
+  onBlur: () => {
+    a11y.touch(name);
+    touched.value = touch(touched.value, name, props.rules);
+  },
   "aria-invalid": entries.value[name].length > 0 ? true : undefined,
   "aria-describedby": `error-wrap-${name}`,
   "data-testid": `field-${name}`,
