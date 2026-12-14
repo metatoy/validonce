@@ -6,7 +6,8 @@ import { useForm } from "vee-validate";
 import type { RuleSet } from "validonce";
 import type { Catalog } from "validonce/messages";
 import { fieldErrorsFromIssues, issuesFromResponse } from "validonce/server-errors";
-import { toVeeSchema, watchDependents } from "validonce/vue";
+import { visuallyHiddenStyle } from "validonce/a11y";
+import { toVeeSchema, useValidonceA11y, watchDependents } from "validonce/vue";
 import { withRules } from "validonce/zod";
 import { z } from "zod";
 import { api } from "./api";
@@ -51,6 +52,14 @@ const skipClient = ref(false);
 const saved = ref(false);
 const serverErrors = ref<Record<string, string>>({});
 
+// Required state, error timing (after blur or a submit), aria wiring and the status region.
+// idPrefix "error" gives the error elements the ids error-company and so on.
+const a11y = useValidonceA11y(props.rules, form, {
+  idPrefix: "error",
+  labels: { plan: "Plan", company: "Company", email: "Email", start: "Start date", end: "End date", quantity: "Quantity" },
+  serverErrors,
+});
+
 async function post(body: unknown) {
   saved.value = false;
   serverErrors.value = {};
@@ -65,22 +74,16 @@ async function post(body: unknown) {
   }
   const json: unknown = await res.json().catch(() => null);
   serverErrors.value = fieldErrorsFromIssues(issuesFromResponse(json), messages, props.rules);
+  await a11y.focusFirstInvalid();
 }
 
-const onValid = handleSubmit((v) => post(v));
+const onValid = handleSubmit((v) => post(v), a11y.onInvalidSubmit);
 // "Skip browser checks" sends whatever is in the form, so the server's 422 can be seen.
 function onSubmit(e: Event) {
   if (skipClient.value) void post(values);
   else void onValid(e);
 }
 
-function error(name: Field): string | undefined {
-  return errors.value[name] ?? serverErrors.value[name];
-}
-const a11y = (name: Field) => ({
-  "aria-invalid": error(name) ? true : undefined,
-  "aria-describedby": `error-${name}`,
-});
 
 // Blank inputs become null (or NaN for the number) so the Zod type check passes through to the rules.
 const text = (e: Event) => (e.target as HTMLInputElement).value;
@@ -94,7 +97,7 @@ const num = (e: Event) => (text(e) === "" ? Number.NaN : Number(text(e)));
       Plan
       <select
         data-testid="plan"
-        v-bind="a11y('plan')"
+        v-bind="a11y.field('plan')"
         :value="values.plan"
         @change="setFieldValue('plan', text($event) as FormValues['plan'])"
       >
@@ -102,65 +105,66 @@ const num = (e: Event) => (text(e) === "" ? Number.NaN : Number(text(e)));
         <option value="pro">pro</option>
       </select>
     </label>
-    <p id="error-plan" class="error" data-testid="error-plan" :hidden="!error('plan')">{{ error("plan") }}</p>
+    <p v-bind="a11y.error('plan')" class="error" data-testid="error-plan" :data-empty="!a11y.state('plan').message || undefined">{{ a11y.state("plan").message }}</p>
     <label>
       Company
       <input
         data-testid="company"
-        v-bind="a11y('company')"
+        v-bind="a11y.field('company')"
         :value="values.company ?? ''"
         @input="setFieldValue('company', nullable($event))"
       />
     </label>
-    <p id="error-company" class="error" data-testid="error-company" :hidden="!error('company')">{{ error("company") }}</p>
+    <p v-bind="a11y.error('company')" class="error" data-testid="error-company" :data-empty="!a11y.state('company').message || undefined">{{ a11y.state("company").message }}</p>
     <label>
       Email
       <input
         data-testid="email"
-        v-bind="a11y('email')"
+        v-bind="a11y.field('email')"
         :value="values.email"
         @input="setFieldValue('email', text($event))"
       />
     </label>
-    <p id="error-email" class="error" data-testid="error-email" :hidden="!error('email')">{{ error("email") }}</p>
+    <p v-bind="a11y.error('email')" class="error" data-testid="error-email" :data-empty="!a11y.state('email').message || undefined">{{ a11y.state("email").message }}</p>
     <label>
       Start date
       <input
         type="date"
         data-testid="start"
-        v-bind="a11y('start')"
+        v-bind="a11y.field('start')"
         :value="values.start"
         @input="setFieldValue('start', text($event))"
       />
     </label>
-    <p id="error-start" class="error" data-testid="error-start" :hidden="!error('start')">{{ error("start") }}</p>
+    <p v-bind="a11y.error('start')" class="error" data-testid="error-start" :data-empty="!a11y.state('start').message || undefined">{{ a11y.state("start").message }}</p>
     <label>
       End date
       <input
         type="date"
         data-testid="end"
-        v-bind="a11y('end')"
+        v-bind="a11y.field('end')"
         :value="values.end ?? ''"
         @input="setFieldValue('end', nullable($event))"
       />
     </label>
-    <p id="error-end" class="error" data-testid="error-end" :hidden="!error('end')">{{ error("end") }}</p>
+    <p v-bind="a11y.error('end')" class="error" data-testid="error-end" :data-empty="!a11y.state('end').message || undefined">{{ a11y.state("end").message }}</p>
     <label>
       Quantity
       <input
         type="number"
         data-testid="quantity"
-        v-bind="a11y('quantity')"
+        v-bind="a11y.field('quantity')"
         :value="Number.isNaN(values.quantity) ? '' : values.quantity"
         @input="setFieldValue('quantity', num($event))"
       />
     </label>
-    <p id="error-quantity" class="error" data-testid="error-quantity" :hidden="!error('quantity')">{{ error("quantity") }}</p>
+    <p v-bind="a11y.error('quantity')" class="error" data-testid="error-quantity" :data-empty="!a11y.state('quantity').message || undefined">{{ a11y.state("quantity").message }}</p>
     <label class="check">
       <input type="checkbox" data-testid="skip-client" v-model="skipClient" />
       Skip browser checks
     </label>
     <button type="submit" data-testid="submit">Sign up</button>
     <p v-if="saved" data-testid="result">Saved</p>
+    <div v-bind="a11y.status.value.props" data-testid="status" :style="visuallyHiddenStyle">{{ a11y.status.value.text }}</div>
   </form>
 </template>
