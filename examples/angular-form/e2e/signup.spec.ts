@@ -44,6 +44,8 @@ test("client: pro plan needs company, no POST made", async ({ page }) => {
   await page.getByTestId("submit").click();
   await expect(page.getByTestId("error-company")).toHaveText(MSG.company);
   await expectUnderField(page, "company");
+  // After a failed submit, focus is on the first invalid control.
+  await expect(page.getByTestId("company")).toBeFocused();
   expect(posts).toEqual([]);
   await page.screenshot({ path: `e2e/screenshots/${backend}-angular-client.png` });
 });
@@ -59,6 +61,7 @@ test("client: end before start and quantity 0", async ({ page }) => {
   await page.getByTestId("submit").click();
   await expect(page.getByTestId("error-end")).toHaveText(MSG.end);
   await expect(page.getByTestId("error-quantity")).toHaveText(MSG.quantity);
+  await expect(page.getByTestId("end")).toBeFocused();
 });
 
 test("server: skipping browser checks shows the server's 422 errors", async ({
@@ -99,14 +102,42 @@ test("valid data is saved", async ({ page }) => {
   await expect(page.getByTestId("result")).toHaveText("Saved");
 });
 
-test("live update: switching plan to free clears the company error", async ({ page }) => {
+test("live update: choosing Pro marks Company required at once, with no error before blur", async ({
+  page,
+}) => {
   await load(page);
-  await fill(page, { plan: "pro", company: "" });
-  await page.getByTestId("submit").click();
+  const company = page.getByTestId("company");
+  await expect(company).not.toHaveAttribute("aria-required", "true");
+  await page.getByTestId("plan").selectOption("pro");
+  await expect(company).toHaveAttribute("aria-required", "true");
+  await expect(company).toHaveAttribute("data-validonce-required", "");
+  await expect(page.getByRole("status")).toHaveText("Company is now required.");
+  // The error is not shown until the user leaves Company or submits.
+  await expect(page.getByTestId("error-company")).toBeHidden();
+  await expect(company).not.toHaveAttribute("aria-invalid", "true");
+  await company.focus();
+  await company.blur();
   await expect(page.getByTestId("error-company")).toHaveText(MSG.company);
+  await expect(company).toHaveAttribute("aria-invalid", "true");
+  // Switching back clears the error and the required state.
   await page.getByTestId("plan").selectOption("free");
   await expect(page.getByTestId("error-company")).toBeHidden();
-  await expect(page.getByTestId("company")).toHaveValue("");
+  await expect(company).not.toHaveAttribute("aria-required", "true");
+  await expect(company).not.toHaveAttribute("data-validonce-required", "");
+  await expect(page.getByRole("status")).toHaveText("Company is no longer required.");
+  await expect(company).toHaveValue("");
+});
+
+test("live update: an error shows after blur, then follows typing", async ({ page }) => {
+  await load(page);
+  await page.getByTestId("start").fill("2026-03-10");
+  await page.getByTestId("end").fill("2026-03-01");
+  await expect(page.getByTestId("error-end")).toBeHidden();
+  await page.getByTestId("end").blur();
+  await expect(page.getByTestId("error-end")).toHaveText(MSG.end);
+  await expect(page.getByTestId("end")).toHaveAttribute("aria-describedby", "error-end");
+  await page.getByTestId("end").fill("2026-03-12");
+  await expect(page.getByTestId("error-end")).toBeHidden();
 });
 
 /** The error must be the element right after the field's label, and the field must point to it. */

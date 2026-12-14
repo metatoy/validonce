@@ -3,8 +3,7 @@
 
 import { Component, inject, signal } from "@angular/core";
 import { rulesFromOpenApi } from "validonce/openapi";
-import { withRules } from "validonce/zod";
-import { api, baseSchema, messages, SchemaStore, SignupForm } from "./signup-form";
+import { api, RulesStore, SignupForm } from "./signup-form";
 
 const proxied = api.startsWith("/");
 const port = proxied ? "" : new URL(api).port;
@@ -24,7 +23,7 @@ const openapiPath =
       @if (loadError(); as err) {
         <p class="error">{{ err }}</p>
       }
-      @if (store.schema()) {
+      @if (store.rules()) {
         <app-signup-form />
       } @else if (!loadError()) {
         <p>Loading rules…</p>
@@ -40,7 +39,7 @@ export class App {
   protected readonly backend = backend;
   protected readonly api = api;
   protected readonly loadError = signal<string | null>(null);
-  protected readonly store = inject(SchemaStore);
+  protected readonly store = inject(RulesStore);
 
   constructor() {
     fetch(`${api}${openapiPath}`)
@@ -48,7 +47,7 @@ export class App {
       .then((doc: unknown) => {
         const rules = rulesFromOpenApi(doc, "Signup");
         if (!rules) throw new Error("no x-validonce rules for Signup");
-        this.store.schema.set(withRules(baseSchema, rules, { messages }));
+        this.store.rules.set(rules);
       })
       .catch((e: unknown) => this.loadError.set(String(e)));
   }
