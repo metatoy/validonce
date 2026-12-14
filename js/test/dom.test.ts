@@ -101,11 +101,15 @@ describe("attachRules", () => {
     const err = document.getElementById(id) as HTMLElement;
     expect(err.textContent).toBe("Company is required");
     expect(err.hidden).toBe(false);
+    expect(err.style.cssText).toBe("");
     expect(err.getAttribute("aria-live")).toBe("polite");
     input(form, "company", "Example Co");
     expect(company.validationMessage).toBe("");
     expect(company.hasAttribute("aria-invalid")).toBe(false);
-    expect(err.hidden).toBe(true);
+    // A created slot is never `hidden`: it stays rendered, visually hidden while empty.
+    expect(err.hidden).toBe(false);
+    expect(err.textContent).toBe("");
+    expect(err.style.cssText).not.toBe("");
   });
 
   it("uses an existing [data-validonce-error] element", () => {
@@ -718,5 +722,65 @@ describe("group rules", () => {
     expect(fs.getAttribute("aria-describedby")).toBe(`hint ${id}`);
     a.detach();
     expect(fs.getAttribute("aria-describedby")).toBe("hint");
+  });
+});
+
+describe("error slot rendering and late controls", () => {
+  it("an author slot keeps toggling hidden and detach restores it exactly", () => {
+    const form = build();
+    const p = document.createElement("p");
+    p.setAttribute("data-validonce-error", "company");
+    p.hidden = true;
+    p.textContent = "orig";
+    field(form, "company").closest("label")?.after(p);
+    const a = attachRules(form, rules, { messages, reveal: "input" });
+    input(form, "plan", "pro");
+    expect(p.hidden).toBe(false);
+    expect(p.style.cssText).toBe("");
+    a.detach();
+    expect(p.hidden).toBe(true);
+    expect(p.textContent).toBe("orig");
+    expect(p.hasAttribute("id")).toBe(false);
+    expect(p.hasAttribute("aria-live")).toBe(false);
+  });
+
+  it("detach removes a created slot", () => {
+    const form = build();
+    const a = attachRules(form, rules, { messages, reveal: "input" });
+    input(form, "plan", "pro");
+    expect(form.querySelectorAll("[data-validonce-error]").length).toBe(1);
+    a.detach();
+    expect(form.querySelectorAll("[data-validonce-error]").length).toBe(0);
+  });
+
+  it("marks a control added after attach without waiting for input", async () => {
+    const form = build();
+    const company = field(form, "company");
+    company.closest("label")?.remove();
+    const a = attachRules(form, rules, { messages });
+    input(form, "plan", "pro");
+    const late = document.createElement("input");
+    late.name = "company";
+    form.append(late);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(late.getAttribute("aria-required")).toBe("true");
+    a.detach();
+    expect(late.hasAttribute("aria-required")).toBe(false);
+    const again = document.createElement("input");
+    again.name = "company";
+    form.append(again);
+    await new Promise((r) => setTimeout(r, 0));
+    expect(again.hasAttribute("aria-required")).toBe(false);
+  });
+
+  it("does nothing where MutationObserver is undefined", () => {
+    const form = build();
+    vi.stubGlobal("MutationObserver", undefined);
+    try {
+      const a = attachRules(form, rules, { messages });
+      a.detach();
+    } finally {
+      vi.unstubAllGlobals();
+    }
   });
 });
