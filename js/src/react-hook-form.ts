@@ -88,7 +88,7 @@ export function changedField(
   return found;
 }
 
-const ZWSP = "​";
+const ZWSP = "\u200B";
 
 /**
  * The status text for a new announcement. A screen reader speaks a live region

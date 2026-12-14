@@ -493,6 +493,41 @@ describe("reveal timing", () => {
     expect(field(form, "company").getAttribute("aria-invalid")).toBe("true");
     expect(slot(form, "company")?.textContent).toBe("Company is required");
   });
+
+  it("keeps a server error when the user only leaves the field, clears it on an edit", () => {
+    const form = build();
+    const a = attachRules(form, rules, { messages });
+    a.applyServerErrors({
+      validonce: [
+        {
+          path: ["company"],
+          ruleId: "S.company",
+          key: "rules.company_required",
+          params: {},
+        },
+      ],
+    });
+    blur(form, "company");
+    expect(slot(form, "company")?.textContent).toBe("Company is required");
+    expect(field(form, "company").getAttribute("aria-invalid")).toBe("true");
+    // Another field's edit does not clear it either.
+    input(form, "plan", "free");
+    expect(slot(form, "company")?.textContent).toBe("Company is required");
+    // Editing the field itself hands it back to the client rules.
+    input(form, "company", "Acme");
+    expect(field(form, "company").hasAttribute("aria-invalid")).toBe(false);
+    a.detach();
+  });
+
+  it("gives generated error elements id-safe ids", () => {
+    const form = build();
+    const a = attachRules(form, rules, { messages });
+    input(form, "plan", "pro");
+    a.validate();
+    const id = field(form, "company").getAttribute("aria-describedby") ?? "";
+    expect(id).toMatch(/^[A-Za-z0-9_-]+( [A-Za-z0-9_-]+)*$/);
+    a.detach();
+  });
 });
 
 describe("required state", () => {

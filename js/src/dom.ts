@@ -6,6 +6,7 @@
 
 import {
   createRequiredTracker,
+  errorId,
   type Labels,
   type Reveal,
   statusProps,
@@ -249,6 +250,8 @@ export function attachRules(
   let counter = 0;
   const revealMode: Reveal = options.reveal ?? "blur";
   const touched = new Set<string>();
+  // Fields showing a server error: kept until the user edits that field (a blur alone must not clear it).
+  const serverHeld = new Set<string>();
   let submitted = false;
   const marks = new Map<Control, Marks>();
   const groupTokens = new Map<Element, string[]>();
@@ -326,7 +329,7 @@ export function attachRules(
       hadId: el.id !== "",
       liveSet: el.hasAttribute("aria-live"),
     };
-    if (!el.id) el.id = `validonce-error-${name}-${++counter}`;
+    if (!el.id) el.id = `${errorId(name)}-${++counter}`;
     if (!slot.liveSet) el.setAttribute("aria-live", "polite");
     const tokens = (c.getAttribute("aria-describedby") ?? "")
       .split(/\s+/)
@@ -499,6 +502,7 @@ export function attachRules(
     submitted = true;
     const errors = evaluateNow();
     clearAll();
+    serverHeld.clear();
     for (const [name, text] of Object.entries(errors)) show(name, text);
     return { valid: Object.keys(errors).length === 0, errors };
   }
@@ -509,6 +513,7 @@ export function attachRules(
     clearAll();
     for (const [name, text] of Object.entries(errors)) {
       touched.add(name);
+      serverHeld.add(name);
       show(name, text);
     }
     return errors;
@@ -517,8 +522,10 @@ export function attachRules(
   // Re-check one field and the fields whose rules read it; leave the rest as they are.
   function recheck(name: string): void {
     const errors = evaluateNow();
-    for (const n of [name, ...(deps[name] ?? [])])
+    for (const n of [name, ...(deps[name] ?? [])]) {
+      if (serverHeld.has(n)) continue;
       show(n, revealedNow(n) ? (errors[n] ?? null) : null);
+    }
   }
 
   function fieldOf(e: Event): string {
@@ -531,6 +538,7 @@ export function attachRules(
   function onInput(e: Event): void {
     const name = fieldOf(e);
     if (!name) return;
+    serverHeld.delete(name);
     updateRequired(name);
     recheck(name);
   }
