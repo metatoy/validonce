@@ -1,0 +1,161 @@
+{
+  "id": "tanstack-form",
+  "name": "validonce tanstack-form (Signup) - TanStack Form + zod + validonce/zod",
+  "url": "http://127.0.0.1:5313/",
+  "form": "form",
+  "fields": {
+    "plan": {
+      "selector": "[data-testid=plan]",
+      "validValue": "free",
+      "label": "Plan",
+      "kind": "select"
+    },
+    "company": {
+      "selector": "[data-testid=company]",
+      "validValue": "",
+      "label": "Company",
+      "kind": "text"
+    },
+    "email": {
+      "selector": "[data-testid=email]",
+      "validValue": "ada@example.test",
+      "label": "Email",
+      "kind": "text"
+    },
+    "start": {
+      "selector": "[data-testid=start]",
+      "validValue": "2026-03-10",
+      "label": "Start date",
+      "kind": "date"
+    },
+    "end": {
+      "selector": "[data-testid=end]",
+      "validValue": "",
+      "label": "End date",
+      "kind": "date"
+    },
+    "quantity": {
+      "selector": "[data-testid=quantity]",
+      "validValue": "1",
+      "label": "Quantity",
+      "kind": "number"
+    }
+  },
+  "required": [
+    "plan",
+    "email",
+    "start",
+    "quantity"
+  ],
+  "conditional": {
+    "description": "Plan = pro makes Company required (rule Signup.required_when.company)",
+    "trigger": [
+      {
+        "select": "[data-testid=plan]",
+        "value": "pro"
+      }
+    ],
+    "target": "company",
+    "undo": [
+      {
+        "select": "[data-testid=plan]",
+        "value": "free"
+      }
+    ]
+  },
+  "invalid": [
+    {
+      "name": "end before start",
+      "steps": [
+        {
+          "fill": "[data-testid=start]",
+          "value": "2026-03-10"
+        },
+        {
+          "fill": "[data-testid=end]",
+          "value": "2026-03-01"
+        }
+      ],
+      "expectInvalid": [
+        "end"
+      ]
+    },
+    {
+      "name": "quantity zero",
+      "steps": [
+        {
+          "fill": "[data-testid=quantity]",
+          "value": "0"
+        }
+      ],
+      "expectInvalid": [
+        "quantity"
+      ]
+    },
+    {
+      "name": "pro plan without company",
+      "steps": [
+        {
+          "select": "[data-testid=plan]",
+          "value": "pro"
+        },
+        {
+          "fill": "[data-testid=company]",
+          "value": ""
+        }
+      ],
+      "expectInvalid": [
+        "company"
+      ]
+    },
+    {
+      "name": "missing email",
+      "steps": [
+        {
+          "fill": "[data-testid=email]",
+          "value": ""
+        }
+      ],
+      "expectInvalid": [
+        "email"
+      ]
+    }
+  ],
+  "submit": "[data-testid=submit]",
+  "serverError": {
+    "description": "'Skip browser checks' sends the form to the stub, which answers 422 with the same rules",
+    "enable": [
+      {
+        "check": "[data-testid=skip-client]"
+      }
+    ],
+    "steps": [
+      {
+        "select": "[data-testid=plan]",
+        "value": "pro"
+      },
+      {
+        "fill": "[data-testid=company]",
+        "value": ""
+      },
+      {
+        "fill": "[data-testid=start]",
+        "value": "2026-03-10"
+      },
+      {
+        "fill": "[data-testid=end]",
+        "value": "2026-03-01"
+      },
+      {
+        "fill": "[data-testid=quantity]",
+        "value": "0"
+      }
+    ],
+    "expectInvalid": [
+      "company",
+      "end",
+      "quantity"
+    ]
+  },
+  "stepsFormat": "steps: fill|select|check|uncheck|click|press|blur|waitFor; selectors are Playwright selector strings"
+}

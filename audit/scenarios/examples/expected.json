@@ -1,0 +1,92 @@
+{
+  "react-form": {
+    "V1": "pass",
+    "V2": "pass",
+    "V3": "pass",
+    "V4": "pass",
+    "V5": "pass",
+    "V6": "pass",
+    "V9": "pass"
+  },
+  "tanstack-form": {
+    "V1": "pass",
+    "V2": "pass",
+    "V3": "pass",
+    "V4": "fail",
+    "V5": "pass",
+    "V6": "pass",
+    "V9": "pass"
+  },
+  "dom-form": {
+    "V1": "fail",
+    "V2": "fail",
+    "V3": "fail",
+    "V4": "fail",
+    "V5": "pass",
+    "V6": "pass",
+    "V9": "pass"
+  },
+  "vue-form": {
+    "V1": "pass",
+    "V2": "pass",
+    "V3": "pass",
+    "V4": "pass",
+    "V5": "pass",
+    "V6": "pass",
+    "V9": "pass"
+  },
+  "angular-form": {
+    "V1": "pass",
+    "V2": "pass",
+    "V3": "pass",
+    "V4": "pass",
+    "V5": "pass",
+    "V6": "pass",
+    "V9": "pass"
+  },
+  "frame-react": {
+    "V1": "pass",
+    "V2": "pass",
+    "V3": "pass",
+    "V4": "pass",
+    "V5": "pass",
+    "V6": "fail",
+    "V9": "pass"
+  },
+  "frame-vue": {
+    "V1": "pass",
+    "V2": "pass",
+    "V3": "pass",
+    "V4": "fail",
+    "V5": "pass",
+    "V6": "fail",
+    "V9": "pass"
+  },
+  "frame-dom": {
+    "V1": "pass",
+    "V2": "fail",
+    "V3": "fail",
+    "V4": "fail",
+    "V5": "pass",
+    "V6": "fail",
+    "V9": "pass"
+  },
+  "frame-angular": {
+    "V1": "pass",
+    "V2": "pass",
+    "V3": "pass",
+    "V4": "pass",
+    "V5": "pass",
+    "V6": "fail",
+    "V9": "pass"
+  },
+  "frame-tanstack": {
+    "V1": "pass",
+    "V2": "pass",
+    "V3": "pass",
+    "V4": "fail",
+    "V5": "pass",
+    "V6": "fail",
+    "V9": "pass"
+  }
+}
