@@ -1,24 +1,24 @@
 <!-- SPDX-License-Identifier: Apache-2.0 -->
 <!-- Copyright 2026 Metatoy LLC -->
-<form novalidate (submit)="submit($event)">
+<form novalidate [formGroup]="form" [validonceForm]="ruleList()" [validonceOptions]="a11y" (ngSubmit)="submit()">
     <div class="field">
       <label>
         {{ labels.email }}
-        <input type="text" [formField]="f.email" (input)="edited('email')" data-testid="field-email" [attr.aria-invalid]="entries().email.length ? true : null" aria-describedby="error-wrap-email" />
+        <input type="text" formControlName="email" validonceField (blur)="blurred('email')" (input)="edited()" data-testid="field-email" />
       </label>
       <app-field-errors name="email" [entries]="entries().email" />
     </div>
     <div class="field">
       <label>
         {{ labels.phone }}
-        <input type="text" [formField]="f.phone" (input)="edited('phone')" data-testid="field-phone" [attr.aria-invalid]="entries().phone.length ? true : null" aria-describedby="error-wrap-phone" />
+        <input type="text" formControlName="phone" validonceField (blur)="blurred('phone')" (input)="edited()" data-testid="field-phone" />
       </label>
       <app-field-errors name="phone" [entries]="entries().phone" />
     </div>
     <div class="field">
       <label>
         {{ labels.street }}
-        <input type="text" [formField]="f.street" (input)="edited('street')" data-testid="field-street" [attr.aria-invalid]="entries().street.length ? true : null" aria-describedby="error-wrap-street" />
+        <input type="text" formControlName="street" validonceField (blur)="blurred('street')" (input)="edited()" data-testid="field-street" />
       </label>
       <app-field-errors name="street" [entries]="entries().street" />
     </div>
@@ -26,14 +26,14 @@
     <div class="field">
       <label>
         {{ labels.city }}
-        <input type="text" [formField]="f.city" (input)="edited('city')" data-testid="field-city" [attr.aria-invalid]="entries().city.length ? true : null" aria-describedby="error-wrap-city" />
+        <input type="text" formControlName="city" validonceField (blur)="blurred('city')" (input)="edited()" data-testid="field-city" />
       </label>
       <app-field-errors name="city" [entries]="entries().city" />
     </div>
     <div class="field">
       <label>
         {{ labels.postalCode }}
-        <input type="text" [formField]="f.postalCode" (input)="edited('postalCode')" data-testid="field-postalCode" [attr.aria-invalid]="entries().postalCode.length ? true : null" aria-describedby="error-wrap-postalCode" />
+        <input type="text" formControlName="postalCode" validonceField (blur)="blurred('postalCode')" (input)="edited()" data-testid="field-postalCode" />
       </label>
       <app-field-errors name="postalCode" [entries]="entries().postalCode" />
     </div>
@@ -41,7 +41,7 @@
   <div class="field">
     <label>
       {{ labels.country }}
-      <select [formField]="f.country" (change)="edited('country')" data-testid="field-country" [attr.aria-invalid]="entries().country.length ? true : null" aria-describedby="error-wrap-country">
+      <select formControlName="country" validonceField (blur)="blurred('country')" (change)="edited()" data-testid="field-country">
         @for (c of countries; track c.value) {
           <option [value]="c.value">{{ c.label }}</option>
         }
@@ -53,14 +53,14 @@
     <div class="field">
       <label>
         {{ labels.availableFrom }}
-        <input type="date" [formField]="f.availableFrom" (input)="edited('availableFrom')" data-testid="field-availableFrom" [attr.aria-invalid]="entries().availableFrom.length ? true : null" aria-describedby="error-wrap-availableFrom" />
+        <input type="date" formControlName="availableFrom" validonceField (blur)="blurred('availableFrom')" (input)="edited()" data-testid="field-availableFrom" />
       </label>
       <app-field-errors name="availableFrom" [entries]="entries().availableFrom" />
     </div>
     <div class="field">
       <label>
         {{ labels.availableTo }}
-        <input type="date" [formField]="f.availableTo" (input)="edited('availableTo')" data-testid="field-availableTo" [attr.aria-invalid]="entries().availableTo.length ? true : null" aria-describedby="error-wrap-availableTo" />
+        <input type="date" formControlName="availableTo" validonceField (blur)="blurred('availableTo')" (input)="edited()" data-testid="field-availableTo" />
       </label>
       <app-field-errors name="availableTo" [entries]="entries().availableTo" />
     </div>

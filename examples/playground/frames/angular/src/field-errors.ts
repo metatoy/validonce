@@ -2,12 +2,14 @@
 // Copyright 2026 Metatoy LLC
 
 import { Component, computed, input, signal } from "@angular/core";
+import { ValidonceErrorDirective } from "validonce/angular";
 import type { Entry } from "validonce-playground-frame-shared";
 
 @Component({
   selector: "app-field-errors",
+  imports: [ValidonceErrorDirective],
   template: `
-    <div class="errors" [id]="'error-wrap-' + name()" [hidden]="!first()">
+    <div class="errors" [validonceError]="name()" [hidden]="!first()">
       <div class="line">
         <span [attr.data-testid]="'error-' + name()">{{ first()?.text }}</span>
         @if (first()?.server) {
