@@ -17,6 +17,7 @@ import {
   requiredNow,
   revealed,
   statusProps,
+  ruleControlledFields,
   withAlwaysRequired,
 } from "validonce/a11y";
 import type { RulesLike } from "validonce/deps";
@@ -44,7 +45,12 @@ function text(error: unknown): string | undefined {
  */
 export function useA11y(rules: RulesLike, form: FormSnapshot, options?: A11yOptions): A11yApi {
   const { required, groups } = useMemo(
-    () => withAlwaysRequired(requiredNow(rules, form.values), options?.required),
+    () =>
+      withAlwaysRequired(
+        requiredNow(rules, form.values),
+        options?.required,
+        ruleControlledFields(rules),
+      ),
     [rules, form.values, options?.required],
   );
 

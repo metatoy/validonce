@@ -186,12 +186,34 @@ export function requiredNow(
  * `state` with the always-required names added to `required` (sorted, no duplicates).
  * Returns `state` itself when `always` is empty or adds nothing.
  */
+/**
+ * Fields whose requiredness a rule decides: the target of a `required_when`, and every
+ * member of an `all_or_none`, `at_least_one_of` or `exactly_one_of`. Server-only rules
+ * count too: the server still applies them.
+ */
+export function ruleControlledFields(rules: RulesLike): Set<string> {
+  const out = new Set<string>();
+  for (const rule of rulesOf(rules)) {
+    if (rule.kind === "required_when") out.add(rule.field);
+    else if (rule.kind !== "compare") for (const f of rule.fields) out.add(f);
+  }
+  return out;
+}
+
+/**
+ * Adds always-required fields to a required state. A field a rule controls is left
+ * out even when listed: some servers list every non-nullable field in the schema's
+ * `required` (ASP.NET does for a non-nullable string), but a rule such as "company is
+ * required when the plan is Pro" is what decides it.
+ */
 export function withAlwaysRequired(
   state: RequiredState,
   always: readonly string[] | undefined,
+  controlled?: ReadonlySet<string>,
 ): RequiredState {
   if (always === undefined || always.length === 0) return state;
-  const merged = [...new Set([...state.required, ...always])].sort();
+  const extra = controlled ? always.filter((f) => !controlled.has(f)) : always;
+  const merged = [...new Set([...state.required, ...extra])].sort();
   if (merged.length === state.required.length) return state;
   return { ...state, required: merged };
 }
@@ -282,6 +304,7 @@ export function createRequiredTracker(
       const state = withAlwaysRequired(
         requiredNow(active, data),
         options?.required,
+        ruleControlledFields(active),
       );
       let announcement = "";
       if (last !== undefined && options?.announceRequired !== false) {

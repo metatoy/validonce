@@ -75,3 +75,42 @@ test("requiredFromOpenApi reads the schema's own required list", () => {
   expect(requiredFromOpenApi(d, "Missing")).toEqual([]);
   expect(requiredFromOpenApi({}, "A")).toEqual([]);
 });
+
+test("requiredFromOpenApi leaves out fields a rule decides (ASP.NET lists non-nullable strings)", () => {
+  const d = {
+    components: {
+      schemas: {
+        Signup: {
+          type: "object",
+          required: ["email", "plan", "company", "street", "city"],
+          properties: {
+            email: {},
+            plan: {},
+            company: {},
+            street: {},
+            city: {},
+          },
+          "x-validonce": {
+            version: 1,
+            rules: [
+              {
+                id: "company_on_pro",
+                kind: "required_when",
+                field: "company",
+                when: { eq: { field: "plan", value: "pro" } },
+                message: { key: "rules.company_on_pro" },
+              },
+              {
+                id: "address",
+                kind: "all_or_none",
+                fields: ["street", "city"],
+                message: { key: "rules.address" },
+              },
+            ],
+          },
+        },
+      },
+    },
+  };
+  expect(requiredFromOpenApi(d, "Signup")).toEqual(["email", "plan"]);
+});

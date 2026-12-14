@@ -172,17 +172,20 @@ describe("useValidonceA11y helpers", () => {
   test("always-required fields come from the live options, merged and never announced", () => {
     const ref = {
       current: {
-        required: ["email", "company"],
+        required: ["start", "company"],
         labels: { company: "Company" },
       },
     };
     const tracker = createRequiredTracker(a11yRules, liveOptions(ref));
     const base = { plan: "free", region: "eu" };
-    expect(tracker.update(base).state.required).toEqual(["company", "email"]);
+    // company is listed, but a rule decides it: only start is always required.
+    expect(tracker.update(base).state.required).toEqual(["start"]);
     expect(tracker.update({ ...base, plan: "pro" }, "plan").announcement).toBe(
-      "",
+      "Company is now required.",
     );
-    expect(tracker.update(base, "plan").announcement).toBe("");
+    expect(tracker.update(base, "plan").announcement).toBe(
+      "Company is no longer required.",
+    );
     expect(
       withAlwaysRequired(requiredNow(a11yRules, base), ["email"]).required,
     ).toEqual(["email"]);

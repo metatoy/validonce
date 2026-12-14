@@ -15,6 +15,7 @@ import {
   type Reveal,
   requiredNow,
   revealed,
+  ruleControlledFields,
   statusProps,
   withAlwaysRequired,
 } from "./a11y";
@@ -262,7 +263,12 @@ export function useValidonceA11y(
   // biome-ignore lint/correctness/useExhaustiveDependencies: alwaysKey is the content of options.required
   const always = useMemo(() => options?.required, [alwaysKey]);
   const state = useMemo(
-    () => withAlwaysRequired(requiredNow(rules, data), always),
+    () =>
+      withAlwaysRequired(
+        requiredNow(rules, data),
+        always,
+        ruleControlledFields(rules),
+      ),
     [rules, data, always],
   );
 

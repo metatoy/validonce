@@ -11,6 +11,7 @@ import {
   requiredChanges,
   requiredNow,
   revealed,
+  ruleControlledFields,
   statusProps,
 } from "../src/a11y";
 import type { Rule } from "../src/index";
@@ -205,15 +206,20 @@ describe("always-required fields", () => {
     expect(first.announcement).toBe("");
   });
 
-  it("are never announced, and stay required when a rule stops requiring them", () => {
+  it("are never announced; a rule decides a field it controls even when listed", () => {
     const tracker = createRequiredTracker(rules, {
       required: ["company", "email"],
       labels,
     });
-    tracker.update({ plan: "free" });
-    expect(tracker.update({ plan: "pro" }, "plan").announcement).toBe("");
-    expect(tracker.update({ plan: "free" }, "plan").announcement).toBe("");
-    expect(tracker.current().required).toEqual(["company", "email"]);
+    expect(tracker.update({ plan: "free" }).state.required).toEqual(["email"]);
+    // company is listed, but the company_on_pro rule decides it, so it is announced as a rule change.
+    expect(tracker.update({ plan: "pro" }, "plan").announcement).toBe(
+      "Company is now required.",
+    );
+    expect(tracker.update({ plan: "free" }, "plan").announcement).toBe(
+      "Company is no longer required.",
+    );
+    expect(tracker.current().required).toEqual(["email"]);
   });
 
   it("still announce a rule-required field that is not always required", () => {
@@ -225,5 +231,27 @@ describe("always-required fields", () => {
     expect(tracker.update({ plan: "pro" }, "plan").announcement).toBe(
       "Company is now required.",
     );
+  });
+});
+
+describe("always-required fields and rules", () => {
+  it("never marks a rule-controlled field as always required", () => {
+    const tracker = createRequiredTracker(rules, {
+      required: ["email", "company"],
+    });
+    expect(tracker.update({ plan: "free" }).state.required).toEqual(["email"]);
+    expect(tracker.update({ plan: "pro" }, "plan").state.required).toEqual([
+      "company",
+      "email",
+    ]);
+  });
+
+  it("names the fields rules decide", () => {
+    expect([...ruleControlledFields(rules)].sort()).toEqual([
+      "city",
+      "company",
+      "street",
+      "tax_id",
+    ]);
   });
 });
