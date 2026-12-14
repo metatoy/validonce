@@ -216,10 +216,14 @@ export function App() {
         label.check { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
         input, select { padding: .4rem; font: inherit; }
         button { background: #4f7a17; color: #fff; border: 0; padding: .6rem; font: inherit; cursor: pointer; }
-        .error { color: #9b2c1d; margin: 0; }
+        .error { color: #9b2c1d; margin: 0; min-height: 1.4em; }
+        /* An error is hidden until the field is left. Keep its space, so showing it on blur does not
+           move the controls below: a click that started on Submit would land on the form and
+           submit nothing. */
         /* A control the rules require for the current values gets a marker. */
         [data-validonce-required] { border: 1px solid #9b2c1d; border-left-width: 5px; }
         [hidden] { display: none; }
+        .error[hidden] { display: block; visibility: hidden; }
       `}</style>
     </main>
   );
