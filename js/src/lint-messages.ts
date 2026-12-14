@@ -44,10 +44,14 @@ function normalise(text: string): string {
     .replace(/[\s.!?,;:…]+$/u, "");
 }
 
-const genericSet: ReadonlySet<string> = new Set([
-  ...GENERIC_TEXTS,
-  ...Object.values(defaultMessages).map(normalise),
-]);
+// Built on first use, not at import: messages.ts re-exports this module, so
+// `defaultMessages` may not be initialised yet while the modules load.
+function genericTexts(): ReadonlySet<string> {
+  return new Set([
+    ...GENERIC_TEXTS,
+    ...Object.values(defaultMessages).map(normalise),
+  ]);
+}
 
 function wordCount(text: string): number {
   return text.split(/\s+/u).filter((w) => w !== "").length;
@@ -79,6 +83,7 @@ export function lintMessages(
 ): MessageProblem[] {
   const problems: MessageProblem[] = [];
   if (catalog === undefined) return problems;
+  const generic = genericTexts();
   for (const rule of rules) {
     const key = rule.message.key;
     const text = Object.hasOwn(catalog, key) ? catalog[key] : undefined;
@@ -90,7 +95,7 @@ export function lintMessages(
         key,
         message: `Rule "${rule.id}": the catalog has no text for "${key}", so users will see the generic default. Add a message that says how to fix the problem.`,
       });
-    } else if (genericSet.has(normalise(text)) || wordCount(text) < 3) {
+    } else if (generic.has(normalise(text)) || wordCount(text) < 3) {
       problems.push({
         severity: "warning",
         code: "message_generic",
