@@ -4,7 +4,15 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { describe, expect, test } from "vitest";
 import { z } from "zod";
-import { dependentFields, registerDeps } from "../src/react-hook-form";
+import { createRequiredTracker } from "../src/a11y";
+import {
+  changedField,
+  dependentFields,
+  fieldStateOf,
+  nextStatusText,
+  registerDeps,
+  watchedFields,
+} from "../src/react-hook-form";
 import type { Rule } from "../src/types";
 import { withRules } from "../src/zod";
 
@@ -102,4 +110,140 @@ test("resolver reports exactly the paths deps re-check", async () => {
   const reported = new Set(Object.values(dependentFields(rules)).flat());
   expect(errors).toEqual(["company", "email", "end"]);
   for (const e of errors) expect(reported.has(e)).toBe(true);
+});
+
+describe("useValidonceA11y helpers", () => {
+  const a11yRules: Rule[] = [
+    ...rules.filter((r) => r.id !== "S.server"),
+    {
+      id: "S.server_only.secret",
+      kind: "required_when",
+      field: "secret",
+      when: { eq: { field: "mode", value: "x" } },
+      message: { key: "k9" },
+      server_only: true,
+    },
+  ];
+
+  test("watchedFields lists only fields client-side rules read", () => {
+    const names = watchedFields(a11yRules);
+    expect(names).toEqual(
+      [
+        "company",
+        "email",
+        "end",
+        "fax",
+        "phone",
+        "plan",
+        "region",
+        "start",
+      ].sort(),
+    );
+    expect(names).not.toContain("secret");
+    expect(names).not.toContain("mode");
+    expect(watchedFields({ rules: a11yRules })).toEqual(names);
+  });
+
+  test("changedField names a single changed field", () => {
+    const names = ["a", "b", "c"];
+    expect(changedField(names, [1, 2, 3], [1, 9, 3])).toBe("b");
+    expect(changedField(names, [1, 2, 3], [1, 2, 3])).toBeUndefined();
+    expect(changedField(names, [1, 2, 3], [0, 9, 3])).toBeUndefined();
+  });
+
+  test("required state and announcement from the tracker", () => {
+    const tracker = createRequiredTracker(a11yRules, {
+      labels: { company: "Company" },
+    });
+    const base = { plan: "free", region: "eu" };
+    expect(tracker.update(base).announcement).toBe("");
+    const pro = tracker.update({ ...base, plan: "pro" }, "plan");
+    expect(pro.state.required).toContain("company");
+    expect(pro.announcement).toBe("Company is now required.");
+    const back = tracker.update(base, "plan");
+    expect(back.announcement).toBe("Company is no longer required.");
+  });
+
+  test("an unrelated field announces nothing", () => {
+    const tracker = createRequiredTracker(a11yRules, {
+      labels: { company: "Company" },
+    });
+    const base = { plan: "pro", region: "eu" };
+    tracker.update(base);
+    expect(
+      tracker.update({ ...base, start: "2026-01-01" }, "start").announcement,
+    ).toBe("");
+  });
+
+  test("nextStatusText re-announces the same sentence", () => {
+    const s = "Company is now required.";
+    const first = nextStatusText("", s);
+    expect(first).toBe(s);
+    const second = nextStatusText(first, s);
+    expect(second).not.toBe(first);
+    expect(second.replace("​", "")).toBe(s);
+    expect(nextStatusText(second, s)).toBe(s);
+    expect(nextStatusText(first, "")).toBe(first);
+  });
+
+  const err = { type: "required", message: "Company is required" };
+  const base = { name: "company", required: true, error: err };
+
+  test("blur reveal: hidden before touch, shown after touch or submit", () => {
+    const before = fieldStateOf({
+      ...base,
+      touched: undefined,
+      submitted: false,
+    });
+    expect(before.invalid).toBe(false);
+    expect(before.message).toBeUndefined();
+    expect(before.required).toBe(true);
+    expect(
+      fieldStateOf({ ...base, touched: true, submitted: false }),
+    ).toMatchObject({
+      invalid: true,
+      message: "Company is required",
+      errorId: "validonce-error-company",
+    });
+    expect(
+      fieldStateOf({ ...base, touched: false, submitted: true }).invalid,
+    ).toBe(true);
+  });
+
+  test("input reveal shows at once; no error is never invalid", () => {
+    expect(
+      fieldStateOf({
+        ...base,
+        touched: false,
+        submitted: false,
+        reveal: "input",
+      }).invalid,
+    ).toBe(true);
+    expect(
+      fieldStateOf({
+        ...base,
+        error: undefined,
+        touched: true,
+        submitted: true,
+      }).invalid,
+    ).toBe(false);
+  });
+
+  test("server errors are revealed at once", () => {
+    const s = fieldStateOf({
+      ...base,
+      error: { type: "server", message: "Taken" },
+      touched: false,
+      submitted: false,
+    });
+    expect(s.invalid).toBe(true);
+    expect(s.message).toBe("Taken");
+  });
+
+  test("idPrefix is used", () => {
+    expect(
+      fieldStateOf({ ...base, touched: true, submitted: false, idPrefix: "x" })
+        .errorId,
+    ).toBe("x-company");
+  });
 });
