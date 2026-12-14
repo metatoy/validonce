@@ -67,7 +67,10 @@ describe("lintMessages", () => {
       "Fill in all of these fields, or none.",
     ]) {
       const p = lintMessages([rule("r", "k")], { k: text });
-      expect(p.map((x) => x.code), text).toEqual(["message_generic"]);
+      expect(
+        p.map((x) => x.code),
+        text,
+      ).toEqual(["message_generic"]);
     }
   });
 
@@ -82,7 +85,10 @@ describe("lintMessages", () => {
       "This value is not allowed here",
     ]) {
       const p = lintMessages([rule("r", "k")], { k: text });
-      expect(p.map((x) => x.code), text).toEqual(["message_generic"]);
+      expect(
+        p.map((x) => x.code),
+        text,
+      ).toEqual(["message_generic"]);
     }
   });
 

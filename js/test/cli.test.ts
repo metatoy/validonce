@@ -94,6 +94,146 @@ describe("extract", () => {
   });
 });
 
+describe("lint-messages", () => {
+  const rule = (id: string, key: string) => ({
+    id,
+    kind: "at_least_one_of",
+    fields: ["a", "b"],
+    message: { key },
+  });
+  const setup = (catalog: unknown) => {
+    const dir = tmp();
+    const rs = {
+      version: 1,
+      rules: [rule("A.one", "k1"), rule("A.two", "k2")],
+    };
+    const doc = join(dir, "doc.json");
+    const rulesFile = join(dir, "rules.json");
+    const cat = join(dir, "catalog.json");
+    writeFileSync(
+      doc,
+      JSON.stringify({
+        components: {
+          schemas: { A: { "x-validonce": rs }, B: { "x-validonce": rs } },
+        },
+      }),
+    );
+    writeFileSync(rulesFile, JSON.stringify({ A: rs }));
+    writeFileSync(cat, JSON.stringify(catalog));
+    return { doc, rulesFile, cat };
+  };
+
+  test("warns, counts, and still exits 0", () => {
+    const { doc, cat } = setup({ k1: "This field is required." });
+    const r = run([
+      "lint-messages",
+      "--rules",
+      doc,
+      "--messages",
+      cat,
+      "--schema",
+      "A",
+    ]);
+    expect(r.code).toBe(0);
+    expect(r.out).toContain("message_generic");
+    expect(r.out).toContain("message_missing");
+    expect(r.out.trimEnd().endsWith("2 warning(s)")).toBe(true);
+  });
+
+  test("a clean catalog prints a zero count", () => {
+    const { rulesFile, cat } = setup({
+      k1: "Enter a phone number or an email address.",
+      k2: "Enter at least one contact detail.",
+    });
+    const r = run(["lint-messages", "--rules", rulesFile, "--messages", cat]);
+    expect(r).toMatchObject({ code: 0, out: "0 warning(s)\n" });
+  });
+
+  test("--json prints the array; all schemas are linted without --schema", () => {
+    const { doc, cat } = setup({ k1: "Enter at least one contact detail." });
+    const r = run([
+      "lint-messages",
+      "--rules",
+      doc,
+      "--messages",
+      cat,
+      "--json",
+    ]);
+    expect(r.code).toBe(0);
+    const arr = JSON.parse(r.out) as {
+      schema: string;
+      code: string;
+      ruleId: string;
+    }[];
+    expect(arr.map((p) => [p.schema, p.ruleId, p.code])).toEqual([
+      ["A", "A.two", "message_missing"],
+      ["B", "A.two", "message_missing"],
+    ]);
+  });
+
+  test("usage and file errors exit 2, a miss exits 1", () => {
+    const { doc, cat, rulesFile } = setup({});
+    expect(run(["lint-messages"]).code).toBe(2);
+    expect(run(["lint-messages", "--rules", doc]).code).toBe(2);
+    expect(run(["lint-messages", "--messages", cat]).code).toBe(2);
+    expect(
+      run(["lint-messages", "--rules", doc, "--messages", cat, "--nope"]).code,
+    ).toBe(2);
+    expect(
+      run(["lint-messages", "--rules", doc, "--messages", cat, "extra"]).code,
+    ).toBe(2);
+    expect(
+      run([
+        "lint-messages",
+        "--rules",
+        join(tmp(), "x.json"),
+        "--messages",
+        cat,
+      ]).code,
+    ).toBe(2);
+    expect(
+      run([
+        "lint-messages",
+        "--rules",
+        doc,
+        "--messages",
+        join(tmp(), "x.json"),
+      ]).code,
+    ).toBe(2);
+    const bad = join(tmp(), "bad.json");
+    writeFileSync(bad, JSON.stringify(["x"]));
+    expect(run(["lint-messages", "--rules", doc, "--messages", bad]).code).toBe(
+      2,
+    );
+    expect(
+      run([
+        "lint-messages",
+        "--rules",
+        doc,
+        "--messages",
+        cat,
+        "--schema",
+        "Nope",
+      ]).code,
+    ).toBe(1);
+    const plain = join(tmp(), "plain.json");
+    writeFileSync(
+      plain,
+      JSON.stringify({ components: { schemas: { A: {} } } }),
+    );
+    expect(
+      run(["lint-messages", "--rules", plain, "--messages", cat]).code,
+    ).toBe(1);
+    expect(
+      run(["lint-messages", "--rules", rulesFile, "--messages", cat]).code,
+    ).toBe(0);
+  });
+
+  test("is in the help text", () => {
+    expect(run(["--help"]).out).toContain("validonce lint-messages");
+  });
+});
+
 describe("exit codes", () => {
   test("1 when no x-validonce", () => {
     const f = join(tmp(), "plain.json");

@@ -8,6 +8,8 @@ import { checkCommand, hashCommand } from "./cli-hash";
 import { collect, sortKeys } from "./collect";
 import { ruleSetHash } from "./hash";
 import { translateCrd, translateKubernetesOpenApi } from "./kubernetes";
+import { lintMessages } from "./lint-messages";
+import { parseRuleSet } from "./parse";
 import { type RuleSet, ValidonceFormatError } from "./types";
 import { type WrapStyle, wrap } from "./wrap";
 
@@ -25,6 +27,8 @@ Usage:
                  [--style auto|orval|kubb|hey-api] [--map <Name>=<export>]...
   validonce k8s <crd.json|openapi.json|-> [-o <file>] [--catalog <file>] [--report]
   validonce hash <openapi.json|URL|rules file> [--schema <Name>]... [--json]
+  validonce lint-messages --rules <openapi.json|rules file|-> --messages <catalog.json>
+                  [--schema <Name>]... [--json]
   validonce check --against <openapi.json|URL> --rules <validonce.gen.ts|rules file|openapi.json>
                   [--schema <Name>]... [--json]
 
@@ -58,6 +62,13 @@ hash prints the rule-set hash of each schema (sha256-<base64>), for a server's a
 client's Validonce-Rules header. check compares the hashes a client bundled (a validonce.gen.ts from
 wrap or a generator plugin, extract output, or another OpenAPI document) with the ones the server
 publishes, and fails when any schema is stale or missing: run it in CI against your API.
+
+lint-messages warns about rules whose users will see a missing or generic error message (WCAG 3.3.3,
+Error Suggestion): the catalog (rule message key to text) has no entry for the rule's key, or the text is
+a default such as "This field is required.", one of "invalid", "invalid value", "invalid input", "error",
+"required", "this field is required", "this value is not allowed here", "not allowed", or has fewer than
+three words. Prints one line per warning and a count (--json: the array). Warnings do not fail the
+command: it exits 0 unless the input is unusable.
 
 Exit codes: 0 done (check: every schema current), 1 no x-validonce found or wrap could not match (nothing is written),
 check found drift, 2 usage error or unreadable input.
@@ -94,6 +105,126 @@ function render(
     `export const hashes = ${JSON.stringify(hashes, null, 2)} as const;`,
     "",
   ].join("\n");
+}
+
+function lintMessagesCommand(
+  args: string[],
+  out: (s: string) => void,
+  err: (s: string) => void,
+  usage: (msg: string) => number,
+): number {
+  let rulesFile: string | undefined;
+  let messagesFile: string | undefined;
+  let json = false;
+  const schemas: string[] = [];
+  for (let i = 0; i < args.length; i++) {
+    const a = args[i] as string;
+    if (a === "-h" || a === "--help") {
+      out(HELP);
+      return 0;
+    }
+    if (a === "--json") json = true;
+    else if (a === "--rules" || a === "--messages" || a === "--schema") {
+      const v = args[++i];
+      if (v === undefined) return usage(`${a} needs a value`);
+      if (a === "--rules") rulesFile = v;
+      else if (a === "--messages") messagesFile = v;
+      else schemas.push(v);
+    } else if (a.startsWith("-") && a !== "-")
+      return usage(`unknown option "${a}"`);
+    else return usage(`unexpected argument "${a}"`);
+  }
+  if (rulesFile === undefined)
+    return usage(
+      "lint-messages needs --rules <OpenAPI document or rules file>",
+    );
+  if (messagesFile === undefined)
+    return usage("lint-messages needs --messages <catalog.json>");
+
+  const readJson = (file: string): unknown => {
+    try {
+      return JSON.parse(readFileSync(file === "-" ? 0 : file, "utf8"));
+    } catch (e) {
+      throw new Error(`cannot read ${file}: ${(e as Error).message}`);
+    }
+  };
+  let doc: unknown;
+  let catalog: unknown;
+  try {
+    doc = readJson(rulesFile);
+    catalog = readJson(messagesFile);
+  } catch (e) {
+    err(`validonce: ${(e as Error).message}\n`);
+    return 2;
+  }
+  if (
+    typeof catalog !== "object" ||
+    catalog === null ||
+    Array.isArray(catalog) ||
+    Object.values(catalog).some((v) => typeof v !== "string")
+  ) {
+    err(
+      `validonce: ${messagesFile} must be a JSON object of message key to text\n`,
+    );
+    return 2;
+  }
+
+  let sets: Record<string, RuleSet>;
+  try {
+    const d = doc as Record<string, unknown> | null;
+    if (
+      typeof d === "object" &&
+      d !== null &&
+      ("openapi" in d || "components" in d)
+    )
+      sets = collect(doc, schemas);
+    else if (typeof d === "object" && d !== null && Array.isArray(d.rules))
+      sets = { rules: parseRuleSet(d) };
+    else {
+      sets = {};
+      const { $schema: _ignored, ...rest } = (d ?? {}) as Record<
+        string,
+        unknown
+      >;
+      for (const name of Object.keys(rest).sort())
+        if (schemas.length === 0 || schemas.includes(name))
+          sets[name] = parseRuleSet(rest[name]);
+    }
+  } catch (e) {
+    if (e instanceof ValidonceFormatError) {
+      err(`validonce: invalid x-validonce in ${rulesFile}: ${e.message}\n`);
+      return 2;
+    }
+    throw e;
+  }
+  const missing = schemas.filter((s) => !Object.hasOwn(sets, s));
+  if (missing.length > 0) {
+    err(
+      `validonce: no x-validonce found for ${missing.join(", ")} in ${rulesFile}\n`,
+    );
+    return 1;
+  }
+  const names = Object.keys(sets);
+  if (names.length === 0) {
+    err(`validonce: no x-validonce found in ${rulesFile}\n`);
+    return 1;
+  }
+
+  const problems = names.flatMap((schema) =>
+    lintMessages(
+      (sets[schema] as RuleSet).rules,
+      catalog as Record<string, string>,
+    ).map((p) => ({ schema, ...p })),
+  );
+  if (json) out(`${JSON.stringify(problems, null, 2)}\n`);
+  else {
+    for (const p of problems)
+      out(
+        `warning ${p.code} ${names.length > 1 ? `${p.schema}: ` : ""}${p.message}\n`,
+      );
+    out(`${problems.length} warning(s)\n`);
+  }
+  return 0;
 }
 
 function wrapCommand(
@@ -318,6 +449,8 @@ export function main(
   }
   if (args[0] === "wrap") return wrapCommand(args.slice(1), out, err, usage);
   if (args[0] === "k8s") return k8sCommand(args.slice(1), out, err, usage);
+  if (args[0] === "lint-messages")
+    return lintMessagesCommand(args.slice(1), out, err, usage);
   if (args[0] === "hash") return hashCommand(args.slice(1), out, err, usage);
   if (args[0] === "check") return checkCommand(args.slice(1), out, err, usage);
   if (args[0] !== "extract") return usage(`unknown command "${args[0]}"`);
