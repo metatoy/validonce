@@ -172,6 +172,32 @@ The schema reads `live` on every check, so the next validation uses the new rule
 
 The Vue, Solid, Svelte and Angular adapters take the same form-level validators, so the same schema should work there. Only the React adapter is tested here.
 
+## Accessibility
+
+There is no TanStack Form adapter. The example has a short hook, `useA11y`, built on `validonce/a11y` and TanStack's own state; copy [useA11y.ts](../examples/tanstack-form/src/useA11y.ts) into your app and adjust it. Errors are shown once the field has lost focus (TanStack's `isBlurred`, set by `field.handleBlur`) or the form was submitted.
+
+<!-- from examples/tanstack-form/src/App.tsx -->
+```tsx
+const state = useStore(form.store, (s) => s);
+const a11y = useA11y(rules, state, {
+  idPrefix: "error",
+  labels: { company: "Company", end: "End date", quantity: "Quantity" },
+});
+```
+
+<!-- from examples/tanstack-form/src/App.tsx -->
+```tsx
+a11y: { ...a11y.field(name), onBlur: f.handleBlur },
+...
+<p {...a11y.error(name)} className="error" hidden={!message}>
+  {message}
+</p>
+```
+
+Pass `onBlur: f.handleBlur` on every control, or errors never become visible before a submit. Errors now appear after the user leaves a field (or submits), then update as they type. To keep the earlier as-you-type timing, pass `reveal: "input"`.
+
+Details, options and the WCAG criteria it helps you meet: [Accessible forms](accessibility.md). Working form: [examples/tanstack-form](../examples/tanstack-form/src/App.tsx).
+
 ## Migrate with an agent
 
 If the form's cross-field checks are Zod `refine` or `superRefine`, an agent can replace them with `withRules`. The [Zod guide](../skills/validonce-migrate/references/zod.md) maps each check. See [Migrating with an agent](agentic-migration.md).

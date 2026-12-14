@@ -108,6 +108,34 @@ if (!res.ok) {
 - VeeValidate 4 validates the whole schema and reads one field's errors from the result, so `validateField("end")` also runs the other rules. This is cheap for form-sized schemas.
 - `validonce/vue` imports `vue` (for `watch`); `vue` and `vee-validate` are optional peer dependencies of `validonce`.
 
+## Accessibility
+
+`useValidonceA11y` (from `validonce/vue`) takes the rules and the VeeValidate `useForm()` result. It gives each field its required state, error wiring, error timing and a status region.
+
+<!-- from examples/vue-form/src/SignupForm.vue -->
+```ts
+// Required state, error timing (after blur or a submit), aria wiring and the status region.
+// idPrefix "error" gives the error elements the ids error-company and so on.
+const a11y = useValidonceA11y(props.rules, form, {
+  idPrefix: "error",
+  labels: { plan: "Plan", company: "Company", email: "Email", start: "Start date", end: "End date", quantity: "Quantity" },
+  serverErrors,
+});
+
+const onValid = handleSubmit((v) => post(v), a11y.onInvalidSubmit);
+```
+
+<!-- from examples/vue-form/src/SignupForm.vue -->
+```vue
+<input v-bind="a11y.field('company')" />
+<p v-bind="a11y.error('company')" class="error">{{ a11y.state("company").message }}</p>
+<div v-bind="a11y.status.value.props" :style="visuallyHiddenStyle">{{ a11y.status.value.text }}</div>
+```
+
+Pass the 422's field errors as `serverErrors` and call `await a11y.focusFirstInvalid()` to show them at once and move focus. Errors now appear after the user leaves a field (or submits), then update as they type. To keep the earlier as-you-type timing, pass `reveal: "input"`.
+
+Details, options and the WCAG criteria it helps you meet: [Accessible forms](accessibility.md). Working form: [examples/vue-form](../examples/vue-form/src/SignupForm.vue).
+
 ## Migrate with an agent
 
 If the form's cross-field checks are in VeeValidate (a Zod or yup schema passed to `validationSchema`, or `defineRule`), an agent can replace them with `withRules`. The [VeeValidate guide](../skills/validonce-migrate/references/vee-validate.md) maps each check, `generate_code` with target `vue` writes the composable and a single-file component, and `suggest_client_wiring` with `frontend: "vue"` returns copy-ready snippets. These need `validonce-mcp` 0.2.0 or later. See [Migrating with an agent](agentic-migration.md).
