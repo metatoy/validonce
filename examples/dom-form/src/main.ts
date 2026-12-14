@@ -3,7 +3,7 @@
 
 import { attachRules, readForm } from "validonce/dom";
 import type { Catalog } from "validonce/messages";
-import { rulesFromOpenApi } from "validonce/openapi";
+import { requiredFromOpenApi, rulesFromOpenApi } from "validonce/openapi";
 import "./vo-text-field";
 
 const messages: Catalog = {
@@ -61,7 +61,11 @@ async function main(): Promise<void> {
     e.stopImmediatePropagation();
     void post();
   });
-  const attached = attachRules(form, rules, { messages });
+  const attached = attachRules(form, rules, {
+    messages,
+    // The fields the schema always requires (email, plan, ...), marked from the start.
+    required: requiredFromOpenApi(doc, "Signup"),
+  });
   // Runs after attachRules' handler: only a form that passed the client rules gets here.
   form.addEventListener("submit", (e) => {
     if (e.defaultPrevented) return;

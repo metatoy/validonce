@@ -27,7 +27,7 @@ import {
 } from "validonce-playground-frame-shared";
 import FieldErrors from "./FieldErrors.vue";
 
-const props = defineProps<{ rules: LiveRules; api: string }>();
+const props = defineProps<{ rules: LiveRules; api: string; required: string[] }>();
 // The LiveRules object stays the same when its rules are swapped; this counts the swaps.
 const version = ref(0);
 
@@ -47,7 +47,7 @@ watchDependents(form, props.rules);
 
 // Required state and the status region come from validonce; the error text and its reveal
 // timing stay with the shared entries view model below.
-const a11y = useValidonceA11y(props.rules, form, { labels: LABELS });
+const a11y = useValidonceA11y(props.rules, form, { labels: LABELS, required: props.required });
 
 const skipClient = ref(false);
 const saved = ref(false);

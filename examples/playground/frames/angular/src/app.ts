@@ -3,7 +3,7 @@
 
 import { Component, inject, signal } from "@angular/core";
 import type { LiveRules } from "validonce";
-import { rulesFromOpenApi } from "validonce/openapi";
+import { requiredFromOpenApi, rulesFromOpenApi } from "validonce/openapi";
 import {
   announceReady,
   applyTheme,
@@ -42,6 +42,7 @@ export class App {
         const rs = rulesFromOpenApi(doc, this.params.schema);
         if (!rs) throw new Error(`no x-validonce rules for ${this.params.schema}`);
         const live = holdRules(rs, this.params);
+        this.store.required.set(requiredFromOpenApi(doc, this.params.schema));
         this.store.rules.set(live);
         this.rules.set(live);
         announceReady("angular");

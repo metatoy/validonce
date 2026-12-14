@@ -36,6 +36,8 @@ export const api = (new URLSearchParams(window.location.search).get("api") ?? "/
 @Injectable({ providedIn: "root" })
 export class RulesStore {
   readonly rules = signal<RuleSet | null>(null);
+  /** The fields the schema always requires, from its OpenAPI `required` list. */
+  readonly required = signal<string[]>([]);
 }
 
 /** A field check that carries its own message (any error value with a string `message` is shown). */
@@ -59,6 +61,8 @@ export class SignupForm {
   /** Ids `error-company` and so on; labels for "Company is now required." */
   protected readonly a11y: ValidonceA11yOptions = {
     idPrefix: "error",
+    // Always required by the schema: marked from the start. Set before this form is created.
+    required: inject(RulesStore).required(),
     labels: {
       plan: "Plan",
       company: "Company",

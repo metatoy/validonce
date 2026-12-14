@@ -12,7 +12,7 @@ import { withRules } from "validonce/zod";
 import { z } from "zod";
 import { api } from "./api";
 
-const props = defineProps<{ rules: RuleSet }>();
+const props = defineProps<{ rules: RuleSet; required: string[] }>();
 
 const messages: Catalog = {
   "rules.company_required": "Company is required on the Pro plan",
@@ -56,6 +56,8 @@ const serverErrors = ref<Record<string, string>>({});
 // idPrefix "error" gives the error elements the ids error-company and so on.
 const a11y = useValidonceA11y(props.rules, form, {
   idPrefix: "error",
+  // The fields the schema always requires, marked from the start.
+  required: props.required,
   labels: { plan: "Plan", company: "Company", email: "Email", start: "Start date", end: "End date", quantity: "Quantity" },
   serverErrors,
 });

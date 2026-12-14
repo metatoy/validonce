@@ -57,6 +57,8 @@ import { FieldErrors } from "./field-errors";
 @Injectable({ providedIn: "root" })
 export class RulesStore {
   readonly rules = signal<LiveRules | null>(null);
+  /** The fields the schema always requires, from its OpenAPI `required` list. */
+  readonly required = signal<string[]>([]);
 }
 
 /** A field rule (email format, phone pattern) that carries its message. */
@@ -94,7 +96,11 @@ export class ContactForm {
   protected readonly labels = LABELS;
   protected readonly countries = COUNTRIES;
   /** Error wrappers keep the ids `error-wrap-<field>`; labels are for "Email is now required." */
-  protected readonly a11y: ValidonceA11yOptions = { idPrefix: "error-wrap", labels: LABELS };
+  protected readonly a11y: ValidonceA11yOptions = {
+    idPrefix: "error-wrap",
+    labels: LABELS,
+    required: this.store.required(),
+  };
   protected readonly skipClient = signal(false);
   protected readonly saved = signal(false);
   private readonly submitted = signal(false);

@@ -89,6 +89,14 @@ test("server: skipping browser checks shows the server's 422 errors", async ({
   await page.screenshot({ path: `e2e/screenshots/${backend}-server.png` });
 });
 
+test("an always-required field is exposed as required on load", async ({ page }) => {
+  await load(page);
+  await expect(page.getByTestId("email")).toHaveAttribute("aria-required", "true");
+  await expect(page.getByTestId("email")).toHaveAttribute("data-validonce-required", "");
+  // company is required only by a rule, so not until Plan is pro.
+  await expect(page.getByTestId("company")).not.toHaveAttribute("aria-required", "true");
+});
+
 test("valid data is saved", async ({ page }) => {
   await load(page);
   await fill(page, {

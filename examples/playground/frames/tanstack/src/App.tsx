@@ -12,7 +12,7 @@ import {
   statusProps,
   visuallyHiddenStyle,
 } from "validonce/a11y";
-import { rulesFromOpenApi } from "validonce/openapi";
+import { requiredFromOpenApi, rulesFromOpenApi } from "validonce/openapi";
 import { withRules } from "validonce/zod";
 import {
   announceReady,
@@ -88,7 +88,7 @@ function text(error: unknown): string | undefined {
   return typeof message === "string" ? message : undefined;
 }
 
-function Form({ rules }: { rules: LiveRules }) {
+function Form({ rules, required: alwaysRequired }: { rules: LiveRules; required: string[] }) {
   const [skipClient, setSkipClient] = useState(false);
   const [saved, setSaved] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -183,8 +183,9 @@ function Form({ rules }: { rules: LiveRules }) {
   // biome-ignore lint/correctness/useExhaustiveDependencies: the live rules change in place
   const snapshot = useMemo(() => [...rules.rules], [rules, version]);
   const data: Record<string, unknown> = values;
-  const { required } = useMemo(() => requiredNow(snapshot, data), [snapshot, data]);
-  const tracker = useRef(createRequiredTracker(snapshot, { labels: LABELS }));
+  const { required: ruleRequired } = useMemo(() => requiredNow(snapshot, data), [snapshot, data]);
+  const required = useMemo(() => [...new Set([...ruleRequired, ...alwaysRequired])].sort(), [ruleRequired, alwaysRequired]);
+  const tracker = useRef(createRequiredTracker(snapshot, { labels: LABELS, required: alwaysRequired }));
   const previous = useRef(data);
   const [announced, setAnnounced] = useState("");
   useEffect(() => {
@@ -297,6 +298,7 @@ function Form({ rules }: { rules: LiveRules }) {
 
 export function App() {
   const [rules, setRules] = useState<LiveRules | null>(null);
+  const [required, setRequired] = useState<string[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -304,6 +306,7 @@ export function App() {
       .then((doc) => {
         const rs = rulesFromOpenApi(doc, params.schema);
         if (!rs) throw new Error(`no x-validonce rules for ${params.schema}`);
+        setRequired(requiredFromOpenApi(doc, params.schema));
         setRules(holdRules(rs, params));
         announceReady("tanstack");
       })
@@ -317,7 +320,7 @@ export function App() {
           {loadError}
         </p>
       )}
-      {rules ? <Form rules={rules} /> : !loadError && <p>Loading rules…</p>}
+      {rules ? <Form rules={rules} required={required} /> : !loadError && <p>Loading rules…</p>}
     </main>
   );
 }

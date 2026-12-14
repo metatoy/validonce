@@ -3,11 +3,12 @@
 <script setup lang="ts">
 import { onMounted, ref } from "vue";
 import type { RuleSet } from "validonce";
-import { rulesFromOpenApi } from "validonce/openapi";
+import { requiredFromOpenApi, rulesFromOpenApi } from "validonce/openapi";
 import { api, backend, openapiPath } from "./api";
 import SignupForm from "./SignupForm.vue";
 
 const rules = ref<RuleSet | null>(null);
+const required = ref<string[]>([]);
 const loadError = ref<string | null>(null);
 
 onMounted(async () => {
@@ -15,6 +16,7 @@ onMounted(async () => {
     const doc: unknown = await (await fetch(`${api}${openapiPath}`)).json();
     const rs = rulesFromOpenApi(doc, "Signup");
     if (!rs) throw new Error("no x-validonce rules for Signup");
+    required.value = requiredFromOpenApi(doc, "Signup");
     rules.value = rs;
   } catch (e) {
     loadError.value = String(e);
@@ -27,7 +29,7 @@ onMounted(async () => {
     <h1>Sign up</h1>
     <p data-testid="backend">Backend: {{ backend }} ({{ api }})</p>
     <p v-if="loadError" class="error">{{ loadError }}</p>
-    <SignupForm v-if="rules" :rules="rules" />
+    <SignupForm v-if="rules" :rules="rules" :required="required" />
     <p v-else-if="!loadError">Loading rules…</p>
   </main>
 </template>

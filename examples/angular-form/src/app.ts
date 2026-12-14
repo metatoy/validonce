@@ -2,7 +2,7 @@
 // Copyright 2026 Metatoy LLC
 
 import { Component, inject, signal } from "@angular/core";
-import { rulesFromOpenApi } from "validonce/openapi";
+import { requiredFromOpenApi, rulesFromOpenApi } from "validonce/openapi";
 import { api, RulesStore, SignupForm } from "./signup-form";
 
 const proxied = api.startsWith("/");
@@ -47,6 +47,7 @@ export class App {
       .then((doc: unknown) => {
         const rules = rulesFromOpenApi(doc, "Signup");
         if (!rules) throw new Error("no x-validonce rules for Signup");
+        this.store.required.set(requiredFromOpenApi(doc, "Signup"));
         this.store.rules.set(rules);
       })
       .catch((e: unknown) => this.loadError.set(String(e)));

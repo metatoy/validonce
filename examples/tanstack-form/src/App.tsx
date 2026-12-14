@@ -6,7 +6,7 @@ import { useEffect, useMemo, useState } from "react";
 import type { RuleSet } from "validonce";
 import { type FieldAttributes, visuallyHiddenStyle } from "validonce/a11y";
 import type { Catalog } from "validonce/messages";
-import { rulesFromOpenApi } from "validonce/openapi";
+import { requiredFromOpenApi, rulesFromOpenApi } from "validonce/openapi";
 import {
   fieldErrorsFromIssues,
   issuesFromResponse,
@@ -54,7 +54,7 @@ const openapiPath =
   params.get("openapi") ??
   (proxied ? "/openapi.json" : backendAt(api).openapi);
 
-function Form({ rules }: { rules: RuleSet }) {
+function Form({ rules, required }: { rules: RuleSet; required: string[] }) {
   const [skipClient, setSkipClient] = useState(false);
   const [saved, setSaved] = useState(false);
   // The server's rules on an ordinary Zod schema. TanStack Form takes it as it is.
@@ -91,6 +91,8 @@ function Form({ rules }: { rules: RuleSet }) {
   const state = useStore(form.store, (s) => s);
   const a11y = useA11y(rules, state, {
     idPrefix: "error",
+    // The fields the schema always requires (email, plan, ...), marked from the start.
+    required,
     labels: { company: "Company", end: "End date", quantity: "Quantity" },
   });
 
@@ -221,6 +223,7 @@ function Form({ rules }: { rules: RuleSet }) {
 
 export function App() {
   const [rules, setRules] = useState<RuleSet | null>(null);
+  const [required, setRequired] = useState<string[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -229,6 +232,7 @@ export function App() {
       .then((doc: unknown) => {
         const rs = rulesFromOpenApi(doc, "Signup");
         if (!rs) throw new Error("no x-validonce rules for Signup");
+        setRequired(requiredFromOpenApi(doc, "Signup"));
         setRules(rs);
       })
       .catch((e: unknown) => setLoadError(String(e)));
@@ -241,7 +245,7 @@ export function App() {
         Backend: {backend} ({api})
       </p>
       {loadError && <p className="error">{loadError}</p>}
-      {rules ? <Form rules={rules} /> : !loadError && <p>Loading rules…</p>}
+      {rules ? <Form rules={rules} required={required} /> : !loadError && <p>Loading rules…</p>}
       <style>{`
         body { background: #e8e2d2; color: #231f20; font-family: system-ui, sans-serif; margin: 0; }
         main { max-width: 420px; margin: 2rem auto; padding: 0 1rem; }
