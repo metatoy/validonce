@@ -112,4 +112,14 @@ describe("lintMessages", () => {
       ["r4", "message_generic"],
     ]);
   });
+
+  test("short unspaced-script messages are not flagged; English short ones are", () => {
+    const rules = [rule("r1", "k1"), rule("r2", "k2"), rule("r3", "k3")];
+    const p = lintMessages(rules, {
+      k1: "会社名を入力してください",
+      k2: "请输入公司名称",
+      k3: "Invalid",
+    });
+    expect(p.map((x) => x.ruleId)).toEqual(["r3"]);
+  });
 });

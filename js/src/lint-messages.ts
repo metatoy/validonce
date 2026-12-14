@@ -61,8 +61,17 @@ function genericTexts(): ReadonlySet<string> {
   ]);
 }
 
+// Scripts written without spaces between words: Han, Hiragana, Katakana, Hangul, Thai.
+const UNSPACED =
+  /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Hangul}\p{Script=Thai}]/u;
+
 function wordCount(text: string): number {
   return text.split(/\s+/u).filter((w) => w !== "").length;
+}
+
+// A short message is only judged by word count when words are space-delimited.
+function tooShort(text: string): boolean {
+  return !UNSPACED.test(text) && wordCount(text) < 3;
 }
 
 /**
@@ -80,7 +89,10 @@ function wordCount(text: string): number {
  *   that text equals a value of `defaultMessages`, or one of: "invalid", "invalid value",
  *   "invalid input", "error", "required", "this field is required",
  *   "this value is not allowed here", "not allowed"; or it has fewer than three words
- *   (split on whitespace). Nothing else is judged.
+ *   (split on whitespace; this test is skipped for text containing Han, Hiragana,
+ *   Katakana, Hangul or Thai characters, which are not space-delimited). Nothing else is
+ *   judged. The generic-text list is English: texts in other languages are checked
+ *   only against `defaultMessages` values and, when space-delimited, the word count.
  *
  * @param rules The rules to check (a `RuleSet`'s `rules`).
  * @param catalog Message catalog (key to text), as passed to `formatMessage`.
@@ -103,7 +115,7 @@ export function lintMessages(
         key,
         message: `Rule "${rule.id}": the catalog has no text for "${key}", so users will see the generic default. Add a message that says how to fix the problem.`,
       });
-    } else if (generic.has(normalise(text)) || wordCount(text) < 3) {
+    } else if (generic.has(normalise(text)) || tooShort(text)) {
       problems.push({
         severity: "warning",
         code: "message_generic",
