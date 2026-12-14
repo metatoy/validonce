@@ -11,6 +11,7 @@ import {
   evaluate,
   parseRuleSet,
 } from "validonce";
+import { lintMessages } from "validonce/messages";
 import { allRulesFromOpenApi, rulesFromOpenApi } from "validonce/openapi";
 import { resolveInsideRoots } from "./roots";
 import { ToolError } from "./sdk";
@@ -171,7 +172,11 @@ export function requiredFor(
   return undefined;
 }
 
-export function checkRules(rules: unknown, properties: Props | undefined) {
+export function checkRules(
+  rules: unknown,
+  properties: Props | undefined,
+  messages?: Record<string, string>,
+) {
   const problems: Problem[] = [];
   const message = (e: unknown) => (e instanceof ValidonceFormatError ? e.message : "Invalid rule set.");
   // The rule set as a whole (version, rules array, unknown top-level keys), with the rules checked one by
@@ -233,6 +238,8 @@ export function checkRules(rules: unknown, properties: Props | undefined) {
       }
     }
   }
+  // Message warnings (WCAG 3.3.3) are appended last; they are warnings, so `ok` ignores them.
+  if (messages !== undefined) problems.push(...lintMessages(parsed, messages));
   return {
     ok: !problems.some((p) => p.severity === "error"),
     ruleCount: (rules as { rules: unknown[] }).rules.length,

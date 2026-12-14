@@ -55,15 +55,16 @@ export function buildServer(): ValidonceServer {
     name: "check_rules",
     title: "Check a proposed validonce rule set",
     description:
-      "Checks a rule set: format validity, duplicate ids, field names and compare types against a schema's properties. Give the schema either as `properties`, or as `document` + `schemaName`. Reports problems; never throws on bad rules.",
+      "Checks a rule set: format validity, duplicate ids, field names and compare types against a schema's properties. Give the schema either as `properties`, or as `document` + `schemaName`. With `messages` (the message catalog, key to text) it also warns, per rule, when users would see a missing or generic message (`message_missing`, `message_generic`; WCAG 3.3.3 Error Suggestion). Warnings never make `ok` false. Reports problems; never throws on bad rules.",
     input: z.object({
       rules: z.unknown().describe("The rule set object: { version: 1, rules: [...] }"),
       properties: obj.optional().describe("JSON Schema `properties` of the target schema"),
       document: obj.optional().describe("OpenAPI document to take the schema from"),
       schemaName: z.string().optional().describe("Schema name inside `document`"),
+      messages: z.record(z.string(), z.string()).optional().describe("Message catalog: rule message key -> text. When given, rules with a missing or generic message get a warning"),
     }),
-    handler: ({ rules, properties, document, schemaName }) =>
-      checkRules(rules, propertiesFor(document, schemaName, properties)),
+    handler: ({ rules, properties, document, schemaName, messages }) =>
+      checkRules(rules, propertiesFor(document, schemaName, properties), messages),
   });
 
   defineReadOnlyTool(server, {

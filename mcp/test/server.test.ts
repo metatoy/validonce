@@ -140,6 +140,39 @@ describe("validonce-mcp", () => {
     expect(problems[0]?.message).toMatch(/not a valid date constant/);
   });
 
+  it("check_rules lints messages as warnings and keeps ok true", async () => {
+    const c = await connectClient([golden]);
+    const rules = {
+      version: 1,
+      rules: [
+        { id: "a", kind: "at_least_one_of", fields: ["x", "y"], message: { key: "ka" } },
+        { id: "b", kind: "at_least_one_of", fields: ["x", "y"], message: { key: "constructor" } },
+        { id: "c", kind: "at_least_one_of", fields: ["x", "y"], message: { key: "kc" } },
+      ],
+    };
+    const messages = { ka: "Invalid", kc: "Enter a value in x or y so we can reach you." };
+    const r = await call(c, "check_rules", { rules, messages });
+    expect(r.structuredContent?.problems).toEqual([
+      { severity: "warning", code: "message_generic", ruleId: "a", key: "ka", message: expect.any(String) },
+      { severity: "warning", code: "message_missing", ruleId: "b", key: "constructor", message: expect.any(String) },
+    ]);
+    expect(r.structuredContent?.ok).toBe(true);
+    const without = await call(c, "check_rules", { rules });
+    expect(without.structuredContent?.problems).toEqual([]);
+  });
+
+  it("check_rules: an error still fails ok when warnings are present", async () => {
+    const c = await connectClient([golden]);
+    const rules = {
+      version: 1,
+      rules: [{ id: "a", kind: "at_least_one_of", fields: ["x", "nope"], message: { key: "k" } }],
+    };
+    const r = await call(c, "check_rules", { rules, properties: { x: { type: "string" } }, messages: {} });
+    const codes = r.structuredContent?.problems.map((p: { code: string }) => p.code);
+    expect(codes).toEqual(["unknown_field", "message_missing"]);
+    expect(r.structuredContent?.ok).toBe(false);
+  });
+
   it("check_rules reports malformed rules instead of throwing", async () => {
     const c = await connectClient([golden]);
     const r = await call(c, "check_rules", { rules: { version: 1, rules: [{ id: "a", kind: "bogus" }] } });
