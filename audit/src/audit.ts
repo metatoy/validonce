@@ -5,7 +5,7 @@ import AxeBuilder from "@axe-core/playwright";
 import type { Page } from "playwright-core";
 import { launch } from "./browser";
 import { type ControlState, focusInfo, inspectControl, scanErrors } from "./inspect";
-import { AuditError, checkTarget } from "./safety";
+import { AuditError, checkTarget, isLocalTarget } from "./safety";
 import type { ExpectInvalid, Scenario, Step } from "./scenario";
 import { VERSION } from "./version";
 
@@ -47,6 +47,13 @@ export interface AuditOptions {
   notes?: string[];
   /** Pause after a click or submit so scripts can react. Default 250 ms. */
   settleMs?: number;
+  /**
+   * Type the scenario's own test values into password fields. Only honoured for a
+   * local target (localhost, 127.0.0.1, [::1], *.localhost, *.test), never with
+   * --allow-remote: the audit is for local copies, and a password typed there is a
+   * test value from the scenario, never a real one.
+   */
+  testPasswords?: boolean;
 }
 
 const TITLES: Record<string, string> = {
@@ -98,6 +105,7 @@ class Driver {
     private sc: Scenario,
     private url: string,
     private settleMs: number,
+    private allowPasswords = false,
   ) {}
 
   /** A step or check names a field (a key of "fields") or a CSS/Playwright selector. */
@@ -122,7 +130,7 @@ class Driver {
 
   private async guard(selector: string): Promise<void> {
     const s = await this.page.evaluate(inspectControl, selector);
-    if (s.type === "password" || s.autocomplete.includes("password")) {
+    if (!this.allowPasswords && (s.type === "password" || s.autocomplete.includes("password"))) {
       throw new AuditError(`Refusing to type into a password field (${selector}). The audit never enters passwords; remove it from the scenario.`);
     }
   }
@@ -269,13 +277,17 @@ export async function runAudit(opts: AuditOptions): Promise<Report> {
     await context.addInitScript("globalThis.__name = globalThis.__name || ((t) => t);");
     const page = await context.newPage();
     page.setDefaultTimeout(3000);
-    const d = new Driver(page, sc, opts.url, opts.settleMs ?? 250);
+    const allowPasswords = opts.testPasswords === true && isLocalTarget(opts.url);
+    if (opts.testPasswords === true && !allowPasswords) {
+      throw new AuditError("--test-passwords is only allowed for a local target, not with --allow-remote.");
+    }
+    const d = new Driver(page, sc, opts.url, opts.settleMs ?? 250, allowPasswords);
     const skipped: string[] = [];
 
     // Fresh load: V8 (error before interaction), V5 (required exposed), password guard.
     await d.load();
     for (const name of Object.keys(sc.fields)) await d.state(name).then((s) => {
-      if (s.type === "password" || s.autocomplete.includes("password")) {
+      if (!allowPasswords && (s.type === "password" || s.autocomplete.includes("password"))) {
         throw new AuditError(`Refusing to audit: scenario field "${name}" is a password control (${s.selector}). The audit never enters passwords.`);
       }
     });

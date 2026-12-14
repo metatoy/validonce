@@ -161,6 +161,15 @@ describe("safety", () => {
     const sc = parseScenario({ form: "#f", fields: { pw: { selector: "#pw", validValue: "x" } }, submit: "#go" });
     await expect(runAudit({ url: `${base}/refuse-password.html`, scenario: sc })).rejects.toThrow(/password/);
   });
+
+  it("types a scenario's test password only when asked, and only for a local target", async () => {
+    const sc = parseScenario({ form: "#f", fields: { pw: { selector: "#pw", validValue: "test-only-1234" } }, submit: "#go" });
+    const report = await runAudit({ url: `${base}/refuse-password.html`, scenario: sc, testPasswords: true });
+    expect(report.tool).toBe("validonce-audit");
+    await expect(
+      runAudit({ url: "https://example.com/", scenario: sc, testPasswords: true, allowRemote: ["example.com"] }),
+    ).rejects.toThrow(/only allowed for a local target/);
+  });
 });
 
 describe("scenario and derivation from rules", () => {
