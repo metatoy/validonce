@@ -37,11 +37,19 @@ const GENERIC_TEXTS: readonly string[] = [
   "not allowed",
 ];
 
+const TRAILING = new Set([".", "!", "?", ",", ";", ":", "…"]);
+
+// Trim, lower-case and drop trailing punctuation and spaces. A loop, not a
+// regular expression anchored at the end, so long input stays linear.
 function normalise(text: string): string {
-  return text
-    .trim()
-    .toLowerCase()
-    .replace(/[\s.!?,;:…]+$/u, "");
+  const chars = Array.from(text.trim().toLowerCase());
+  let end = chars.length;
+  while (end > 0) {
+    const c = chars[end - 1] as string;
+    if (!TRAILING.has(c) && c.trim() !== "") break;
+    end--;
+  }
+  return chars.slice(0, end).join("");
 }
 
 // Built on first use, not at import: messages.ts re-exports this module, so
