@@ -88,20 +88,59 @@ export function changedField(
   return found;
 }
 
-const ZWSP = "\u200B";
+/**
+ * Tracker options that read `labels`, `messages` and `announceRequired` from a ref
+ * at announce time, so later changes to them are seen.
+ */
+export function liveOptions(ref: {
+  current:
+    | Pick<A11yOptions, "announceRequired" | "labels" | "messages">
+    | undefined;
+}): Pick<A11yOptions, "announceRequired" | "labels" | "messages"> {
+  return {
+    get announceRequired() {
+      return ref.current?.announceRequired;
+    },
+    get labels() {
+      return ref.current?.labels;
+    },
+    get messages() {
+      return ref.current?.messages;
+    },
+  };
+}
+
+/** What {@link createAnnouncer} returns. */
+export interface Announcer {
+  /** Clear the status text, then set `message` on a later tick. Empty clears only. */
+  announce(message: string): void;
+  /** Drop a pending announcement (on unmount). */
+  cancel(): void;
+}
 
 /**
- * The status text for a new announcement. A screen reader speaks a live region
- * only when its text changes, so when the new sentence equals the current one, a
- * zero-width space is toggled on the end to make the text differ. An empty
- * announcement keeps the current text.
+ * Re-announces the same sentence twice, as the Vue hook does: the text is cleared
+ * first and set on a later tick, so a screen reader sees two DOM changes. A newer
+ * call replaces a pending one. Nothing is left in the text.
  */
-export function nextStatusText(current: string, announcement: string): string {
-  if (announcement === "") return current;
-  if (current.replace(ZWSP, "") === announcement) {
-    return current.endsWith(ZWSP) ? announcement : announcement + ZWSP;
-  }
-  return announcement;
+export function createAnnouncer(setText: (text: string) => void): Announcer {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const cancel = (): void => {
+    if (timer !== undefined) clearTimeout(timer);
+    timer = undefined;
+  };
+  return {
+    announce(message) {
+      cancel();
+      setText("");
+      if (message === "") return;
+      timer = setTimeout(() => {
+        timer = undefined;
+        setText(message);
+      }, 0);
+    },
+    cancel,
+  };
 }
 
 /** An error the way react-hook-form stores it: `{ type, message }`. */
@@ -164,8 +203,15 @@ function at(tree: unknown, name: string): unknown {
  * It watches only the fields the client-side rules read, so typing in another
  * field re-renders nothing extra. It reads `form.formState`, which subscribes
  * the component to `errors`, `touchedFields`, `isSubmitted` and `submitCount`.
- * It does not set a react-hook-form `mode`. Keep `shouldFocusError` on (the
- * default) so a failed submit focuses the first invalid control.
+ * It does not set a react-hook-form `mode`. Per-field errors before a submit
+ * need `mode` `"onBlur"`, `"onTouched"` or `"onChange"` on `useForm`; with the
+ * default `"onSubmit"`, errors appear only after a submit. Keep
+ * `shouldFocusError` on (the default): it moves focus to the first invalid
+ * control after a failed submit.
+ *
+ * `labels`, `messages` and `announceRequired` are read when an announcement is
+ * made, so changing them (a locale switch) takes effect without losing the
+ * previous required state.
  *
  * Errors with `type: "server"` (set with `form.setError(name, { type: "server",
  * message })` after a 422) are shown at once.
@@ -185,7 +231,16 @@ export function useValidonceA11y(
   const previous = useRef<unknown[] | undefined>(undefined);
   const [text, setText] = useState("");
 
-  tracker.current ??= createRequiredTracker(rules, options);
+  // The tracker reads `labels`, `messages` and `announceRequired` when it announces,
+  // so a locale switch takes effect without recreating it (which would lose its
+  // previous required state and could fire a bogus announcement).
+  const optionsRef = useRef(options);
+  optionsRef.current = options;
+  tracker.current ??= createRequiredTracker(rules, liveOptions(optionsRef));
+
+  const announcer = useRef<Announcer | null>(null);
+  announcer.current ??= createAnnouncer(setText);
+  useEffect(() => () => announcer.current?.cancel(), []);
 
   const data = useMemo(() => {
     const d: Record<string, unknown> = {};
@@ -219,8 +274,7 @@ export function useValidonceA11y(
       before === undefined ? undefined : changedField(names, before, values);
     previous.current = [...values];
     const { announcement } = t.update(data, changed);
-    if (announcement !== "")
-      setText((current) => nextStatusText(current, announcement));
+    if (announcement !== "") announcer.current?.announce(announcement);
   });
 
   const submitted = isSubmitted || submitCount > 0;
