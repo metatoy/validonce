@@ -6,6 +6,7 @@
 
 export class VoTextField extends HTMLElement {
   static formAssociated = true;
+  static observedAttributes = ["aria-required"];
   readonly internals: ElementInternals = this.attachInternals();
   #input: HTMLInputElement;
 
@@ -36,6 +37,11 @@ export class VoTextField extends HTMLElement {
   }
   get validity(): ValidityState {
     return this.internals.validity;
+  }
+  // aria-required on the host is not seen through the shadow root: pass it to the input.
+  attributeChangedCallback(name: string, _old: string | null, value: string | null): void {
+    if (value === null) this.#input.removeAttribute(name);
+    else this.#input.setAttribute(name, value);
   }
   formResetCallback(): void {
     this.value = "";
