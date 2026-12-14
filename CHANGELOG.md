@@ -2,7 +2,9 @@
 
 All notable changes to validonce. Versions follow semantic versioning; before 1.0, minor versions may include breaking changes.
 
-## Unreleased
+## 0.8.0 (2026-12-14)
+
+Accessible forms. Every client now tells assistive technology what the rules mean while the user fills the form: which fields are required (including the moment a rule makes one required), which are invalid and why, with errors announced and focus moved to the first problem after a failed submit.
 
 ### Added
 - **Accessible forms in every client.** The forms tell assistive technology what the rules mean while the user fills them in, not only after a failed submit. This helps you meet WCAG 1.3.1, 3.3.1, 3.3.2, 3.3.3, 4.1.2 and 4.1.3; labels, contrast and the rest stay with your app. Guide: [docs/accessibility.md](docs/accessibility.md).
@@ -12,11 +14,14 @@ All notable changes to validonce. Versions follow semantic versioning; before 1.
   - **React and Vue:** `useValidonceA11y(rules, form)` in `validonce/react-hook-form` and `validonce/vue`.
   - **TanStack Form:** a short reference hook in `examples/tanstack-form`.
   - **Angular:** a new entry, `validonce/angular-a11y`, with `[validonceForm]`, `[validonceField]` and `[validonceError]` directives. `validonce/angular` is unchanged.
+  - **Always-required fields:** `requiredFromOpenApi(doc, schema)` in `validonce/openapi` reads the schema's `required` list, and every client takes it as a `required` option, so those fields carry `aria-required` from the start. A field a rule decides is left out, even when the schema lists it (ASP.NET lists every non-nullable property).
   - **Message check (WCAG 3.3.3):** `lintMessages(rules, catalog)` in `validonce/messages`, `validonce lint-messages`, and an optional `messages` input on the MCP `check_rules` tool warn about missing or generic error messages. Warnings never fail a rule set.
 
 ### Changed
 - **Errors appear after the user leaves a field (or submits), then update as they type.** Before, they appeared as the user typed. `reveal: "input"` keeps the earlier timing.
 - **The Angular example uses Reactive Forms** (it used Signal Forms).
+- **Error elements validonce creates stay rendered** (visually hidden while empty), so screen readers announce their text reliably; controls added after `attachRules` get their required marks at once.
+- **`lintMessages`** skips the word-count test for text written without spaces (Japanese, Chinese, Korean, Thai); its list of generic messages is English.
 
 ### Fixed
 - **Generator plugins write only inside their output directory.** The kubb plugin's `output`, and the Hey API and orval plugins' `fileName`, are refused when they resolve outside the output directory (`../x.ts`, an absolute path elsewhere). Before, they were written where given. (From the Kubb registry review.)

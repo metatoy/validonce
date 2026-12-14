@@ -1,6 +1,6 @@
 {
   "name": "validonce",
-  "version": "0.7.0",
+  "version": "0.8.0",
   "description": "Write cross-field validation rules once on the server (FastAPI, ASP.NET Core, Spring Boot, NestJS, Fastify, Go) and enforce them in Zod and form libraries through your OpenAPI document.",
   "license": "Apache-2.0",
   "author": "Metatoy LLC",
