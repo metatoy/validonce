@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Metatoy LLC
 
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import type { AddressInfo } from "node:net";
 import { join } from "node:path";
@@ -18,14 +18,16 @@ let server: Server;
 let base = "";
 
 beforeAll(async () => {
+  // Every fixture is read once, up front; a request only picks one of them by
+  // name, so nothing from the request ever reaches a file path.
+  const pages = new Map<string, Buffer>();
+  for (const file of readdirSync(dir)) {
+    if (/^[a-z0-9-]+\.html$/.test(file)) pages.set(`/${file}`, readFileSync(join(dir, file)));
+  }
   server = createServer((req, res) => {
-    const name = (req.url ?? "").replace(/^\//, "").replace(/\?.*$/, "");
-    if (!/^[a-z0-9-]+\.html$/.test(name)) { res.writeHead(404).end(); return; }
-    try {
-      res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(readFileSync(join(dir, name)));
-    } catch (e) {
-      res.writeHead(404).end();
-    }
+    const page = pages.get((req.url ?? "").replace(/\?.*$/, ""));
+    if (page === undefined) { res.writeHead(404).end(); return; }
+    res.writeHead(200, { "content-type": "text/html; charset=utf-8" }).end(page);
   });
   await new Promise<void>((r) => server.listen(0, "127.0.0.1", r));
   base = `http://127.0.0.1:${(server.address() as AddressInfo).port}`;
