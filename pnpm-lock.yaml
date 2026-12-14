@@ -777,6 +777,9 @@ importers:
       '@types/node':
         specifier: 22.20.7
         version: 22.20.7
+      '@types/react':
+        specifier: 19.3.3
+        version: 19.3.3
       arktype:
         specifier: 3.0.4
         version: 3.0.4

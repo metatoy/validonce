@@ -72,3 +72,8 @@ button.submit {
   background: var(--error); color: var(--bg); font: 700 10px/15px system-ui, sans-serif;
   text-align: center; vertical-align: 1px;
 }
+
+/* validonce marks a field the rules require right now (data-validonce-required). */
+[data-validonce-required] {
+  border-left: 4px solid var(--error);
+}
