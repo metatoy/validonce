@@ -1,0 +1,48 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright 2026 Metatoy LLC -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Fixture: sets format (cookie, before, disabled submit)</title></head>
+<body>
+<main>
+<h1>Dialog form</h1>
+<p id="gate" hidden>Sign in required.</p>
+<button id="open" type="button">Add item</button>
+<form id="dlg" hidden novalidate>
+  <label for="title">Title</label>
+  <input id="title" type="text" required aria-required="true" aria-describedby="title-err">
+  <p id="title-err" role="alert"></p>
+  <label for="qty">Quantity</label>
+  <input id="qty" type="number" aria-describedby="qty-err" value="1">
+  <p id="qty-err" role="alert"></p>
+  <fieldset><legend>Contact (one of)</legend>
+    <label for="em">Email</label><input id="em" type="email">
+    <label for="ph">Phone</label><input id="ph" type="tel">
+  </fieldset>
+  <button id="save" type="submit" disabled>Save</button>
+</form>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+if (!document.cookie.includes('mock_auth=dev')) $('gate').hidden = false;
+$('open').addEventListener('click', () => { if (document.cookie.includes('mock_auth=dev')) $('dlg').hidden = false; });
+function validate(touchedId) {
+  const t = $('title').value.trim() !== '';
+  const q = Number($('qty').value) >= 1;
+  for (const [id, ok, msg] of [['title', t, 'Enter a title for the item.'], ['qty', q, 'Quantity must be at least 1.']]) {
+    if (id === touchedId || $(id).dataset.touched) {
+      $(id).dataset.touched = '1';
+      if (ok) { $(id).removeAttribute('aria-invalid'); $(id + '-err').textContent = ''; }
+      else { $(id).setAttribute('aria-invalid', 'true'); $(id + '-err').textContent = msg; }
+    }
+  }
+  $('save').disabled = !(t && q);
+}
+for (const id of ['title', 'qty']) {
+  $(id).addEventListener('input', () => validate(null));
+  $(id).addEventListener('blur', () => validate(id));
+}
+$('dlg').addEventListener('submit', (e) => e.preventDefault());
+</script>
+</body>
+</html>

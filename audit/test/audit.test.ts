@@ -161,6 +161,15 @@ describe("safety", () => {
     const sc = parseScenario({ form: "#f", fields: { pw: { selector: "#pw", validValue: "x" } }, submit: "#go" });
     await expect(runAudit({ url: `${base}/refuse-password.html`, scenario: sc })).rejects.toThrow(/password/);
   });
+
+  it("types a scenario's test password only when asked, and only for a local target", async () => {
+    const sc = parseScenario({ form: "#f", fields: { pw: { selector: "#pw", validValue: "test-only-1234" } }, submit: "#go" });
+    const report = await runAudit({ url: `${base}/refuse-password.html`, scenario: sc, testPasswords: true });
+    expect(report.tool).toBe("validonce-audit");
+    await expect(
+      runAudit({ url: "https://example.com/", scenario: sc, testPasswords: true, allowRemote: ["example.com"] }),
+    ).rejects.toThrow(/only allowed for a local target/);
+  });
 });
 
 describe("scenario and derivation from rules", () => {
@@ -188,7 +197,7 @@ describe("scenario and derivation from rules", () => {
     expect(d.scenario.conditional).toEqual([
       { trigger: [{ fill: "plan", value: "business" }], target: "company", undo: [{ fill: "plan", value: "free" }] },
     ]);
-    expect(d.scenario.invalid?.fields).toEqual(["company"]);
+    expect(d.scenario.invalid?.[0]?.fields).toEqual(["company"]);
     expect(d.notes.join(" ")).toMatch(/cmp.*not derived/);
   });
 
@@ -204,5 +213,63 @@ describe("scenario and derivation from rules", () => {
     expect(["V1", "V2", "V3", "V4", "V6"].map((id) => status(good, id))).toEqual(["pass", "pass", "pass", "pass", "pass"]);
     const bad = await runAudit({ url: `${base}/v6-fail-never.html`, scenario: d.scenario });
     expect(status(bad, "V6")).toBe("fail");
+  });
+});
+
+describe("the sets scenario format", () => {
+  const sets = parseScenario({
+    id: "fixture", set: "test", name: "ignored", url: "ignored", needs: [], stepsFormat: "ignored",
+    _note: "read from the fixture source",
+    cookies: [{ name: "mock_auth", value: "dev", domain: "127.0.0.1", path: "/" }],
+    before: [{ waitFor: "#open" }, { click: "#open" }, { waitFor: "#dlg" }],
+    form: "#dlg",
+    fields: {
+      title: { selector: "#title", validValue: "Widget", label: "Title", kind: "text" },
+      qty: { selector: "#qty", validValue: "2", kind: "number" },
+      email: { selector: "#em", validValue: "a@example.test", kind: "text" },
+      phone: { selector: "#ph", validValue: "", kind: "text" },
+    },
+    required: ["title", "email"],
+    groups: [{ rule: "at_least_one_of", fields: ["email", "phone"] }],
+    conditional: null,
+    invalid: [
+      { name: "empty title", steps: [{ fill: "#title", value: "" }, { blur: "#title" }], expectInvalid: ["title"] },
+      { name: "quantity zero", steps: [{ fill: "#qty", value: "0" }, { blur: "#qty" }], expectInvalid: ["qty"] },
+    ],
+    submit: "#save",
+    submitDisabledWhenInvalid: true,
+  });
+
+  it("parses selectors as steps, ignores bookkeeping keys and keeps the note", () => {
+    expect(sets.invalid?.map((c) => c.name)).toEqual(["empty title", "quantity zero"]);
+    expect(sets.invalid?.[0]?.fields).toEqual(["title"]);
+    expect(sets.before).toHaveLength(3);
+    expect(sets.cookies?.[0]?.name).toBe("mock_auth");
+    expect(sets.note).toBe("read from the fixture source");
+    expect(sets.conditional).toEqual([]);
+  });
+
+  it("runs cookies, before steps, selector steps and a disabled submit", async () => {
+    const r = await runAudit({ url: `${base}/sets-format.html`, scenario: sets });
+    for (const id of ["V1", "V2", "V3"]) expect(status(r, id)).toBe("pass");
+    const v1 = r.checks.find((c) => c.id === "V1")?.evidence as { field: string }[];
+    expect(v1.map((x) => x.field)).toEqual(["empty title: title", "quantity zero: qty"]);
+    const v4 = r.checks.find((c) => c.id === "V4")?.evidence as { mode: string }[];
+    expect(v4.every((x) => x.mode === "not-submitted-disabled")).toBe(true);
+    expect(r.notes.join(" ")).toMatch(/submit was disabled/);
+    expect(r.notes.join(" ")).toMatch(/Scenario note: read from the fixture source/);
+  });
+
+  it("V5 leaves group members out, and V6 and V9 do not apply", async () => {
+    const r = await runAudit({ url: `${base}/sets-format.html`, scenario: sets });
+    expect(status(r, "V5")).toBe("pass");
+    const rows = r.checks.find((c) => c.id === "V5")?.evidence as { field: string }[];
+    expect(rows.map((x) => x.field)).toEqual(["title"]);
+    expect(status(r, "V6")).toBe("n/a");
+    expect(status(r, "V9")).toBe("n/a");
+  });
+
+  it("without the cookie the form never opens, so the before steps time out", async () => {
+    await expect(runAudit({ url: `${base}/sets-format.html`, scenario: { ...sets, cookies: [] } })).rejects.toThrow(/Timeout/);
   });
 });

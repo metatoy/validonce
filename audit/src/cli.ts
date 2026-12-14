@@ -10,11 +10,11 @@ import { AuditError } from "./safety";
 import { parseScenario } from "./scenario";
 
 const USAGE = `Usage: validonce-audit <url> --scenario <file.json> --out <report.json>
-       [--rules <openapi.json>#<Schema>] [--allow-remote <host>]... [--settle-ms <n>]
+       [--rules <openapi.json>#<Schema>] [--allow-remote <host>]... [--settle-ms <n>] [--test-passwords]
 
 Only localhost, 127.0.0.1, [::1], *.localhost and *.test are audited by default.`;
 
-interface Args { url?: string; scenario?: string; rules?: string; out?: string; allowRemote: string[]; settleMs?: number }
+interface Args { url?: string; scenario?: string; rules?: string; out?: string; allowRemote: string[]; settleMs?: number; testPasswords?: boolean }
 
 function parseArgs(argv: string[]): Args {
   const a: Args = { allowRemote: [] };
@@ -29,6 +29,7 @@ function parseArgs(argv: string[]): Args {
     else if (t === "--rules") a.rules = val();
     else if (t === "--out") a.out = val();
     else if (t === "--allow-remote") a.allowRemote.push(val());
+    else if (t === "--test-passwords") a.testPasswords = true;
     else if (t === "--settle-ms") {
       const n = Number(val());
       if (!Number.isInteger(n) || n < 0 || n > 10000) throw new AuditError("--settle-ms needs a whole number from 0 to 10000");
@@ -62,6 +63,7 @@ async function main(): Promise<void> {
     allowRemote: a.allowRemote,
     notes,
     ...(a.settleMs !== undefined ? { settleMs: a.settleMs } : {}),
+    ...(a.testPasswords ? { testPasswords: true } : {}),
   });
   writeFileSync(a.out, `${JSON.stringify(report, null, 2)}\n`);
   console.log(summarize(report));

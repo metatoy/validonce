@@ -33,3 +33,18 @@ export function checkTarget(url: string, allowRemote: string[] = []): URL {
       `To audit this host, pass --allow-remote ${host}.`,
   );
 }
+
+/** Whether a URL is one of the local defaults (no --allow-remote needed). */
+export function isLocalTarget(url: string): boolean {
+  try {
+    const host = new URL(url).hostname.toLowerCase();
+    return (
+      host === "localhost" ||
+      host === "127.0.0.1" ||
+      host === "[::1]" ||
+      LOCAL_SUFFIXES.some((s) => host.endsWith(s))
+    );
+  } catch {
+    return false;
+  }
+}
