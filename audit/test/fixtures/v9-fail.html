@@ -1,0 +1,50 @@
+<!-- SPDX-License-Identifier: Apache-2.0 -->
+<!-- Copyright 2026 Metatoy LLC -->
+<!doctype html>
+<html lang="en">
+<head><meta charset="utf-8"><title>Fixture: server error not on the field</title></head>
+<body>
+<main>
+<h1>Sign up</h1>
+<p id="banner"></p>
+<div id="summary" tabindex="-1"></div>
+<form id="f" novalidate>
+  <label for="name">Name</label>
+  <input id="name" name="name" type="text" required aria-describedby="name-err">
+  <p id="name-err" role="alert"></p>
+  <label for="email">Email</label>
+  <input id="email" name="email" type="email" required aria-describedby="email-err">
+  <p id="email-err" role="alert"></p>
+  <label for="plan">Plan</label>
+  <select id="plan" name="plan"><option value="free">Free</option><option value="business">Business</option></select>
+  <label for="company">Company</label>
+  <input id="company" name="company" type="text" aria-describedby="company-err">
+  <p id="company-err" role="alert"></p>
+  <button id="go" type="submit">Save</button>
+</form>
+</main>
+<script>
+const $ = (id) => document.getElementById(id);
+const show = (id, m) => { $(id).setAttribute('aria-invalid', 'true'); $(id + '-err').textContent = m; };
+$('plan').addEventListener('change', () => { $('company').required = $('plan').value === 'business'; });
+$('f').addEventListener('submit', (e) => {
+  e.preventDefault();
+  for (const id of ['name', 'email', 'company']) { $(id).removeAttribute('aria-invalid'); $(id + '-err').textContent = ''; }
+  $('banner').textContent = ''; $('summary').textContent = '';
+  const errs = [];
+  if (!$('name').value) errs.push(['name', 'Enter your name, for example Ada Lovelace.']);
+  if (!/^\S+@\S+\.\S+$/.test($('email').value)) errs.push(['email', 'Enter an email address like name@example.test.']);
+  if ($('plan').value === 'business' && !$('company').value) errs.push(['company', 'Enter your company name for a business plan.']);
+  if (errs.length) {
+    for (const [id, m] of errs) show(id, m);
+    
+    $(errs[0][0]).focus();
+    return;
+  }
+  // Fake server: one address is "taken". The reply arrives after a short delay.
+  setTimeout(() => { if ($('email').value === 'taken@example.test') { $('banner').textContent = 'This email is already registered. Use another address.'; } }, 50);
+});
+
+</script>
+</body>
+</html>

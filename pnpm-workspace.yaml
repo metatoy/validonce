@@ -3,6 +3,7 @@
 # machine.
 packages:
   - 'js'
+  - 'audit'
   - 'mcp'
   - 'kubb-plugin'
   - 'mcp/evals'
