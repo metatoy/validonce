@@ -189,3 +189,61 @@ export function evaluate(
   }
   return issues;
 }
+
+/** A "fill in one of these" rule: no single field is required, the group is. */
+export interface RequiredGroup {
+  ruleId: string;
+  kind: "at_least_one_of" | "exactly_one_of";
+  fields: string[];
+  /** Whether the data already meets the rule. */
+  satisfied: boolean;
+}
+
+export interface RequiredState {
+  /** Fields that must have a value right now, sorted. */
+  required: string[];
+  /** Group rules, in rule order. */
+  groups: RequiredGroup[];
+}
+
+/**
+ * Which fields the rules require for this data, whether or not they are
+ * filled in yet. A form uses it to mark a field as required (and tell
+ * assistive technology) the moment a rule applies, before any error.
+ *
+ * - `required_when`: the field is required while its condition holds.
+ * - `all_or_none`: once any member has a value, every member is required.
+ * - `at_least_one_of`, `exactly_one_of`: reported as `groups`; no single
+ *   field is required.
+ * - `compare` rules never make a field required.
+ *
+ * Pass `side: "client"` to skip server-only rules, as `evaluate` does.
+ */
+export function requiredFields(
+  rules: readonly Rule[],
+  data: Record<string, unknown>,
+  options?: { side?: "server" | "client" },
+): RequiredState {
+  const side = options?.side ?? "server";
+  const required = new Set<string>();
+  const groups: RequiredGroup[] = [];
+  for (const rule of rules) {
+    if (side === "client" && rule.server_only === true) continue;
+    if (rule.kind === "required_when") {
+      if (evalCondition(rule.when, data)) required.add(rule.field);
+    } else if (rule.kind === "all_or_none") {
+      if (rule.fields.some((f) => !isBlank(get(data, f)))) {
+        for (const f of rule.fields) required.add(f);
+      }
+    } else if (rule.kind !== "compare") {
+      const given = rule.fields.filter((f) => !isBlank(get(data, f))).length;
+      groups.push({
+        ruleId: rule.id,
+        kind: rule.kind,
+        fields: [...rule.fields],
+        satisfied: rule.kind === "at_least_one_of" ? given >= 1 : given === 1,
+      });
+    }
+  }
+  return { required: [...required].sort(), groups };
+}

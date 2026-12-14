@@ -3,7 +3,12 @@
 
 export const FORMAT_VERSION = 1 as const;
 
-export { evaluate } from "./evaluate";
+export {
+  evaluate,
+  type RequiredGroup,
+  type RequiredState,
+  requiredFields,
+} from "./evaluate";
 export { canonicalJson, ruleSetHash, ruleSetsHashes } from "./hash";
 export {
   isBehind,

@@ -52,6 +52,11 @@
       "import": "./dist/deps.js",
       "default": "./dist/deps.js"
     },
+    "./a11y": {
+      "types": "./dist/a11y.d.ts",
+      "import": "./dist/a11y.js",
+      "default": "./dist/a11y.js"
+    },
     "./dom": {
       "types": "./dist/dom.d.ts",
       "import": "./dist/dom.js",
@@ -114,7 +119,7 @@
     }
   },
   "scripts": {
-    "build": "esbuild src/index.ts src/zod.ts src/standard-schema.ts src/openapi.ts src/server-errors.ts src/messages.ts src/deps.ts src/react-hook-form.ts src/angular.ts src/rules.ts src/fastify.ts src/nestjs.ts src/dom.ts src/dom-element.ts src/vue.ts src/kubernetes.ts src/hey-api.ts --bundle --splitting --format=esm --platform=neutral --target=es2022 --external:zod --external:react-hook-form --external:react --external:@angular/core --external:@angular/forms --external:fastify --external:@nestjs/common --external:@nestjs/core --external:@nestjs/swagger --external:reflect-metadata --external:rxjs --external:vue --external:vee-validate --external:@hey-api/openapi-ts \"--external:node:*\" --outdir=dist && esbuild src/orval.ts --bundle --format=esm --platform=node --target=node20 --external:orval --external:zod --outfile=dist/orval.js && esbuild src/kubb.ts --bundle --format=esm --platform=node --target=node20 --external:zod --external:kubb --external:@kubb/* --outfile=dist/kubb.js && esbuild src/cli.ts --bundle --format=esm --platform=node --target=node20 --external:zod --outfile=dist/cli.js \"--banner:js=#!/usr/bin/env node\" && tsc -p tsconfig.build.json --emitDeclarationOnly",
+    "build": "esbuild src/index.ts src/zod.ts src/standard-schema.ts src/openapi.ts src/server-errors.ts src/messages.ts src/deps.ts src/a11y.ts src/react-hook-form.ts src/angular.ts src/rules.ts src/fastify.ts src/nestjs.ts src/dom.ts src/dom-element.ts src/vue.ts src/kubernetes.ts src/hey-api.ts --bundle --splitting --format=esm --platform=neutral --target=es2022 --external:zod --external:react-hook-form --external:react --external:@angular/core --external:@angular/forms --external:fastify --external:@nestjs/common --external:@nestjs/core --external:@nestjs/swagger --external:reflect-metadata --external:rxjs --external:vue --external:vee-validate --external:@hey-api/openapi-ts \"--external:node:*\" --outdir=dist && esbuild src/orval.ts --bundle --format=esm --platform=node --target=node20 --external:orval --external:zod --outfile=dist/orval.js && esbuild src/kubb.ts --bundle --format=esm --platform=node --target=node20 --external:zod --external:kubb --external:@kubb/* --outfile=dist/kubb.js && esbuild src/cli.ts --bundle --format=esm --platform=node --target=node20 --external:zod --outfile=dist/cli.js \"--banner:js=#!/usr/bin/env node\" && tsc -p tsconfig.build.json --emitDeclarationOnly",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "lint": "biome check .",
