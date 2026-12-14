@@ -10,11 +10,11 @@ import { AuditError } from "./safety";
 import { parseScenario } from "./scenario";
 
 const USAGE = `Usage: validonce-audit <url> --scenario <file.json> --out <report.json>
-       [--rules <openapi.json>#<Schema>] [--allow-remote <host>]...
+       [--rules <openapi.json>#<Schema>] [--allow-remote <host>]... [--settle-ms <n>]
 
 Only localhost, 127.0.0.1, [::1], *.localhost and *.test are audited by default.`;
 
-interface Args { url?: string; scenario?: string; rules?: string; out?: string; allowRemote: string[] }
+interface Args { url?: string; scenario?: string; rules?: string; out?: string; allowRemote: string[]; settleMs?: number }
 
 function parseArgs(argv: string[]): Args {
   const a: Args = { allowRemote: [] };
@@ -29,6 +29,11 @@ function parseArgs(argv: string[]): Args {
     else if (t === "--rules") a.rules = val();
     else if (t === "--out") a.out = val();
     else if (t === "--allow-remote") a.allowRemote.push(val());
+    else if (t === "--settle-ms") {
+      const n = Number(val());
+      if (!Number.isInteger(n) || n < 0 || n > 10000) throw new AuditError("--settle-ms needs a whole number from 0 to 10000");
+      a.settleMs = n;
+    }
     else if (t === "--help" || t === "-h") throw new AuditError(USAGE);
     else if (t.startsWith("--")) throw new AuditError(`Unknown option ${t}\n${USAGE}`);
     else if (a.url === undefined) a.url = t;
@@ -51,7 +56,13 @@ async function main(): Promise<void> {
     scenario = d.scenario;
     notes.push(...d.notes);
   }
-  const report = await runAudit({ url: a.url, scenario, allowRemote: a.allowRemote, notes });
+  const report = await runAudit({
+    url: a.url,
+    scenario,
+    allowRemote: a.allowRemote,
+    notes,
+    ...(a.settleMs !== undefined ? { settleMs: a.settleMs } : {}),
+  });
   writeFileSync(a.out, `${JSON.stringify(report, null, 2)}\n`);
   console.log(summarize(report));
   console.log(`Report written to ${a.out}`);
