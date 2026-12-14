@@ -10,9 +10,9 @@
     "check": "node check.mjs"
   },
   "dependencies": {
-    "@angular/compiler": "22.3.2",
-    "@angular/core": "22.3.2",
-    "@angular/forms": "22.3.2",
+    "@angular/compiler": "22.3.3",
+    "@angular/core": "22.3.3",
+    "@angular/forms": "22.3.3",
     "@nestjs/common": "12.6.3",
     "@nestjs/core": "12.6.3",
     "@nestjs/swagger": "12.1.3",
