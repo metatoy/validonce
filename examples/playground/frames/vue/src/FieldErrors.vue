@@ -11,7 +11,7 @@ const rest = computed(() => props.entries.slice(1));
 </script>
 
 <template>
-  <div class="errors" :id="`error-wrap-${name}`" :hidden="!first">
+  <div class="errors" :id="`error-wrap-${name}`" aria-live="polite" :hidden="!first">
     <div class="line">
       <span :data-testid="`error-${name}`">{{ first?.text }}</span>
       <span v-if="first?.server" class="badge" :data-testid="`badge-server-${name}`">from the server</span>

@@ -4,7 +4,8 @@
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { useForm } from "vee-validate";
 import type { Issue, LiveRules } from "validonce";
-import { toVeeSchema, watchDependents } from "validonce/vue";
+import { visuallyHiddenStyle } from "validonce/a11y";
+import { toVeeSchema, useValidonceA11y, watchDependents } from "validonce/vue";
 import { withRules } from "validonce/zod";
 import { z } from "zod";
 import {
@@ -44,6 +45,10 @@ const { values, errors, setFieldValue, handleSubmit } = form;
 // Changing one field re-checks the fields whose rules read it.
 watchDependents(form, props.rules);
 
+// Required state and the status region come from validonce; the error text and its reveal
+// timing stay with the shared entries view model below.
+const a11y = useValidonceA11y(props.rules, form, { labels: LABELS });
+
 const skipClient = ref(false);
 const saved = ref(false);
 const submitted = ref(false);
@@ -62,6 +67,7 @@ watch(
 // after a submit, else the ones already checked). The values stay.
 const stop = props.rules.subscribe(() => {
   version.value++;
+  a11y.replaceRules(props.rules);
   void form.validate({ mode: submitted.value ? "force" : "validated-only" });
 });
 onUnmounted(stop);
@@ -100,7 +106,10 @@ function edit(name: Field, e: Event) {
   server.value = [];
   saved.value = false;
 }
-const a11y = (name: Field) => ({
+const attrs = (name: Field) => ({
+  "aria-required": a11y.field(name)["aria-required"],
+  "data-validonce-required": a11y.field(name)["data-validonce-required"],
+  onBlur: () => a11y.touch(name),
   "aria-invalid": entries.value[name].length > 0 ? true : undefined,
   "aria-describedby": `error-wrap-${name}`,
   "data-testid": `field-${name}`,
@@ -114,7 +123,7 @@ const type = (name: Field) => (name === "availableFrom" || name === "availableTo
       <div class="field">
         <label>
           {{ LABELS[name] }}
-          <input :type="type(name)" v-bind="a11y(name)" :value="values[name]" @input="edit(name, $event)" />
+          <input :type="type(name)" v-bind="attrs(name)" :value="values[name]" @input="edit(name, $event)" />
         </label>
         <FieldErrors :name="name" :entries="entries[name]" />
       </div>
@@ -123,7 +132,7 @@ const type = (name: Field) => (name === "availableFrom" || name === "availableTo
       <div v-for="name in (['city', 'postalCode'] as const)" :key="name" class="field">
         <label>
           {{ LABELS[name] }}
-          <input :type="type(name)" v-bind="a11y(name)" :value="values[name]" @input="edit(name, $event)" />
+          <input :type="type(name)" v-bind="attrs(name)" :value="values[name]" @input="edit(name, $event)" />
         </label>
         <FieldErrors :name="name" :entries="entries[name]" />
       </div>
@@ -131,7 +140,7 @@ const type = (name: Field) => (name === "availableFrom" || name === "availableTo
     <div class="field">
       <label>
         {{ LABELS.country }}
-        <select v-bind="a11y('country')" :value="values.country" @change="edit('country', $event)">
+        <select v-bind="attrs('country')" :value="values.country" @change="edit('country', $event)">
           <option v-for="c in COUNTRIES" :key="c.value" :value="c.value">{{ c.label }}</option>
         </select>
       </label>
@@ -141,7 +150,7 @@ const type = (name: Field) => (name === "availableFrom" || name === "availableTo
       <div v-for="name in (['availableFrom', 'availableTo'] as const)" :key="name" class="field">
         <label>
           {{ LABELS[name] }}
-          <input :type="type(name)" v-bind="a11y(name)" :value="values[name]" @input="edit(name, $event)" />
+          <input :type="type(name)" v-bind="attrs(name)" :value="values[name]" @input="edit(name, $event)" />
         </label>
         <FieldErrors :name="name" :entries="entries[name]" />
       </div>
@@ -152,5 +161,6 @@ const type = (name: Field) => (name === "availableFrom" || name === "availableTo
     </label>
     <button type="submit" class="submit" data-testid="submit">Submit</button>
     <p class="status" data-testid="result" :hidden="!saved">Saved</p>
+    <div v-bind="a11y.status.value.props" data-testid="status" :style="visuallyHiddenStyle">{{ a11y.status.value.text }}</div>
   </form>
 </template>
