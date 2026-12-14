@@ -2,7 +2,7 @@
 // Copyright 2026 Metatoy LLC
 
 import { Component, computed, input, signal } from "@angular/core";
-import { ValidonceErrorDirective } from "validonce/angular";
+import { ValidonceErrorDirective } from "validonce/angular-a11y";
 import type { Entry } from "validonce-playground-frame-shared";
 
 @Component({

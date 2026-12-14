@@ -22,13 +22,15 @@ import {
 } from "@angular/forms";
 import type { Issue, LiveRules } from "validonce";
 import {
+  validonceGroupValidator,
+} from "validonce/angular";
+import {
   controlErrorMessage,
   SERVER_ERROR_KEY,
   VALIDONCE_DIRECTIVES,
   type ValidonceA11yOptions,
   ValidonceFormDirective,
-  validonceGroupValidator,
-} from "validonce/angular";
+} from "validonce/angular-a11y";
 import { formatMessage } from "validonce/messages";
 import {
   baseSchema,

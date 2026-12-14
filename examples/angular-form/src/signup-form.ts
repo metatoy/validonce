@@ -12,12 +12,14 @@ import {
 } from "@angular/forms";
 import type { RuleSet } from "validonce";
 import {
+  validonceGroupValidator,
+} from "validonce/angular";
+import {
   SERVER_ERROR_KEY,
   VALIDONCE_DIRECTIVES,
   ValidonceFormDirective,
-  validonceGroupValidator,
   type ValidonceA11yOptions,
-} from "validonce/angular";
+} from "validonce/angular-a11y";
 import { fieldErrorsFromIssues, issuesFromResponse } from "validonce/server-errors";
 
 export const messages: Record<string, string> = {

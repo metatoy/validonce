@@ -147,6 +147,8 @@ for (const fw of FRAMEWORKS) {
       await page.getByTestId("field-email").fill("a@b.co");
       await expect(page.getByTestId("error-email")).toBeHidden();
       await page.getByTestId("field-email").fill("");
+      // Frames that reveal errors after the user leaves the field need the blur.
+      await page.getByTestId("field-email").blur();
       await expect(page.getByTestId("error-email")).toHaveText("Enter an email or a phone number");
     });
 

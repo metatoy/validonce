@@ -23,14 +23,14 @@ import {
 } from "@angular/platform-browser/testing";
 import { beforeAll, describe, expect, it } from "vitest";
 import { z } from "zod";
+import { validonceGroupValidator } from "../src/angular";
 import {
   controlErrorMessage,
   SERVER_ERROR_KEY,
   VALIDONCE_DIRECTIVES,
   type ValidonceA11yOptions,
   ValidonceFormDirective,
-  validonceGroupValidator,
-} from "../src/angular";
+} from "../src/angular-a11y";
 import type { Rule } from "../src/types";
 import { withRules } from "../src/zod";
 
