@@ -263,7 +263,7 @@ export function useValidonceA11y(
   options?: VueA11yOptions,
 ): VueA11yApi {
   const tracker = createRequiredTracker(rules, options);
-  const state = shallowRef<RequiredState>({ required: [], groups: [] });
+  const state = shallowRef<RequiredState>(tracker.current());
   const text = shallowRef("");
   const localTouched = reactive(new Set<string>());
   let watched = clientFields(rules);

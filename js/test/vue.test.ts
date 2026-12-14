@@ -201,6 +201,26 @@ describe("useValidonceA11y", () => {
     return { values, errors, submitCount, form };
   }
 
+  test("always-required fields are marked from the start and never announced", async () => {
+    const { values, form } = fake();
+    const a11y = useValidonceA11y(rules, form, {
+      labels: { company: "Company" },
+      required: ["email", "plan"],
+    });
+    expect(a11y.required.value).toEqual(["email", "plan"]);
+    expect(a11y.field("email")["aria-required"]).toBe("true");
+    expect(a11y.field("email")["data-validonce-required"]).toBe("");
+    values.plan = "pro";
+    await nextTick();
+    await nextTick();
+    expect(a11y.required.value).toEqual(["company", "email", "plan"]);
+    values.plan = "free";
+    await nextTick();
+    await nextTick();
+    expect(a11y.required.value).toEqual(["email", "plan"]);
+    expect(a11y.status.value.text).toBe("Company is no longer required.");
+  });
+
   test("required state appears at once and is announced", async () => {
     const { values, form } = fake();
     const a11y = useValidonceA11y(rules, form, {

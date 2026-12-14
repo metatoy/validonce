@@ -48,6 +48,30 @@ export function rulesFromOpenApi(
   return undefined;
 }
 
+/**
+ * The schema's own top-level `required` list: the fields that are always required, whatever the
+ * rules say. Resolves the name the way {@link rulesFromOpenApi} does (`Name`, then `Name-Input`).
+ * Returns [] when the schema or its list is absent. Pass it as the `required` option of the
+ * accessibility helpers so those fields carry `aria-required` from the start.
+ */
+export function requiredFromOpenApi(
+  document: unknown,
+  schemaName: string,
+): string[] {
+  const schemas = schemasOf(document);
+  for (const name of [schemaName, `${schemaName}-Input`]) {
+    if (!Object.hasOwn(schemas, name)) continue;
+    const schema = schemas[name];
+    const list =
+      typeof schema === "object" && schema !== null
+        ? (schema as { required?: unknown }).required
+        : undefined;
+    if (!Array.isArray(list)) return [];
+    return list.filter((f): f is string => typeof f === "string");
+  }
+  return [];
+}
+
 /** Every schema's RuleSet, keyed by schema name. Schemas without rules are omitted. */
 export function allRulesFromOpenApi(
   document: unknown,

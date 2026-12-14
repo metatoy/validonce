@@ -190,3 +190,40 @@ describe("createRequiredTracker", () => {
     expect(after.announcement).toBe("");
   });
 });
+
+describe("always-required fields", () => {
+  const labels = { company: "Company", email: "Email" };
+
+  it("are in required from the start, sorted, with no duplicates", () => {
+    const tracker = createRequiredTracker(rules, {
+      required: ["plan", "email", "company"],
+      labels,
+    });
+    expect(tracker.current().required).toEqual(["company", "email", "plan"]);
+    const first = tracker.update({ plan: "pro" });
+    expect(first.state.required).toEqual(["company", "email", "plan"]);
+    expect(first.announcement).toBe("");
+  });
+
+  it("are never announced, and stay required when a rule stops requiring them", () => {
+    const tracker = createRequiredTracker(rules, {
+      required: ["company", "email"],
+      labels,
+    });
+    tracker.update({ plan: "free" });
+    expect(tracker.update({ plan: "pro" }, "plan").announcement).toBe("");
+    expect(tracker.update({ plan: "free" }, "plan").announcement).toBe("");
+    expect(tracker.current().required).toEqual(["company", "email"]);
+  });
+
+  it("still announce a rule-required field that is not always required", () => {
+    const tracker = createRequiredTracker(rules, {
+      required: ["email"],
+      labels,
+    });
+    tracker.update({ plan: "free" });
+    expect(tracker.update({ plan: "pro" }, "plan").announcement).toBe(
+      "Company is now required.",
+    );
+  });
+});

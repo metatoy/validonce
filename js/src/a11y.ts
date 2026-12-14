@@ -40,6 +40,12 @@ export interface A11yOptions {
   messages?: Catalog;
   /** Prefix of generated error element ids. Default `"validonce-error"`. */
   idPrefix?: string;
+  /**
+   * Fields that are always required, such as the schema's own `required` list
+   * (`requiredFromOpenApi`). They are marked from the start, merged into `required`, and
+   * never announced, since they never change. Rule-based required state is unaffected.
+   */
+  required?: readonly string[];
 }
 
 /** What a client knows about one field, free of any framework. */
@@ -176,6 +182,20 @@ export function requiredNow(
   return requiredFields(rulesOf(rules), data, { side: "client" });
 }
 
+/**
+ * `state` with the always-required names added to `required` (sorted, no duplicates).
+ * Returns `state` itself when `always` is empty or adds nothing.
+ */
+export function withAlwaysRequired(
+  state: RequiredState,
+  always: readonly string[] | undefined,
+): RequiredState {
+  if (always === undefined || always.length === 0) return state;
+  const merged = [...new Set([...state.required, ...always])].sort();
+  if (merged.length === state.required.length) return state;
+  return { ...state, required: merged };
+}
+
 /** Which fields became required, and which stopped, between two states. */
 export function requiredChanges(
   previous: readonly string[],
@@ -250,13 +270,19 @@ export interface RequiredTracker {
  */
 export function createRequiredTracker(
   rules: RulesLike,
-  options?: Pick<A11yOptions, "announceRequired" | "labels" | "messages">,
+  options?: Pick<
+    A11yOptions,
+    "announceRequired" | "labels" | "messages" | "required"
+  >,
 ): RequiredTracker {
   let active = rules;
   let last: RequiredState | undefined;
   return {
     update(data, changed) {
-      const state = requiredNow(active, data);
+      const state = withAlwaysRequired(
+        requiredNow(active, data),
+        options?.required,
+      );
       let announcement = "";
       if (last !== undefined && options?.announceRequired !== false) {
         const changes = requiredChanges(last.required, state.required);
@@ -272,7 +298,10 @@ export function createRequiredTracker(
       return { state, announcement };
     },
     current() {
-      return last ?? { required: [], groups: [] };
+      return (
+        last ??
+        withAlwaysRequired({ required: [], groups: [] }, options?.required)
+      );
     },
     replaceRules(next) {
       active = next;

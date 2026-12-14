@@ -549,6 +549,35 @@ describe("required state", () => {
     expect(company.hasAttribute("data-validonce-required")).toBe(false);
   });
 
+  it("marks always-required fields from the start, and detach() restores", () => {
+    const form = build();
+    const start = field(form, "start");
+    const a = attachRules(form, rules, { messages, required: ["start"] });
+    expect(start.getAttribute("aria-required")).toBe("true");
+    expect(start.hasAttribute("data-validonce-required")).toBe(true);
+    expect(start.hasAttribute("required")).toBe(false);
+    // A rule changing never unmarks it.
+    input(form, "plan", "pro");
+    input(form, "plan", "free");
+    expect(start.getAttribute("aria-required")).toBe("true");
+    // Only the rule-required field is announced, never the always-required one.
+    expect(
+      form.querySelector("[data-validonce-status]")?.textContent,
+    ).not.toMatch(/Start/);
+    a.detach();
+    expect(start.hasAttribute("aria-required")).toBe(false);
+    expect(start.hasAttribute("data-validonce-required")).toBe(false);
+  });
+
+  it("leaves an author's aria-required on an always-required field alone", () => {
+    const form = build();
+    const start = field(form, "start");
+    start.setAttribute("aria-required", "true");
+    const a = attachRules(form, rules, { messages, required: ["start"] });
+    a.detach();
+    expect(start.getAttribute("aria-required")).toBe("true");
+  });
+
   it("leaves a required or aria-required the author set alone", () => {
     const form = build();
     const company = field(form, "company");

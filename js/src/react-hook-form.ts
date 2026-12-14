@@ -16,6 +16,7 @@ import {
   requiredNow,
   revealed,
   statusProps,
+  withAlwaysRequired,
 } from "./a11y";
 import { dependentFields, type RulesLike } from "./deps";
 import { ruleFields } from "./fields";
@@ -94,10 +95,13 @@ export function changedField(
  */
 export function liveOptions(ref: {
   current:
-    | Pick<A11yOptions, "announceRequired" | "labels" | "messages">
+    | Pick<A11yOptions, "announceRequired" | "labels" | "messages" | "required">
     | undefined;
-}): Pick<A11yOptions, "announceRequired" | "labels" | "messages"> {
+}): Pick<A11yOptions, "announceRequired" | "labels" | "messages" | "required"> {
   return {
+    get required() {
+      return ref.current?.required;
+    },
     get announceRequired() {
       return ref.current?.announceRequired;
     },
@@ -253,7 +257,14 @@ export function useValidonceA11y(
   // Required state is computed in render so a field's attributes are right on
   // the same render as the value that caused them. The tracker only works out
   // what to announce.
-  const state = useMemo(() => requiredNow(rules, data), [rules, data]);
+  // The list is compared by content, so an inline array does not recompute every render.
+  const alwaysKey = JSON.stringify(options?.required ?? []);
+  // biome-ignore lint/correctness/useExhaustiveDependencies: alwaysKey is the content of options.required
+  const always = useMemo(() => options?.required, [alwaysKey]);
+  const state = useMemo(
+    () => withAlwaysRequired(requiredNow(rules, data), always),
+    [rules, data, always],
+  );
 
   useEffect(() => {
     const t = tracker.current;

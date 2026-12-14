@@ -262,6 +262,22 @@ describe("accessibility directives", () => {
     expect(status().textContent).toBe("Company is no longer required.");
   });
 
+  it("marks always-required fields from the start and never announces them", async () => {
+    const { host, q, settle, status } = await setup({
+      idPrefix: "error",
+      labels: { company: "Company" },
+      required: ["start"],
+    });
+    await settle();
+    expect(q("start").getAttribute("aria-required")).toBe("true");
+    expect(q("start").hasAttribute("data-validonce-required")).toBe(true);
+    expect(q("company").hasAttribute("aria-required")).toBe(false);
+    host.form.controls.plan.setValue("pro");
+    await settle();
+    expect(status().textContent).toBe("Company is now required.");
+    expect(q("start").getAttribute("aria-required")).toBe("true");
+  });
+
   it("adds one visually hidden status region with the right attributes", async () => {
     const { root, status } = await setup();
     expect(root.querySelectorAll("[data-validonce-status]")).toHaveLength(1);

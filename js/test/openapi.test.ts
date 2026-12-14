@@ -3,7 +3,11 @@
 
 import { expect, test } from "vitest";
 import { ValidonceFormatError } from "../src/index";
-import { allRulesFromOpenApi, rulesFromOpenApi } from "../src/openapi";
+import {
+  allRulesFromOpenApi,
+  requiredFromOpenApi,
+  rulesFromOpenApi,
+} from "../src/openapi";
 
 const rule = {
   id: "A.required_when.b",
@@ -51,4 +55,23 @@ test("falls back to FastAPI's Name-Input schema", () => {
   };
   expect(rulesFromOpenApi(split, "Signup")?.rules).toEqual([rule]);
   expect(rulesFromOpenApi(split, "Missing")).toBeUndefined();
+});
+
+test("requiredFromOpenApi reads the schema's own required list", () => {
+  const d = {
+    components: {
+      schemas: {
+        A: { type: "object", required: ["email", "plan", 7] },
+        "B-Input": { type: "object", required: ["name"] },
+        Plain: { type: "object" },
+        Bad: { type: "object", required: "email" },
+      },
+    },
+  };
+  expect(requiredFromOpenApi(d, "A")).toEqual(["email", "plan"]);
+  expect(requiredFromOpenApi(d, "B")).toEqual(["name"]);
+  expect(requiredFromOpenApi(d, "Plain")).toEqual([]);
+  expect(requiredFromOpenApi(d, "Bad")).toEqual([]);
+  expect(requiredFromOpenApi(d, "Missing")).toEqual([]);
+  expect(requiredFromOpenApi({}, "A")).toEqual([]);
 });
