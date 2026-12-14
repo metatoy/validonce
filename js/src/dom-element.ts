@@ -41,7 +41,15 @@ function asSet(rules: RulesInput): RuleSet {
 export function defineValidonceForm(tag = "validonce-form"): void {
   if (customElements.get(tag)) return;
   class Element extends HTMLElement {
-    static observedAttributes = ["rules-url", "schema"];
+    static observedAttributes = [
+      "rules-url",
+      "schema",
+      "reveal",
+      "mark-required",
+      "native-required",
+      "announce-required",
+      "focus-invalid",
+    ];
     // Rules assigned through the property win over rules fetched from `rules-url`.
     #own: RulesInput | null = null;
     #fetched: RulesInput | null = null;
@@ -74,8 +82,13 @@ export function defineValidonceForm(tag = "validonce-form"): void {
       this.#attached?.detach();
       this.#attached = undefined;
     }
-    attributeChangedCallback(): void {
-      if (this.isConnected && !this.#own) void this.#load();
+    attributeChangedCallback(name: string): void {
+      if (!this.isConnected) return;
+      if (name === "rules-url" || name === "schema") {
+        if (!this.#own) void this.#load();
+      } else {
+        this.#bind(); // an option changed: attach again with it
+      }
     }
 
     validate() {
@@ -112,8 +125,18 @@ export function defineValidonceForm(tag = "validonce-form"): void {
       const form = this.querySelector("form");
       const rules = this.#own ?? this.#fetched;
       if (!form || !rules || !this.isConnected) return;
+      const flag = (attr: string): boolean | undefined => {
+        const v = this.getAttribute(attr);
+        return v === null ? undefined : v !== "false";
+      };
+      const reveal = this.getAttribute("reveal");
       this.#attached = attachRules(form, rules, {
         messages: this.#messages,
+        reveal: reveal === "input" || reveal === "blur" ? reveal : undefined,
+        markRequired: flag("mark-required"),
+        nativeRequired: flag("native-required"),
+        announceRequired: flag("announce-required"),
+        focusInvalid: flag("focus-invalid"),
       });
       this.dispatchEvent(new CustomEvent("validonce-ready"));
     }

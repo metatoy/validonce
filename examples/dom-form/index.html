@@ -13,6 +13,8 @@
       input, select { padding: .4rem; font: inherit; }
       button { background: #4f7a17; color: #fff; border: 0; padding: .6rem; font: inherit; cursor: pointer; }
       .error { color: #9b2c1d; margin: 0; }
+      /* Marker for a field the rules require right now (validonce sets the attribute). */
+      label:has([data-validonce-required])::after { content: " (required)"; font-weight: 400; color: #4f7a17; }
       [hidden] { display: none; }
     </style>
   </head>
