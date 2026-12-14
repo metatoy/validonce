@@ -25,7 +25,7 @@ Try it without installing anything: the button opens a ready-to-run demo (ASP.NE
 
 <p align="center"><img alt="A sign-up form: the browser shows 'Company is required on the Pro plan'; with browser checks off, the server answers 422 and the same error appears under the same field" src="assets/demo/validonce-demo.gif" width="420"></p>
 
-> **Status: v0.7.** Validators beyond Zod, and more forms: `validonce/standard-schema` adds the server's rules to Valibot, ArkType or any [Standard Schema](https://standardschema.dev) validator, and [TanStack Form](docs/client-tanstack-form.md) and [React Native](docs/client-react-native.md) (Expo, Hermes) each have a guide and an example. v0.6 added keeping clients current: a client sends a hash of the rules it checked with, a server can report or refuse a stale request, and the form swaps in the current rules without losing input ([guide](docs/keeping-clients-current.md)). v0.5 added Kubernetes custom resources and plugins for kubb, Hey API and orval; v0.4 added Go, Spring Boot (Java and Kotlin), Fastify, NestJS, Vue and plain HTML forms. The full history is in the [changelog](CHANGELOG.md).
+> **Status: v0.8.** Accessible forms: every client tells assistive technology which fields are required (including the moment a rule makes one required), ties each error to its field and announces it, and moves focus to the first problem after a failed submit ([guide](docs/accessibility.md)). Errors now appear after the user leaves a field; `reveal: "input"` keeps the earlier timing. v0.7 added Standard Schema validators (Valibot, ArkType), TanStack Form and React Native. v0.6 added keeping clients current: a client sends a hash of the rules it checked with, a server can report or refuse a stale request, and the form swaps in the current rules without losing input ([guide](docs/keeping-clients-current.md)). v0.5 added Kubernetes custom resources and plugins for kubb, Hey API and orval; v0.4 added Go, Spring Boot (Java and Kotlin), Fastify, NestJS, Vue and plain HTML forms. The full history is in the [changelog](CHANGELOG.md).
 
 ## How it works
 
@@ -101,7 +101,7 @@ go get github.com/metatoy/validonce/go    # Go / Huma (Go 1.26+)
 pnpm add validonce zod                    # browser and TypeScript servers (npm install works too)
 ```
 
-Maven (Gradle Kotlin DSL): `implementation("com.metatoy:validonce-spring:0.7.0")`.
+Maven (Gradle Kotlin DSL): `implementation("com.metatoy:validonce-spring:0.8.0")`.
 
 ## Quick start
 
