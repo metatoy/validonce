@@ -111,3 +111,5 @@ export function formatStatus(
         : key;
   return interpolate(template, params);
 }
+
+export { lintMessages, type MessageProblem } from "./lint-messages";
