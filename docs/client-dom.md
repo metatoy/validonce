@@ -178,6 +178,26 @@ Set `messages` on the element as a property. It fires `validonce-ready` once att
 
 Error elements follow the same rule: `data-validonce-error` and `aria-describedby` are looked up in the form's own tree, and an `aria-describedby` reference cannot cross a shadow boundary. Put the error element next to the control in the same root.
 
+## Accessibility
+
+`attachRules` also tells assistive technology what the rules mean. A control gets `aria-required="true"` and `data-validonce-required` while a rule requires it (choose the Pro plan and Company is marked), `aria-invalid` and `aria-describedby` while it has an error, a status region announces "Company is now required.", and focus goes to the first invalid control after a failed submit. Nothing extra to call: the usage in step 2 is enough.
+
+Errors now appear after the user leaves a field (or submits), then update as they type. To keep the earlier as-you-type timing, pass `reveal: "input"`. The option goes next to `messages`:
+
+```ts
+const { validate, applyServerErrors, detach } = attachRules(form, rules, { messages, reveal: "input" });
+```
+
+Other options: `markRequired`, `nativeRequired`, `announceRequired`, `focusInvalid` and `labels`. For a visible marker, style from `[data-validonce-required]`:
+
+<!-- from examples/dom-form/index.html -->
+```css
+/* Marker for a field the rules require right now (validonce sets the attribute). */
+label:has([data-validonce-required])::after { content: " (required)"; font-weight: 400; color: #4f7a17; }
+```
+
+Details, options and the WCAG criteria it helps you meet: [Accessible forms](accessibility.md). Working form: [examples/dom-form](../examples/dom-form/index.html).
+
 ## Migrate with an agent
 
 For a plain HTML or web-component form, `generate_code` with target `dom` writes the `attachRules(form, rules)` call and the matching form markup, and `suggest_client_wiring` with `frontend: "dom"` returns the snippets. Both need `validonce-mcp` 0.2.0 or later. If hand-written checks exist in the form, the skill's guides in [`skills/validonce-migrate/references/`](../skills/validonce-migrate/references/) cover the libraries it supports. See [Migrating with an agent](agentic-migration.md).

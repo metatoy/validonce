@@ -228,6 +228,20 @@ Each language's API: `ruleSetHash` / `ruleSetsHashes` (TypeScript), `rule_set_ha
 
 Rule sets that must fail to parse are in `conformance/invalid/` (see "Invalid rule sets"). Every runner checks that its parser rejects each one, and asserts the case count.
 
+## Client guidance: required state
+
+This section is non-normative. It describes what a client can show before any error, and no rule's result depends on it.
+
+A form can mark a field as required the moment a rule applies, instead of waiting for an error. The TypeScript package does this with `requiredFields(rules, data, { side })`, which returns `{ required, groups }`: `required` is the sorted list of field names the rules require for `data`, and `groups` lists the "fill in one of these" rules. Per rule kind:
+
+- `required_when`: the field is in `required` while the condition holds, whether or not it has a value.
+- `all_or_none`: once any member has a value, every member is in `required`.
+- `at_least_one_of`, `exactly_one_of`: no single field is required. The rule is reported in `groups`, with its `fields` and whether the data already satisfies it.
+- `compare`: never makes a field required.
+- `server_only` rules are skipped when `side` is `"client"`, as `evaluate` does.
+
+The cases are in `conformance/required/cases.json`. A client in another language can run them to check it reports the same state.
+
 ## Using the validonce dialect
 
 `x-validonce` is also declared as a JSON Schema 2020-12 vocabulary, so tools that understand vocabularies know what the keyword is:

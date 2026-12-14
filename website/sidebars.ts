@@ -26,6 +26,8 @@ export const ORDER = {
     "client-angular",
     "client-vue",
     "client-dom",
+    "accessibility",
+    "accessibility-component-libraries",
     "client-codegen",
     "keeping-clients-current",
   ],

@@ -1,6 +1,6 @@
 # Cross-field validation in Zod from an OpenAPI document
 
-Generated Zod schemas carry field rules but not cross-field ones, because OpenAPI has no standard way to say "required when another field has a value". validonce reads the cross-field rules your server publishes under `x-validonce` and adds them to a Zod schema with `withRules`.
+Generated Zod schemas carry field rules but not cross-field ones, because JSON Schema cannot compare two fields, and generators don't carry conditional rules ("required when another field has a value") into the Zod schema they write. validonce reads the cross-field rules your server publishes under `x-validonce` and adds them to a Zod schema with `withRules`.
 
 You write each rule once on the server. The Zod schema in the browser enforces the same rule, and the server's 422 lands on the same field.
 
@@ -10,7 +10,7 @@ Take a sign-up form with a plan field. Choose the Pro plan, and now a company na
 
 Zod can check this with a `refine` or `superRefine`, but someone has to write it by hand. Then there are two copies of one rule, kept by two teams. A few releases later someone changes one copy and not the other. The form tells you everything is fine, and the server says no.
 
-If you generate your Zod schemas from OpenAPI, you still hit this. Generators typically turn type, required, length, enum and `pattern` into Zod, because those are standard JSON Schema keywords. JSON Schema has no keyword for "required when the plan is Pro", so there is nothing in the document for a generator to translate.
+If you generate your Zod schemas from OpenAPI, you still hit this. Generators typically turn type, required, length, enum and `pattern` into Zod, because those are standard JSON Schema keywords. JSON Schema can express "required when the plan is Pro" with `if`/`then`, but it cannot compare two fields ("end after start"), and generators don't carry conditional rules into the Zod schema they write.
 
 ## How validonce does it
 

@@ -4,6 +4,20 @@ All notable changes to validonce. Versions follow semantic versioning; before 1.
 
 ## Unreleased
 
+### Added
+- **Accessible forms in every client.** The forms tell assistive technology what the rules mean while the user fills them in, not only after a failed submit. This helps you meet WCAG 1.3.1, 3.3.1, 3.3.2, 3.3.3, 4.1.2 and 4.1.3; labels, contrast and the rest stay with your app. Guide: [docs/accessibility.md](docs/accessibility.md).
+  - **`requiredFields(rules, data)`:** which fields the rules require for the current values (`required_when`; `all_or_none` once one member is filled; the one-of rules as groups). Shared cases in `conformance/required`.
+  - **`validonce/a11y`:** framework-neutral helpers for the field and error attributes, error timing, and the "Company is now required." announcements.
+  - **Plain HTML (`attachRules`, `<validonce-form>`):** `aria-required` and `data-validonce-required` follow the rules, a status region announces changes, focus goes to the first invalid control after a failed submit, and `detach()` restores everything. New options: `reveal`, `markRequired`, `nativeRequired`, `announceRequired`, `focusInvalid`, `labels`.
+  - **React and Vue:** `useValidonceA11y(rules, form)` in `validonce/react-hook-form` and `validonce/vue`.
+  - **TanStack Form:** a short reference hook in `examples/tanstack-form`.
+  - **Angular:** a new entry, `validonce/angular-a11y`, with `[validonceForm]`, `[validonceField]` and `[validonceError]` directives. `validonce/angular` is unchanged.
+  - **Message check (WCAG 3.3.3):** `lintMessages(rules, catalog)` in `validonce/messages`, `validonce lint-messages`, and an optional `messages` input on the MCP `check_rules` tool warn about missing or generic error messages. Warnings never fail a rule set.
+
+### Changed
+- **Errors appear after the user leaves a field (or submits), then update as they type.** Before, they appeared as the user typed. `reveal: "input"` keeps the earlier timing.
+- **The Angular example uses Reactive Forms** (it used Signal Forms).
+
 ### Fixed
 - **Generator plugins write only inside their output directory.** The kubb plugin's `output`, and the Hey API and orval plugins' `fileName`, are refused when they resolve outside the output directory (`../x.ts`, an absolute path elsewhere). Before, they were written where given. (From the Kubb registry review.)
 - **kubb plugin:** a `$&` or `$'` in a generated file path no longer corrupts `validonce.gen.ts` (the import header is inserted with a function, not a replacement string).

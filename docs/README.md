@@ -27,6 +27,8 @@ The project overview, install and quick starts are in the [repository README](..
 - [Angular](client-angular.md): Signal Forms and Reactive Forms
 - [Vue](client-vue.md): VeeValidate and Zod
 - [Plain HTML and web components](client-dom.md): `validonce/dom`
+- [Accessible forms](accessibility.md): required state, error timing, announcements and focus in every client
+- [Accessible forms with MUI, shadcn/ui and Mantine](accessibility-component-libraries.md): recipes
 - [Generated clients](client-codegen.md): the kubb, Hey API and orval plugins
 - [Keeping clients current](keeping-clients-current.md): the `Validonce-Rules` header, report and enforce modes, and client recovery
 - [Loading rules at runtime](live-rules.md): fetch rules when the page loads instead of at build time
