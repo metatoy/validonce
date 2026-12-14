@@ -39,6 +39,7 @@
 - [Angular client](https://github.com/metatoy/validonce/blob/main/docs/client-angular.md): Signal and Reactive Forms
 - [Vue client](https://github.com/metatoy/validonce/blob/main/docs/client-vue.md): VeeValidate and Zod
 - [Plain HTML and web components](https://github.com/metatoy/validonce/blob/main/docs/client-dom.md): validonce/dom
+- [Accessible forms](https://github.com/metatoy/validonce/blob/main/docs/accessibility.md): required state, error timing, status announcements and focus in every client, the message check, and the WCAG criteria it helps you meet
 - [Generated clients](https://github.com/metatoy/validonce/blob/main/docs/client-codegen.md): the kubb, Hey API and orval plugins
 
 ## AI tooling
