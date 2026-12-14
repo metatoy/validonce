@@ -107,3 +107,15 @@ The report's `notes` say what was skipped.
 `pnpm test` runs the audit against the pages in `test/fixtures/`: for each of V1 to V6 and V9 one
 page that must pass and one that must fail, plus pages for V7, V8, axe, and the safety refusals.
 `pnpm typecheck` checks the types.
+
+## The sets format
+
+A scenario may also use the format of the accessibility-audit sets: steps name a field (a key of
+`fields`) or a selector (any other string is used as a Playwright selector); steps also include
+`press` and `waitFor`. Extra keys: `cookies` (set before navigation), `before` (steps after each
+navigation, to reach the form), `groups` (one-of groups: V5 does not require each member),
+`invalid` as a list of `{name, steps, expectInvalid}` (each runs on a fresh load), `submit` as a
+selector or `"key:Enter"`, `submitDisabledWhenInvalid` (a disabled submit after the invalid steps
+counts as the form refusing it; V1 to V4 are read without clicking, and the evidence says so) and
+`serverError.enable` (steps run before `steps`). `id`, `set`, `name`, `source`, `url`, `needs` and
+`stepsFormat` are ignored; `_note` is copied into the report notes.

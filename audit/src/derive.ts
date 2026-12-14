@@ -93,7 +93,7 @@ export function deriveFromRules(scenario: Scenario, rules: readonly Rule[]): Der
         .filter((p): p is string => p !== undefined && names.has(p)),
     )];
     if (expected.length > 0) {
-      out.invalid = { steps, fields: expected };
+      out.invalid = [{ steps, fields: expected }];
       notes.push(`Derived invalid steps for field(s) ${expected.join(", ")} from rules ${[...derived].join(", ")}.`);
     } else notes.push("No invalid case could be derived from the rules.");
   }
