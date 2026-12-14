@@ -1,10 +1,10 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Metatoy LLC
 
-import { useForm } from "@tanstack/react-form";
+import { useForm, useStore } from "@tanstack/react-form";
 import { useEffect, useMemo, useState } from "react";
 import type { RuleSet } from "validonce";
-import { dependentFields } from "validonce/deps";
+import { type FieldAttributes, visuallyHiddenStyle } from "validonce/a11y";
 import type { Catalog } from "validonce/messages";
 import { rulesFromOpenApi } from "validonce/openapi";
 import {
@@ -14,6 +14,7 @@ import {
 import { withRules } from "validonce/zod";
 import { z } from "zod";
 import { backendAt } from "./backends";
+import { useA11y } from "./useA11y";
 
 const messages: Catalog = {
   "rules.company_required": "Company is required on the Pro plan",
@@ -53,13 +54,6 @@ const openapiPath =
   params.get("openapi") ??
   (proxied ? "/openapi.json" : backendAt(api).openapi);
 
-/** A validator error is a Standard Schema issue; a server error is already a string. */
-function text(error: unknown): string | undefined {
-  if (typeof error === "string") return error;
-  const message = (error as { message?: unknown } | null | undefined)?.message;
-  return typeof message === "string" ? message : undefined;
-}
-
 function Form({ rules }: { rules: RuleSet }) {
   const [skipClient, setSkipClient] = useState(false);
   const [saved, setSaved] = useState(false);
@@ -68,15 +62,6 @@ function Form({ rules }: { rules: RuleSet }) {
     () => withRules(baseSchema, rules, { messages }),
     [rules],
   );
-  // For each field, the fields a rule links it to: company is checked when plan changes.
-  const linkedFrom = useMemo(() => {
-    const from: Partial<Record<Field, Field[]>> = {};
-    for (const [changed, rechecked] of Object.entries(dependentFields(rules)))
-      for (const name of rechecked)
-        (from[name as Field] ??= []).push(changed as Field);
-    return from;
-  }, [rules]);
-
   const form = useForm({
     defaultValues,
     validators: {
@@ -103,21 +88,11 @@ function Form({ rules }: { rules: RuleSet }) {
     },
   });
 
-  // Show a field's error once the user has changed that field, changed a field a rule links
-  // it to, or tried to send the form. Until then an untouched field stays quiet.
-  function errorOf(
-    state: typeof form.state,
-    name: Field,
-  ): string | undefined {
-    const meta = state.fieldMeta[name];
-    const error = text(meta?.errors[0]);
-    if (!error) return undefined;
-    const reached =
-      state.submissionAttempts > 0 ||
-      meta?.isDirty ||
-      (linkedFrom[name] ?? []).some((other) => state.fieldMeta[other]?.isDirty);
-    return reached ? error : undefined;
-  }
+  const state = useStore(form.store, (s) => s);
+  const a11y = useA11y(rules, state, {
+    idPrefix: "error",
+    labels: { company: "Company", end: "End date", quantity: "Quantity" },
+  });
 
   /** A labelled input with its error directly under it, linked for screen readers. */
   function field<N extends Field>(
@@ -126,39 +101,28 @@ function Form({ rules }: { rules: RuleSet }) {
     control: (props: {
       value: FormValues[N];
       set: (value: FormValues[N]) => void;
-      a11y: { "aria-invalid": true | undefined; "aria-describedby": string };
+      a11y: FieldAttributes & { onBlur: () => void };
     }) => React.ReactNode,
   ) {
+    const message = a11y.state(name).message;
     return (
-      <form.Subscribe selector={(state) => errorOf(state, name)}>
-        {(error) => (
-          <form.Field name={name}>
-            {(f) => (
-              <>
-                <label>
-                  {label}
-                  {control({
-                    value: f.state.value as FormValues[N],
-                    set: (value) => f.handleChange(value as never),
-                    a11y: {
-                      "aria-invalid": error ? true : undefined,
-                      "aria-describedby": `error-${name}`,
-                    },
-                  })}
-                </label>
-                <p
-                  id={`error-${name}`}
-                  className="error"
-                  data-testid={`error-${name}`}
-                  hidden={!error}
-                >
-                  {error}
-                </p>
-              </>
-            )}
-          </form.Field>
+      <form.Field name={name}>
+        {(f) => (
+          <>
+            <label>
+              {label}
+              {control({
+                value: f.state.value as FormValues[N],
+                set: (value) => f.handleChange(value as never),
+                a11y: { ...a11y.field(name), onBlur: f.handleBlur },
+              })}
+            </label>
+            <p {...a11y.error(name)} className="error" data-testid={`error-${name}`} hidden={!message}>
+              {message}
+            </p>
+          </>
         )}
-      </form.Subscribe>
+      </form.Field>
     );
   }
 
@@ -170,7 +134,13 @@ function Form({ rules }: { rules: RuleSet }) {
       onSubmit={(e) => {
         e.preventDefault();
         setSaved(false);
-        void form.handleSubmit();
+        const element = e.currentTarget;
+        // TanStack Form does not move focus, so after a failed submit focus the first invalid control.
+        void form.handleSubmit().then(() =>
+          requestAnimationFrame(() =>
+            element.querySelector<HTMLElement>('[aria-invalid="true"]')?.focus(),
+          ),
+        );
       }}
     >
       {field("plan", "Plan", ({ value, set, a11y }) => (
@@ -241,6 +211,9 @@ function Form({ rules }: { rules: RuleSet }) {
       <button type="submit" data-testid="submit">
         Sign up
       </button>
+      <div {...a11y.status.props} style={visuallyHiddenStyle} data-testid="announcer">
+        {a11y.status.text}
+      </div>
       {saved && <p data-testid="result">Saved</p>}
     </form>
   );
@@ -278,6 +251,8 @@ export function App() {
         input, select { padding: .4rem; font: inherit; }
         button { background: #4f7a17; color: #fff; border: 0; padding: .6rem; font: inherit; cursor: pointer; }
         .error { color: #9b2c1d; margin: 0; }
+        /* A control the rules require for the current values gets a marker. */
+        [data-validonce-required] { border: 1px solid #9b2c1d; border-left-width: 5px; }
         [hidden] { display: none; }
       `}</style>
     </main>
