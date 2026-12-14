@@ -40,6 +40,12 @@ export interface A11yOptions {
   messages?: Catalog;
   /** Prefix of generated error element ids. Default `"validonce-error"`. */
   idPrefix?: string;
+  /**
+   * Fields that are always required, such as the schema's own `required` list
+   * (`requiredFromOpenApi`). They are marked from the start, merged into `required`, and
+   * never announced, since they never change. Rule-based required state is unaffected.
+   */
+  required?: readonly string[];
 }
 
 /** What a client knows about one field, free of any framework. */
@@ -176,6 +182,42 @@ export function requiredNow(
   return requiredFields(rulesOf(rules), data, { side: "client" });
 }
 
+/**
+ * `state` with the always-required names added to `required` (sorted, no duplicates).
+ * Returns `state` itself when `always` is empty or adds nothing.
+ */
+/**
+ * Fields whose requiredness a rule decides: the target of a `required_when`, and every
+ * member of an `all_or_none`, `at_least_one_of` or `exactly_one_of`. Server-only rules
+ * count too: the server still applies them.
+ */
+export function ruleControlledFields(rules: RulesLike): Set<string> {
+  const out = new Set<string>();
+  for (const rule of rulesOf(rules)) {
+    if (rule.kind === "required_when") out.add(rule.field);
+    else if (rule.kind !== "compare") for (const f of rule.fields) out.add(f);
+  }
+  return out;
+}
+
+/**
+ * Adds always-required fields to a required state. A field a rule controls is left
+ * out even when listed: some servers list every non-nullable field in the schema's
+ * `required` (ASP.NET does for a non-nullable string), but a rule such as "company is
+ * required when the plan is Pro" is what decides it.
+ */
+export function withAlwaysRequired(
+  state: RequiredState,
+  always: readonly string[] | undefined,
+  controlled?: ReadonlySet<string>,
+): RequiredState {
+  if (always === undefined || always.length === 0) return state;
+  const extra = controlled ? always.filter((f) => !controlled.has(f)) : always;
+  const merged = [...new Set([...state.required, ...extra])].sort();
+  if (merged.length === state.required.length) return state;
+  return { ...state, required: merged };
+}
+
 /** Which fields became required, and which stopped, between two states. */
 export function requiredChanges(
   previous: readonly string[],
@@ -250,13 +292,20 @@ export interface RequiredTracker {
  */
 export function createRequiredTracker(
   rules: RulesLike,
-  options?: Pick<A11yOptions, "announceRequired" | "labels" | "messages">,
+  options?: Pick<
+    A11yOptions,
+    "announceRequired" | "labels" | "messages" | "required"
+  >,
 ): RequiredTracker {
   let active = rules;
   let last: RequiredState | undefined;
   return {
     update(data, changed) {
-      const state = requiredNow(active, data);
+      const state = withAlwaysRequired(
+        requiredNow(active, data),
+        options?.required,
+        ruleControlledFields(active),
+      );
       let announcement = "";
       if (last !== undefined && options?.announceRequired !== false) {
         const changes = requiredChanges(last.required, state.required);
@@ -272,7 +321,10 @@ export function createRequiredTracker(
       return { state, announcement };
     },
     current() {
-      return last ?? { required: [], groups: [] };
+      return (
+        last ??
+        withAlwaysRequired({ required: [], groups: [] }, options?.required)
+      );
     },
     replaceRules(next) {
       active = next;

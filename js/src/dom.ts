@@ -57,6 +57,12 @@ export interface AttachOptions {
    * its `<label>` text with any trailing `*` removed), else the field name.
    */
   labels?: Labels;
+  /**
+   * Fields that are always required, such as the schema's own `required` list
+   * (`requiredFromOpenApi`). They are marked like a rule-required field from the start and are
+   * never announced. A `required` or `aria-required` the page set is left as it is.
+   */
+  required?: readonly string[];
 }
 
 export interface ValidationResult {
@@ -270,6 +276,7 @@ export function attachRules(
   }
   const tracker = createRequiredTracker(ruleList, {
     announceRequired: options.announceRequired,
+    required: options.required,
     labels: labelFor,
     messages,
   });

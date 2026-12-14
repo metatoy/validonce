@@ -49,6 +49,7 @@ export function defineValidonceForm(tag = "validonce-form"): void {
       "native-required",
       "announce-required",
       "focus-invalid",
+      "required",
     ];
     // Rules assigned through the property win over rules fetched from `rules-url`.
     #own: RulesInput | null = null;
@@ -137,6 +138,10 @@ export function defineValidonceForm(tag = "validonce-form"): void {
         nativeRequired: flag("native-required"),
         announceRequired: flag("announce-required"),
         focusInvalid: flag("focus-invalid"),
+        required: (this.getAttribute("required") ?? "")
+          .split(",")
+          .map((n) => n.trim())
+          .filter((n) => n !== ""),
       });
       this.dispatchEvent(new CustomEvent("validonce-ready"));
     }

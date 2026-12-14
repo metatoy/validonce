@@ -17,6 +17,8 @@ import {
   requiredNow,
   revealed,
   statusProps,
+  ruleControlledFields,
+  withAlwaysRequired,
 } from "validonce/a11y";
 import type { RulesLike } from "validonce/deps";
 
@@ -42,7 +44,15 @@ function text(error: unknown): string | undefined {
  * submit that made it.
  */
 export function useA11y(rules: RulesLike, form: FormSnapshot, options?: A11yOptions): A11yApi {
-  const { required, groups } = useMemo(() => requiredNow(rules, form.values), [rules, form.values]);
+  const { required, groups } = useMemo(
+    () =>
+      withAlwaysRequired(
+        requiredNow(rules, form.values),
+        options?.required,
+        ruleControlledFields(rules),
+      ),
+    [rules, form.values, options?.required],
+  );
 
   // The tracker works out what to announce when another field's change moves a field in or out
   // of "required". The text is cleared first so the same sentence is announced again.

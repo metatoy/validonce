@@ -7,7 +7,7 @@ import { useForm } from "react-hook-form";
 import type { Catalog } from "validonce/messages";
 import { visuallyHiddenStyle } from "validonce/a11y";
 import { registerDeps, useValidonceA11y } from "validonce/react-hook-form";
-import { rulesFromOpenApi } from "validonce/openapi";
+import { requiredFromOpenApi, rulesFromOpenApi } from "validonce/openapi";
 import {
   fieldErrorsFromIssues,
   issuesFromResponse,
@@ -47,7 +47,7 @@ const openapiPath =
   params.get("openapi") ??
   (proxied ? "/openapi.json" : backendAt(api).openapi);
 
-function Form({ rules }: { rules: RuleSet }) {
+function Form({ rules, required }: { rules: RuleSet; required: string[] }) {
   const [skipClient, setSkipClient] = useState(false);
   const [saved, setSaved] = useState(false);
   const schema = useMemo(
@@ -74,6 +74,8 @@ function Form({ rules }: { rules: RuleSet }) {
   // idPrefix "error" gives each error element the id `error-<field>`.
   const a11y = useValidonceA11y(rules, form, {
     idPrefix: "error",
+    // The fields the schema always requires (email, plan, ...), marked from the start.
+    required,
     labels: { company: "Company", end: "End date", quantity: "Quantity" },
   });
 
@@ -187,6 +189,7 @@ function Form({ rules }: { rules: RuleSet }) {
 
 export function App() {
   const [rules, setRules] = useState<RuleSet | null>(null);
+  const [required, setRequired] = useState<string[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -195,6 +198,7 @@ export function App() {
       .then((doc: unknown) => {
         const rs = rulesFromOpenApi(doc, "Signup");
         if (!rs) throw new Error("no x-validonce rules for Signup");
+        setRequired(requiredFromOpenApi(doc, "Signup"));
         setRules(rs);
       })
       .catch((e: unknown) => setLoadError(String(e)));
@@ -207,7 +211,7 @@ export function App() {
         Backend: {backend} ({api})
       </p>
       {loadError && <p className="error">{loadError}</p>}
-      {rules ? <Form rules={rules} /> : !loadError && <p>Loading rules…</p>}
+      {rules ? <Form rules={rules} required={required} /> : !loadError && <p>Loading rules…</p>}
       <style>{`
         body { background: #e8e2d2; color: #231f20; font-family: system-ui, sans-serif; margin: 0; }
         main { max-width: 420px; margin: 2rem auto; padding: 0 1rem; }
@@ -216,10 +220,14 @@ export function App() {
         label.check { display: flex; gap: .5rem; align-items: center; font-weight: 400; }
         input, select { padding: .4rem; font: inherit; }
         button { background: #4f7a17; color: #fff; border: 0; padding: .6rem; font: inherit; cursor: pointer; }
-        .error { color: #9b2c1d; margin: 0; }
+        .error { color: #9b2c1d; margin: 0; min-height: 1.4em; }
+        /* An error is hidden until the field is left. Keep its space, so showing it on blur does not
+           move the controls below: a click that started on Submit would land on the form and
+           submit nothing. */
         /* A control the rules require for the current values gets a marker. */
         [data-validonce-required] { border: 1px solid #9b2c1d; border-left-width: 5px; }
         [hidden] { display: none; }
+        .error[hidden] { display: block; visibility: hidden; }
       `}</style>
     </main>
   );

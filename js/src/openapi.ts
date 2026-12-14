@@ -48,6 +48,41 @@ export function rulesFromOpenApi(
   return undefined;
 }
 
+/**
+ * The fields that are always required: the schema's own top-level `required` list, minus any
+ * field a rule in the same schema's `x-validonce` decides (a `required_when` target, or a member
+ * of `all_or_none`, `at_least_one_of`, `exactly_one_of`). Some servers list every non-nullable
+ * field in `required` (ASP.NET does for a non-nullable string) even when a rule makes it required
+ * only sometimes; the rule wins. Resolves the name the way {@link rulesFromOpenApi} does (`Name`,
+ * then `Name-Input`). Returns [] when the schema or its list is absent. Pass it as the `required`
+ * option of the accessibility helpers so those fields carry `aria-required` from the start.
+ */
+export function requiredFromOpenApi(
+  document: unknown,
+  schemaName: string,
+): string[] {
+  const schemas = schemasOf(document);
+  for (const name of [schemaName, `${schemaName}-Input`]) {
+    if (!Object.hasOwn(schemas, name)) continue;
+    const schema = schemas[name];
+    const list =
+      typeof schema === "object" && schema !== null
+        ? (schema as { required?: unknown }).required
+        : undefined;
+    if (!Array.isArray(list)) return [];
+    const controlled = new Set<string>();
+    for (const rule of ruleSetOf(schema, name)?.rules ?? []) {
+      if (rule.kind === "required_when") controlled.add(rule.field);
+      else if (rule.kind !== "compare")
+        for (const f of rule.fields) controlled.add(f);
+    }
+    return list.filter(
+      (f): f is string => typeof f === "string" && !controlled.has(f),
+    );
+  }
+  return [];
+}
+
 /** Every schema's RuleSet, keyed by schema name. Schemas without rules are omitted. */
 export function allRulesFromOpenApi(
   document: unknown,

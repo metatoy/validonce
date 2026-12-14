@@ -64,6 +64,34 @@ test("client: end before start and quantity 0", async ({ page }) => {
   await expect(page.getByTestId("error-quantity")).toHaveText(MSG.quantity);
 });
 
+// Quantity is filled but never blurred before Submit, so its error is still hidden when the
+// mouse goes down on the button. Showing the error on that blur must not move the button, or the
+// mouseup lands on the form, no submit happens, and focus stays on Submit.
+async function fillQuantityZero(page: Page) {
+  await page.getByTestId("email").fill("ada@example.test");
+  await page.getByTestId("start").fill("2026-03-10");
+  await page.getByTestId("quantity").fill("0");
+}
+
+test("client: Submit does not move when an error is revealed", async ({ page }) => {
+  await load(page);
+  await fillQuantityZero(page);
+  const submit = page.getByTestId("submit");
+  const before = await submit.boundingBox();
+  await page.getByTestId("quantity").blur();
+  await expect(page.getByTestId("error-quantity")).toHaveText(MSG.quantity);
+  expect(await submit.boundingBox()).toEqual(before);
+});
+
+test("client: quantity 0 alone moves focus to Quantity, not Submit", async ({ page }) => {
+  await load(page);
+  await fillQuantityZero(page);
+  await page.getByTestId("submit").click();
+  await expect(page.getByTestId("error-quantity")).toHaveText(MSG.quantity);
+  await page.waitForTimeout(400);
+  await expect(page.getByTestId("quantity")).toBeFocused();
+});
+
 test("server: skipping browser checks shows the server's 422 errors", async ({
   page,
 }) => {
@@ -87,6 +115,14 @@ test("server: skipping browser checks shows the server's 422 errors", async ({
   await expect(page.getByTestId("error-quantity")).toHaveText(MSG.quantity);
   for (const f of ["company", "end", "quantity"]) await expectUnderField(page, f);
   await page.screenshot({ path: `e2e/screenshots/${backend}-server.png` });
+});
+
+test("an always-required field is exposed as required on load", async ({ page }) => {
+  await load(page);
+  await expect(page.getByTestId("email")).toHaveAttribute("aria-required", "true");
+  await expect(page.getByTestId("email")).toHaveAttribute("data-validonce-required", "");
+  // company is required only by a rule, so not until Plan is pro.
+  await expect(page.getByTestId("company")).not.toHaveAttribute("aria-required", "true");
 });
 
 test("valid data is saved", async ({ page }) => {

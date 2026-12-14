@@ -4,7 +4,11 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import { describe, expect, test, vi } from "vitest";
 import { z } from "zod";
-import { createRequiredTracker } from "../src/a11y";
+import {
+  createRequiredTracker,
+  requiredNow,
+  withAlwaysRequired,
+} from "../src/a11y";
 import {
   changedField,
   createAnnouncer,
@@ -163,6 +167,28 @@ describe("useValidonceA11y helpers", () => {
     expect(pro.announcement).toBe("Company is now required.");
     const back = tracker.update(base, "plan");
     expect(back.announcement).toBe("Company is no longer required.");
+  });
+
+  test("always-required fields come from the live options, merged and never announced", () => {
+    const ref = {
+      current: {
+        required: ["start", "company"],
+        labels: { company: "Company" },
+      },
+    };
+    const tracker = createRequiredTracker(a11yRules, liveOptions(ref));
+    const base = { plan: "free", region: "eu" };
+    // company is listed, but a rule decides it: only start is always required.
+    expect(tracker.update(base).state.required).toEqual(["start"]);
+    expect(tracker.update({ ...base, plan: "pro" }, "plan").announcement).toBe(
+      "Company is now required.",
+    );
+    expect(tracker.update(base, "plan").announcement).toBe(
+      "Company is no longer required.",
+    );
+    expect(
+      withAlwaysRequired(requiredNow(a11yRules, base), ["email"]).required,
+    ).toEqual(["email"]);
   });
 
   test("an unrelated field announces nothing", () => {

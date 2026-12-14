@@ -11,6 +11,7 @@ import {
   requiredChanges,
   requiredNow,
   revealed,
+  ruleControlledFields,
   statusProps,
 } from "../src/a11y";
 import type { Rule } from "../src/index";
@@ -188,5 +189,69 @@ describe("createRequiredTracker", () => {
     const after = tracker.update({ plan: "pro" });
     expect(after.state.required).toEqual([]);
     expect(after.announcement).toBe("");
+  });
+});
+
+describe("always-required fields", () => {
+  const labels = { company: "Company", email: "Email" };
+
+  it("are in required from the start, sorted, with no duplicates", () => {
+    const tracker = createRequiredTracker(rules, {
+      required: ["plan", "email", "company"],
+      labels,
+    });
+    expect(tracker.current().required).toEqual(["company", "email", "plan"]);
+    const first = tracker.update({ plan: "pro" });
+    expect(first.state.required).toEqual(["company", "email", "plan"]);
+    expect(first.announcement).toBe("");
+  });
+
+  it("are never announced; a rule decides a field it controls even when listed", () => {
+    const tracker = createRequiredTracker(rules, {
+      required: ["company", "email"],
+      labels,
+    });
+    expect(tracker.update({ plan: "free" }).state.required).toEqual(["email"]);
+    // company is listed, but the company_on_pro rule decides it, so it is announced as a rule change.
+    expect(tracker.update({ plan: "pro" }, "plan").announcement).toBe(
+      "Company is now required.",
+    );
+    expect(tracker.update({ plan: "free" }, "plan").announcement).toBe(
+      "Company is no longer required.",
+    );
+    expect(tracker.current().required).toEqual(["email"]);
+  });
+
+  it("still announce a rule-required field that is not always required", () => {
+    const tracker = createRequiredTracker(rules, {
+      required: ["email"],
+      labels,
+    });
+    tracker.update({ plan: "free" });
+    expect(tracker.update({ plan: "pro" }, "plan").announcement).toBe(
+      "Company is now required.",
+    );
+  });
+});
+
+describe("always-required fields and rules", () => {
+  it("never marks a rule-controlled field as always required", () => {
+    const tracker = createRequiredTracker(rules, {
+      required: ["email", "company"],
+    });
+    expect(tracker.update({ plan: "free" }).state.required).toEqual(["email"]);
+    expect(tracker.update({ plan: "pro" }, "plan").state.required).toEqual([
+      "company",
+      "email",
+    ]);
+  });
+
+  it("names the fields rules decide", () => {
+    expect([...ruleControlledFields(rules)].sort()).toEqual([
+      "city",
+      "company",
+      "street",
+      "tax_id",
+    ]);
   });
 });

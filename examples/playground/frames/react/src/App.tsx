@@ -6,7 +6,7 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { type Resolver, useForm } from "react-hook-form";
 import type { Issue, LiveRules } from "validonce";
 import type { A11yApi } from "validonce/a11y";
-import { rulesFromOpenApi } from "validonce/openapi";
+import { requiredFromOpenApi, rulesFromOpenApi } from "validonce/openapi";
 import { visuallyHiddenStyle } from "validonce/a11y";
 import { registerDeps, useValidonceA11y } from "validonce/react-hook-form";
 import { withRules } from "validonce/zod";
@@ -82,7 +82,7 @@ function Errors({
   );
 }
 
-function Form({ rules }: { rules: LiveRules }) {
+function Form({ rules, required }: { rules: LiveRules; required: string[] }) {
   const [skipClient, setSkipClient] = useState(false);
   const [saved, setSaved] = useState(false);
   const [submitted, setSubmitted] = useState(false);
@@ -108,7 +108,7 @@ function Form({ rules }: { rules: LiveRules }) {
   // required state and the status region. The rules are read from a snapshot that follows `version`.
   // biome-ignore lint/correctness/useExhaustiveDependencies: the live rules change in place
   const snapshot = useMemo(() => [...rules.rules], [rules, version]);
-  const a11y = useValidonceA11y(snapshot, form, { labels: LABELS });
+  const a11y = useValidonceA11y(snapshot, form, { labels: LABELS, required });
   const values = watch();
 
   // biome-ignore lint/correctness/useExhaustiveDependencies: the live rules change in place
@@ -243,6 +243,7 @@ function Form({ rules }: { rules: LiveRules }) {
 
 export function App() {
   const [rules, setRules] = useState<LiveRules | null>(null);
+  const [required, setRequired] = useState<string[]>([]);
   const [loadError, setLoadError] = useState<string | null>(null);
 
   useEffect(() => {
@@ -250,6 +251,7 @@ export function App() {
       .then((doc) => {
         const rs = rulesFromOpenApi(doc, params.schema);
         if (!rs) throw new Error(`no x-validonce rules for ${params.schema}`);
+        setRequired(requiredFromOpenApi(doc, params.schema));
         setRules(holdRules(rs, params));
         announceReady("react");
       })
@@ -263,7 +265,7 @@ export function App() {
           {loadError}
         </p>
       )}
-      {rules ? <Form rules={rules} /> : !loadError && <p>Loading rules…</p>}
+      {rules ? <Form rules={rules} required={required} /> : !loadError && <p>Loading rules…</p>}
     </main>
   );
 }

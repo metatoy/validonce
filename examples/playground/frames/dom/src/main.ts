@@ -4,7 +4,7 @@
 import "validonce-playground-frame-shared/frame.css";
 import type { Issue } from "validonce";
 import { attachRules, readForm } from "validonce/dom";
-import { rulesFromOpenApi } from "validonce/openapi";
+import { requiredFromOpenApi, rulesFromOpenApi } from "validonce/openapi";
 import {
   announceReady,
   applyTheme,
@@ -130,7 +130,12 @@ async function main(): Promise<void> {
   // The frame draws its own error lines from the shared touched/submitted state, so the library
   // reveals as the user types and render() decides what is on screen. Required marks, the
   // status announcement and focus on the first invalid field come from the library's defaults.
-  attachRules(form, rules, { messages, reportValidity: false, reveal: "input" });
+  attachRules(form, rules, {
+    messages,
+    reportValidity: false,
+    reveal: "input",
+    required: requiredFromOpenApi(doc, params.schema),
+  });
   // After attachRules' own re-check on a swap, draw the fields again with the new rules.
   rules.subscribe(() => render());
   // Run after attachRules' handlers, so they re-render what the library wrote.
