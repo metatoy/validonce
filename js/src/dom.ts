@@ -316,7 +316,9 @@ export function attachRules(
     if (!el) {
       el = form.ownerDocument.createElement("p");
       el.setAttribute("data-validonce-error", name);
-      el.hidden = true;
+      // Rendered, not `hidden`: a live region that is added or un-hidden together with its
+      // text is missed by some screen readers. Hidden visually while empty instead.
+      el.style.cssText = visuallyHiddenCss;
       const anchor = c.closest("label") ?? c;
       anchor.after(el);
       created = true;
@@ -372,13 +374,18 @@ export function attachRules(
       c.setAttribute("aria-invalid", "true");
       const slot = slotFor(name, c);
       slot.el.textContent = text;
-      slot.el.hidden = false;
+      // A slot made here stays in the accessibility tree and only changes its text and
+      // visibility. An author's slot keeps today's behaviour (`hidden` toggled): we do
+      // not know how their CSS shows it, and a `hidden` they wrote may carry layout.
+      if (slot.created) slot.el.style.cssText = "";
+      else slot.el.hidden = false;
     } else {
       c.removeAttribute("aria-invalid");
       const slot = slots.get(name);
       if (slot) {
         slot.el.textContent = "";
-        slot.el.hidden = true;
+        if (slot.created) slot.el.style.cssText = visuallyHiddenCss;
+        else slot.el.hidden = true;
       }
     }
   }
@@ -577,7 +584,16 @@ export function attachRules(
   updateRequired();
   syncGroups(tracker.current().groups);
 
+  // Controls a framework renders after attach get their required marks at once, not on the
+  // next input. Marks only: no announcement, no validation.
+  const observer =
+    typeof MutationObserver === "function"
+      ? new MutationObserver(() => applyRequired(tracker.current().required))
+      : undefined;
+  observer?.observe(form, { childList: true, subtree: true });
+
   function detach(): void {
+    observer?.disconnect();
     unsubscribe?.();
     form.removeEventListener("input", onInput);
     form.removeEventListener("change", onInput);

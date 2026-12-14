@@ -2,14 +2,15 @@
 // Copyright 2026 Metatoy LLC
 
 import { zodResolver } from "@hookform/resolvers/zod";
-import { describe, expect, test } from "vitest";
+import { describe, expect, test, vi } from "vitest";
 import { z } from "zod";
 import { createRequiredTracker } from "../src/a11y";
 import {
   changedField,
+  createAnnouncer,
   dependentFields,
   fieldStateOf,
-  nextStatusText,
+  liveOptions,
   registerDeps,
   watchedFields,
 } from "../src/react-hook-form";
@@ -175,15 +176,40 @@ describe("useValidonceA11y helpers", () => {
     ).toBe("");
   });
 
-  test("nextStatusText re-announces the same sentence", () => {
-    const s = "Company is now required.";
-    const first = nextStatusText("", s);
-    expect(first).toBe(s);
-    const second = nextStatusText(first, s);
-    expect(second).not.toBe(first);
-    expect(second.replace("​", "")).toBe(s);
-    expect(nextStatusText(second, s)).toBe(s);
-    expect(nextStatusText(first, "")).toBe(first);
+  test("createAnnouncer clears, then sets on a later tick; the text stays clean", () => {
+    vi.useFakeTimers();
+    try {
+      const seen: string[] = [];
+      const a = createAnnouncer((t) => seen.push(t));
+      a.announce("Company is now required.");
+      a.announce("Company is now required.");
+      expect(seen).toEqual(["", ""]);
+      vi.runAllTimers();
+      expect(seen).toEqual(["", "", "Company is now required."]);
+      a.announce("");
+      expect(seen.at(-1)).toBe("");
+      a.announce("x");
+      a.cancel();
+      vi.runAllTimers();
+      expect(seen.at(-1)).toBe("");
+      expect(seen.join("")).not.toContain("\u200B");
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  test("liveOptions: a later labels change is used without a bogus announcement", () => {
+    const ref: { current: { labels: Record<string, string> } } = {
+      current: { labels: { company: "Company" } },
+    };
+    const tracker = createRequiredTracker(a11yRules, liveOptions(ref));
+    const base = { plan: "free", region: "eu" };
+    expect(tracker.update(base).announcement).toBe("");
+    ref.current = { labels: { company: "Firma" } };
+    expect(tracker.update(base).announcement).toBe("");
+    expect(
+      tracker.update({ ...base, plan: "pro" }, "plan").announcement,
+    ).toContain("Firma");
   });
 
   const err = { type: "required", message: "Company is required" };
