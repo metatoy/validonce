@@ -8,7 +8,7 @@ The plugin runs after generation and writes one extra file, `validonce.gen.ts`, 
 
 Take a sign-up form with a plan field. Choose the Pro plan, and now a company name is required. That rule lives on the server.
 
-Your generator reads the OpenAPI document and writes the Zod schema. It typically handles type, required, length, enum and `pattern`, because those are standard JSON Schema keywords. There is no standard keyword for "required when the plan is Pro", so the generated schema has no such check. Someone then writes the rule again by hand in the browser, and now there are two copies of one rule. The form says yes. The server says no.
+Your generator reads the OpenAPI document and writes the Zod schema. It typically handles type, required, length, enum and `pattern`, because those are standard JSON Schema keywords. JSON Schema can express "required when the plan is Pro" with `if`/`then`, but it cannot compare two fields, and generators don't carry conditional rules into the Zod schema they write, so the generated schema has no such check. Someone then writes the rule again by hand in the browser, and now there are two copies of one rule. The form says yes. The server says no.
 
 The longer explanation, with `withRules` in a hand-written Zod schema, is in [Cross-field validation in Zod from an OpenAPI document](zod-cross-field-rules-from-openapi.md). The server side is in [Keep frontend and backend validation in sync](sync-frontend-backend-validation.md).
 

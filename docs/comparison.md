@@ -15,7 +15,7 @@ The usual approach: a FluentValidation or Pydantic rule on the server, and a han
 [orval](https://github.com/orval-labs/orval) and [kubb](https://github.com/kubb-labs/kubb) (both MIT) generate Zod schemas from an OpenAPI document.
 
 - **They carry field rules**: type, required, length, enum, `pattern`, because those are standard JSON Schema keywords.
-- **They do not carry cross-field rules.** JSON Schema has no keyword for "required when another field equals X" or "end after start", so there is nothing in the document for a generator to translate.
+- **They do not carry cross-field rules.** JSON Schema can say "required when another field is present" (`dependentRequired`, `if`/`then`), but it cannot compare two fields ("end after start"), and generators don't carry conditional rules into the Zod schema they write.
 - **validonce adds the missing part and works with them**: `validonce wrap` attaches the server's `x-validonce` rules to the schemas they generate. See [client-react.md](client-react.md).
 
 ## protovalidate
