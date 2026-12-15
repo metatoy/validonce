@@ -334,6 +334,47 @@ jobs:
       - name: End-to-end tests
         run: pnpm --filter validonce-playground-frames-e2e e2e
 
+  a11y-audit:
+    # The ten example forms (five examples, five playground frames; production builds, served against
+    # a stub backend) audited by the private audit package: how each form tells assistive technology
+    # about required fields and errors. A ratchet: the job fails when a check recorded as passing in
+    # audit/scenarios/examples/expected.json stops passing, or axe finds a form-related violation;
+    # checks recorded as failing may keep failing. Not a required check yet.
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      CI: "1"
+    steps:
+      - uses: actions/checkout@v7
+      - uses: pnpm/action-setup@v6
+        with:
+          version: 9.15.0
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm build
+        working-directory: js
+      - name: Build the audit
+        run: pnpm --filter validonce-audit build
+      - name: Install the Playwright browser
+        run: pnpm --filter validonce-audit exec playwright-core install --with-deps chromium
+      - name: Audit package typecheck and tests
+        run: pnpm --filter validonce-audit typecheck && pnpm --filter validonce-audit test
+      - name: Build the five examples
+        run: for fw in react tanstack dom vue angular; do pnpm --filter "./examples/$fw-form" build || exit 1; done
+      - name: Build the five playground frames
+        run: for fw in react tanstack angular vue dom; do pnpm --filter "validonce-playground-frame-$fw" build || exit 1; done
+      - name: Audit each form
+        run: audit/scripts/run-examples.sh "$RUNNER_TEMP/a11y-reports"
+      - name: Ratchet
+        run: node audit/scripts/ratchet.mjs audit/scenarios/examples/expected.json "$RUNNER_TEMP/a11y-reports"
+      - uses: actions/upload-artifact@v7
+        if: always()
+        with:
+          name: a11y-audit-reports
+          path: ${{ runner.temp }}/a11y-reports/
+
   conformance-schema:
     runs-on: ubuntu-latest
     steps:

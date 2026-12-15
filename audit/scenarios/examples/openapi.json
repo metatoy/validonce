@@ -1,0 +1,459 @@
+{
+  "openapi": "3.1.1",
+  "info": {
+    "title": "AspNetApp | v1",
+    "version": "1.0.0"
+  },
+  "paths": {
+    "/signups": {
+      "post": {
+        "tags": [
+          "AspNetApp"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Signup"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/contacts": {
+      "post": {
+        "tags": [
+          "AspNetApp"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Contact"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/contacts/next/report": {
+      "post": {
+        "tags": [
+          "AspNetApp"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactNext"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    },
+    "/contacts/next/enforce": {
+      "post": {
+        "tags": [
+          "AspNetApp"
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ContactNext"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK"
+          }
+        }
+      }
+    }
+  },
+  "components": {
+    "schemas": {
+      "Contact": {
+        "required": [
+          "email",
+          "phone",
+          "street",
+          "city",
+          "postalCode",
+          "country",
+          "availableFrom",
+          "availableTo"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "street": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "city": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "postalCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "country": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "availableFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "availableTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        },
+        "x-validonce": {
+          "version": 1,
+          "rules": [
+            {
+              "id": "Contact.at_least_one_of.email",
+              "kind": "at_least_one_of",
+              "fields": [
+                "email",
+                "phone"
+              ],
+              "message": {
+                "key": "rules.contact_email_or_phone"
+              }
+            },
+            {
+              "id": "Contact.all_or_none.street",
+              "kind": "all_or_none",
+              "fields": [
+                "street",
+                "city",
+                "postalCode"
+              ],
+              "message": {
+                "key": "rules.address_all_or_none"
+              }
+            },
+            {
+              "id": "Contact.required_when.postalCode",
+              "kind": "required_when",
+              "field": "postalCode",
+              "when": {
+                "eq": {
+                  "field": "country",
+                  "value": "US"
+                }
+              },
+              "message": {
+                "key": "rules.postal_code_required_us"
+              }
+            },
+            {
+              "id": "Contact.compare.availableTo",
+              "kind": "compare",
+              "left": {
+                "field": "availableTo"
+              },
+              "op": "ge",
+              "right": {
+                "field": "availableFrom"
+              },
+              "type": "date",
+              "message": {
+                "key": "rules.available_to_after_from"
+              }
+            }
+          ]
+        }
+      },
+      "ContactNext": {
+        "required": [
+          "email",
+          "phone",
+          "street",
+          "city",
+          "postalCode",
+          "country",
+          "availableFrom",
+          "availableTo"
+        ],
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "phone": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "street": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "city": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "postalCode": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "country": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "availableFrom": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "availableTo": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          }
+        },
+        "x-validonce": {
+          "version": 1,
+          "rules": [
+            {
+              "id": "Contact.at_least_one_of.email",
+              "kind": "at_least_one_of",
+              "fields": [
+                "email",
+                "phone"
+              ],
+              "message": {
+                "key": "rules.contact_email_or_phone"
+              }
+            },
+            {
+              "id": "Contact.all_or_none.street",
+              "kind": "all_or_none",
+              "fields": [
+                "street",
+                "city",
+                "postalCode"
+              ],
+              "message": {
+                "key": "rules.address_all_or_none"
+              }
+            },
+            {
+              "id": "Contact.required_when.postalCode",
+              "kind": "required_when",
+              "field": "postalCode",
+              "when": {
+                "in": {
+                  "field": "country",
+                  "values": [
+                    "US",
+                    "CA"
+                  ]
+                }
+              },
+              "message": {
+                "key": "rules.postal_code_required_us_ca"
+              }
+            },
+            {
+              "id": "Contact.compare.availableTo",
+              "kind": "compare",
+              "left": {
+                "field": "availableTo"
+              },
+              "op": "ge",
+              "right": {
+                "field": "availableFrom"
+              },
+              "type": "date",
+              "message": {
+                "key": "rules.available_to_after_from"
+              }
+            }
+          ]
+        }
+      },
+      "Signup": {
+        "required": [
+          "plan",
+          "company",
+          "email",
+          "start",
+          "end",
+          "quantity"
+        ],
+        "type": "object",
+        "properties": {
+          "plan": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "company": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "email": {
+            "type": [
+              "null",
+              "string"
+            ]
+          },
+          "start": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "end": {
+            "type": [
+              "null",
+              "string"
+            ],
+            "format": "date"
+          },
+          "quantity": {
+            "pattern": "^-?(?:0|[1-9]\\d*)$",
+            "type": [
+              "null",
+              "integer",
+              "string"
+            ],
+            "format": "int32"
+          }
+        },
+        "x-validonce": {
+          "version": 1,
+          "rules": [
+            {
+              "id": "Signup.required_when.company",
+              "kind": "required_when",
+              "field": "company",
+              "when": {
+                "eq": {
+                  "field": "plan",
+                  "value": "pro"
+                }
+              },
+              "message": {
+                "key": "rules.company_required"
+              }
+            },
+            {
+              "id": "Signup.compare.end",
+              "kind": "compare",
+              "left": {
+                "field": "end"
+              },
+              "op": "ge",
+              "right": {
+                "field": "start"
+              },
+              "type": "date",
+              "message": {
+                "key": "rules.end_after_start"
+              }
+            },
+            {
+              "id": "Signup.compare.quantity",
+              "kind": "compare",
+              "left": {
+                "field": "quantity"
+              },
+              "op": "ge",
+              "right": {
+                "value": 1
+              },
+              "type": "number",
+              "message": {
+                "key": "rules.quantity_min",
+                "params": {
+                  "min": 1
+                }
+              }
+            }
+          ]
+        }
+      }
+    }
+  },
+  "tags": [
+    {
+      "name": "AspNetApp"
+    }
+  ]
+}

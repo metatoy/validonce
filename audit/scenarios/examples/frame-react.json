@@ -1,0 +1,193 @@
+{
+  "id": "frame-react",
+  "name": "validonce playground frame (react) - Contact form",
+  "url": "http://127.0.0.1:5201/?api=http%3A%2F%2F127.0.0.1%3A5080&openapi=%2Fopenapi.json&schema=Contact",
+  "form": "form",
+  "fields": {
+    "email": {
+      "selector": "[data-testid=field-email]",
+      "validValue": "a@example.test",
+      "label": "Email",
+      "kind": "text"
+    },
+    "phone": {
+      "selector": "[data-testid=field-phone]",
+      "validValue": "",
+      "label": "Phone",
+      "kind": "text"
+    },
+    "street": {
+      "selector": "[data-testid=field-street]",
+      "validValue": "",
+      "label": "Street",
+      "kind": "text"
+    },
+    "city": {
+      "selector": "[data-testid=field-city]",
+      "validValue": "",
+      "label": "City",
+      "kind": "text"
+    },
+    "postalCode": {
+      "selector": "[data-testid=field-postalCode]",
+      "validValue": "",
+      "label": "Postal code",
+      "kind": "text"
+    },
+    "country": {
+      "selector": "[data-testid=field-country]",
+      "validValue": "other",
+      "label": "Country",
+      "kind": "select"
+    },
+    "availableFrom": {
+      "selector": "[data-testid=field-availableFrom]",
+      "validValue": "",
+      "label": "Available from",
+      "kind": "date"
+    },
+    "availableTo": {
+      "selector": "[data-testid=field-availableTo]",
+      "validValue": "",
+      "label": "Available to",
+      "kind": "date"
+    }
+  },
+  "required": [
+    "country"
+  ],
+  "groups": [
+    {
+      "rule": "at_least_one_of",
+      "fields": [
+        "email",
+        "phone"
+      ]
+    },
+    {
+      "rule": "all_or_none",
+      "fields": [
+        "street",
+        "city",
+        "postalCode"
+      ]
+    }
+  ],
+  "conditional": {
+    "description": "Country = US makes Postal code required (Contact.required_when.postalCode); baseline country is 'other'",
+    "trigger": [
+      {
+        "select": "[data-testid=field-country]",
+        "value": "US"
+      }
+    ],
+    "target": "postalCode",
+    "undo": [
+      {
+        "select": "[data-testid=field-country]",
+        "value": "other"
+      }
+    ]
+  },
+  "invalid": [
+    {
+      "name": "no email and no phone",
+      "steps": [
+        {
+          "fill": "[data-testid=field-email]",
+          "value": ""
+        },
+        {
+          "fill": "[data-testid=field-phone]",
+          "value": ""
+        }
+      ],
+      "expectInvalid": [
+        "email"
+      ]
+    },
+    {
+      "name": "partial address",
+      "steps": [
+        {
+          "fill": "[data-testid=field-street]",
+          "value": "1 Main St"
+        },
+        {
+          "fill": "[data-testid=field-city]",
+          "value": "Springfield"
+        },
+        {
+          "fill": "[data-testid=field-postalCode]",
+          "value": ""
+        }
+      ],
+      "expectInvalid": [
+        "street"
+      ]
+    },
+    {
+      "name": "US without postal code",
+      "steps": [
+        {
+          "select": "[data-testid=field-country]",
+          "value": "US"
+        }
+      ],
+      "expectInvalid": [
+        "postalCode"
+      ]
+    },
+    {
+      "name": "available to before from",
+      "steps": [
+        {
+          "fill": "[data-testid=field-availableFrom]",
+          "value": "2026-12-10"
+        },
+        {
+          "fill": "[data-testid=field-availableTo]",
+          "value": "2026-12-01"
+        }
+      ],
+      "expectInvalid": [
+        "availableTo"
+      ]
+    },
+    {
+      "name": "malformed email",
+      "steps": [
+        {
+          "fill": "[data-testid=field-email]",
+          "value": "not-an-email"
+        }
+      ],
+      "expectInvalid": [
+        "email"
+      ]
+    }
+  ],
+  "submit": "[data-testid=submit]",
+  "serverError": {
+    "description": "'Skip browser checks' switch; the stub answers 422 when country is US and postal code is empty",
+    "enable": [
+      {
+        "check": "[data-testid=toggle-skip]"
+      }
+    ],
+    "steps": [
+      {
+        "select": "[data-testid=field-country]",
+        "value": "US"
+      },
+      {
+        "fill": "[data-testid=field-email]",
+        "value": "a@example.test"
+      }
+    ],
+    "expectInvalid": [
+      "postalCode"
+    ]
+  },
+  "stepsFormat": "steps: fill|select|check|uncheck|click|press|blur|waitFor; selectors are Playwright selector strings"
+}
