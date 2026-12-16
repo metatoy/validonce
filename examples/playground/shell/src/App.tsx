@@ -15,6 +15,7 @@ import {
   type FrontendId,
   frameUrl,
 } from "./backends";
+import { track } from "./analytics";
 import { type IssueLite, parseFrameEvent, type RequestRecord } from "./bridge";
 import snippets from "./generated/snippets.json";
 import { compactRulesLines, type DiffLine, type Kind, type Line, KINDS, prettyLines, ruleDiff, ruleIdOf, ruleRanges } from "./lines";
@@ -103,6 +104,10 @@ function storedTheme(): Theme | null {
 
 export function App() {
   const [sel, setSel] = useState<Selection>(readSelection);
+  // For analytics in the message handler, which is not re-created on every selection change.
+  const selRef = useRef(sel);
+  selRef.current = sel;
+  const interactedRef = useRef(false);
   const [chosenTheme, setChosenTheme] = useState<Theme | null>(storedTheme);
   const [system, setSystem] = useState<Theme>(systemTheme);
   const theme = chosenTheme ?? system;
@@ -157,6 +162,7 @@ export function App() {
     const merged = { ...sel, ...next };
     window.history.pushState(null, "", shareUrl(merged));
     setSel(merged);
+    if (next.backend || next.frontend) track("pg_pick", { backend: merged.backend, frontend: merged.frontend });
   };
   useEffect(() => {
     const on = () => setSel(readSelection());
@@ -209,8 +215,14 @@ export function App() {
       const ev = parseFrameEvent(e.data);
       if (!ev) return;
       if (ev.type === "ready") postSkip();
-      else if (ev.type === "issues" && ev.source === "server") setServerIssues(ev.issues);
-      else if (ev.type === "request") {
+      else if (ev.type === "issues") {
+        if (ev.issues.length > 0 && !interactedRef.current) {
+          interactedRef.current = true;
+          track("pg_interact", { backend: selRef.current.backend, frontend: selRef.current.frontend });
+        }
+        if (ev.source === "server") setServerIssues(ev.issues);
+      } else if (ev.type === "request") {
+        track("pg_submit", { backend: selRef.current.backend, frontend: selRef.current.frontend, status: ev.record.status });
         setRequest(ev.record);
         if (!simulatedRef.current) return;
         const r = ev.record;
@@ -290,6 +302,7 @@ export function App() {
   }, [rules]);
 
   const simulate = () => {
+    track("pg_simulate", { backend: sel.backend, frontend: sel.frontend });
     setOutcome("changed");
     setUpdateError(null);
   };
@@ -405,7 +418,10 @@ export function App() {
               type="checkbox"
               role="switch"
               checked={skip}
-              onChange={(e) => setSkip(e.target.checked)}
+              onChange={(e) => {
+                setSkip(e.target.checked);
+                track("pg_skip_checks", { on: e.target.checked });
+              }}
               data-testid="skip-toggle"
             />
             <span className="switch" aria-hidden="true" />
@@ -472,12 +488,14 @@ export function App() {
 
       <footer className="foot">
         <strong>Run it yourself</strong>
-        <a className="btn" href="https://codespaces.new/metatoy/validonce">Open {backend.label} + {frontend.label} in Codespaces</a>
-        <a href={`${DOCS}/docs/${backend.doc.replace(/\.md$/, "")}`}>
+        <a className="btn" href="https://codespaces.new/metatoy/validonce" onClick={() => track("pg_outbound", { target: "codespaces" })}>Open {backend.label} + {frontend.label} in Codespaces</a>
+        <a href={`${DOCS}/docs/${backend.doc.replace(/\.md$/, "")}`} onClick={() => track("pg_outbound", { target: "docs" })}>
           {backend.id === "k8s" ? "Kubernetes guide" : `Getting started: ${backend.sub === "Huma" ? "Go" : backend.label}`} →
         </a>
         <span className="grow" />
-        <a href={REPO}>github.com/metatoy/validonce</a>
+        <a href={REPO} onClick={() => track("pg_outbound", { target: "github" })}>
+          github.com/metatoy/validonce
+        </a>
         <small>Apache-2.0 · Metatoy LLC</small>
       </footer>
     </div>

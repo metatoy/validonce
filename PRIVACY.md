@@ -1,6 +1,6 @@
 # Privacy
 
-This page covers the validonce Claude Code plugin, including the edition in Anthropic's plugin directory (`plugin/`), and the validonce libraries.
+This page covers the validonce Claude Code plugin, including the edition in Anthropic's plugin directory (`plugin/`), the validonce libraries, and the hosted docs and playground websites.
 
 ## The directory edition of the plugin (`plugin/`)
 
@@ -20,6 +20,12 @@ What you type and the files the agent reads are handled by Claude under Anthropi
 ## The libraries
 
 The validonce packages (npm, PyPI, NuGet, Go, Maven Central) evaluate rules in your own application. They collect nothing and send nothing to Metatoy LLC or anyone else. The only network request any of them makes is the `<validonce-form>` web component (`validonce/dom-element`) loading the OpenAPI document from the URL your page gives it, which is your own API.
+
+## The websites
+
+The hosted docs (validonce.metatoy.com) and playground (playground.metatoy.com) use Google Analytics to count visits, which pages are read, and where visitors came from. Google Analytics sets cookies, and IP addresses are anonymised. The playground also counts a few actions: which backend and frontend you pick, whether the form showed a validation message, the status code of a submitted request, the "Skip browser checks" switch, "Simulate a rule change", and clicks on its footer links. It never sends what you type into the form. Blocking the script does not affect either site. Running the docs or playground yourself sends nothing; analytics is on only in the hosted builds.
+
+The libraries, the plugin and the MCP server are unaffected: they still collect and send nothing.
 
 ## Contact
 
