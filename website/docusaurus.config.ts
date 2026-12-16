@@ -48,6 +48,8 @@ const config: Config = {
         },
         blog: false,
         theme: { customCss: "./src/css/custom.css" },
+        // Visit counting on the hosted site only: set VALIDONCE_GA_ID in the deploy. Off locally, in CI and in forks.
+        ...(process.env.VALIDONCE_GA_ID ? { gtag: { trackingID: process.env.VALIDONCE_GA_ID, anonymizeIP: true } } : {}),
       } satisfies Preset.Options,
     ],
   ],

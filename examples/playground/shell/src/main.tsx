@@ -3,6 +3,7 @@
 
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
+import { startAnalytics } from "./analytics";
 import { App } from "./App";
 import "./styles.css";
 
@@ -14,3 +15,5 @@ if (root) {
     </StrictMode>,
   );
 }
+
+startAnalytics();
