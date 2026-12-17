@@ -50,11 +50,7 @@
 }
 
 .features {
-  padding: 2rem 0 4rem;
-}
-
-.features h2 {
-  font-size: 1.15rem;
+  padding: 3rem 1rem 4rem;
 }
 
 /* "Onboard your agent" pill under the hero buttons */
@@ -76,16 +72,136 @@
   text-decoration: none;
 }
 
-/* "Questions you might have" on the landing page */
+/* Landing sections: feature cards, question cards, stack tabs */
+.landing-section + .landing-section {
+  margin-top: 3.5rem;
+}
+.landing-section__title {
+  font-size: 1.5rem;
+  margin-bottom: 1.25rem;
+}
+.landing-section__lead {
+  color: var(--ifm-color-emphasis-700);
+  max-width: 48rem;
+}
+.feature-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
+}
+.feature-card,
+.question-card {
+  background: var(--ifm-background-surface-color);
+  border: 1px solid var(--ifm-color-emphasis-200);
+  border-radius: 12px;
+  padding: 1.5rem;
+}
+.feature-card {
+  border-top: 4px solid #2563eb;
+}
+.feature-card h2 {
+  font-size: 1.15rem;
+  margin-bottom: 0.5rem;
+}
+.feature-card p {
+  margin: 0;
+  color: var(--ifm-color-emphasis-800);
+}
 .landing-questions {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
-  gap: 1rem 2rem;
+  grid-template-columns: 1fr;
+  gap: 1.25rem;
   margin: 0;
 }
-.landing-questions dt {
-  font-weight: 600;
+@media (min-width: 768px) {
+  .landing-questions {
+    grid-template-columns: repeat(2, 1fr);
+  }
 }
-.landing-questions dd {
-  margin: 0.25rem 0 0;
+@media (min-width: 997px) {
+  .feature-grid {
+    grid-template-columns: repeat(3, 1fr);
+  }
+}
+.question-card dt {
+  font-weight: 700;
+  font-size: 1.05rem;
+}
+.question-card dd {
+  margin: 0.5rem 0 0;
+  color: var(--ifm-color-emphasis-800);
+}
+
+/* Primary header: black in light and dark themes */
+.navbar--dark {
+  --ifm-navbar-background-color: #000;
+  background-color: #000;
+}
+
+/* Primary buttons: blue (links and accents keep the brand green) */
+.button--primary {
+  --ifm-button-background-color: #2563eb;
+  --ifm-button-border-color: #2563eb;
+  --ifm-button-color: #fff;
+}
+.button--primary:hover,
+.button--primary:focus-visible {
+  --ifm-button-background-color: #1d4ed8;
+  --ifm-button-border-color: #1d4ed8;
+}
+
+/* "Onboard your agent" pill: stands out as a black pill with a robot */
+.agent-pill {
+  margin-top: 1.5rem;
+  padding: 0.55rem 1.25rem;
+  border: 2px solid #000;
+  background: #000;
+  color: #fff;
+  font-weight: 600;
+  font-size: 1rem;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 18%);
+}
+.agent-pill:hover {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+.agent-pill__icon {
+  font-size: 1.25rem;
+  line-height: 1;
+}
+[data-theme="dark"] .agent-pill {
+  border-color: #fff;
+  background: #fff;
+  color: #000;
+}
+[data-theme="dark"] .agent-pill:hover {
+  border-color: #2563eb;
+  background: #2563eb;
+  color: #fff;
+}
+
+/* Footer: three balanced, centred columns; small copyright under a divider */
+.footer__links {
+  max-width: 48rem;
+  margin: 0 auto 1.5rem;
+}
+.footer__col {
+  text-align: center;
+}
+.footer__title {
+  font-size: 0.85rem;
+  letter-spacing: 0.06em;
+  text-transform: uppercase;
+  opacity: 0.8;
+}
+.footer__bottom {
+  max-width: 48rem;
+  margin: 0 auto;
+  padding-top: 1.25rem;
+  border-top: 1px solid rgb(255 255 255 / 15%);
+}
+.footer__copyright {
+  font-size: 0.8rem;
+  opacity: 0.7;
 }
