@@ -23,7 +23,7 @@ The validonce packages (npm, PyPI, NuGet, Go, Maven Central) evaluate rules in y
 
 ## The websites
 
-The hosted docs (validonce.metatoy.com) and playground (playground.metatoy.com) use Google Analytics to count visits, which pages are read, and where visitors came from. Google Analytics sets cookies, and IP addresses are anonymised. The playground also counts a few actions: which backend and frontend you pick, whether the form showed a validation message, the status code of a submitted request, the "Skip browser checks" switch, "Simulate a rule change", and clicks on its footer links. It never sends what you type into the form. Blocking the script does not affect either site. Running the docs or playground yourself sends nothing; analytics is on only in the hosted builds.
+The hosted docs (validonce.metatoy.com) and playground (playground.metatoy.com) count visits, which pages are read, and where visitors came from (including the campaign tags in a link), with [Umami](https://umami.is) on our own server (stats.n8plusus.com). Umami sets no cookies and does not store IP addresses. The playground also counts a few actions: which backend and frontend you pick, whether the form showed a validation message, the status code of a submitted request, the "Skip browser checks" switch, "Simulate a rule change", and clicks on its footer links. It never sends what you type into the form. Blocking the script does not affect either site. Running the docs or playground yourself sends nothing; analytics is on only in the hosted builds.
 
 The libraries, the plugin and the MCP server are unaffected: they still collect and send nothing.
 

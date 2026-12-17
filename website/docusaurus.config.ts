@@ -48,11 +48,23 @@ const config: Config = {
         },
         blog: false,
         theme: { customCss: "./src/css/custom.css" },
-        // Visit counting on the hosted site only: set VALIDONCE_GA_ID in the deploy. Off locally, in CI and in forks.
+        // Visit counting on the hosted site only. Umami (VALIDONCE_UMAMI_ID) is the counter in use; Google Analytics
+        // (VALIDONCE_GA_ID) is kept as an option and left unset. Both are off locally, in CI and in forks.
         ...(process.env.VALIDONCE_GA_ID ? { gtag: { trackingID: process.env.VALIDONCE_GA_ID, anonymizeIP: true } } : {}),
       } satisfies Preset.Options,
     ],
   ],
+
+  // Umami: self-hosted, no cookies, stores no IP addresses. Pageviews and UTM values only.
+  scripts: process.env.VALIDONCE_UMAMI_ID
+    ? [
+        {
+          src: process.env.VALIDONCE_UMAMI_SRC || "https://stats.n8plusus.com/script.js",
+          defer: true,
+          "data-website-id": process.env.VALIDONCE_UMAMI_ID,
+        },
+      ]
+    : [],
 
   themes: [
     [

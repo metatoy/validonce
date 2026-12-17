@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Metatoy LLC
 
-// Visit counting for the hosted playground (playground.metatoy.com), with Google Analytics.
+// Visit counting for the hosted playground (playground.metatoy.com).
 //
-// Off unless the build sets VITE_GA_ID, so local runs, tests, Codespaces and forks send nothing.
+// Two counters are supported, each off unless the build sets its ID, so local runs, tests, Codespaces and forks
+// send nothing:
+//   - Umami (VITE_UMAMI_ID, optional VITE_UMAMI_SRC): self-hosted, no cookies, stores no IP addresses.
+//   - Google Analytics (VITE_GA_ID): kept for the option; the hosted build leaves it unset.
 // Events carry only fixed labels chosen here (which backend, which frontend, which button, a status code).
 // Nothing the visitor types into the form, and no rule or response body, is ever sent.
 
@@ -13,35 +16,74 @@ declare global {
   interface Window {
     dataLayer?: unknown[];
     gtag?: (...args: unknown[]) => void;
+    umami?: { track: (event: string, data?: Params) => void };
   }
 }
 
-const ID: string = (import.meta as { env?: Record<string, string | undefined> }).env?.VITE_GA_ID ?? "";
+const env = (import.meta as { env?: Record<string, string | undefined> }).env ?? {};
+const GA_ID: string = env.VITE_GA_ID ?? "";
+const UMAMI_ID: string = env.VITE_UMAMI_ID ?? "";
+const UMAMI_SRC: string = env.VITE_UMAMI_SRC || "https://stats.n8plusus.com/script.js";
 
-let started = false;
+let gaOn = false;
+let umamiOn = false;
+// Umami's script loads async; events before it arrives wait here (bounded) and are sent once it loads.
+let umamiQueue: Array<[string, Params]> | null = null;
 
-/** Load Google Analytics once, if this build has an ID. Safe to call more than once. */
-export function startAnalytics(): void {
-  if (started || !ID || typeof document === "undefined") return;
-  started = true;
+function startGa(): void {
+  gaOn = true;
   window.dataLayer = window.dataLayer ?? [];
   window.gtag = function gtag() {
     // biome-ignore lint/complexity/noArguments: gtag reads the arguments object
     window.dataLayer?.push(arguments);
   };
   window.gtag("js", new Date());
-  window.gtag("config", ID, { anonymize_ip: true });
+  window.gtag("config", GA_ID, { anonymize_ip: true });
   const s = document.createElement("script");
   s.async = true;
-  s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(ID)}`;
+  s.src = `https://www.googletagmanager.com/gtag/js?id=${encodeURIComponent(GA_ID)}`;
   document.head.appendChild(s);
+}
+
+function startUmami(): void {
+  umamiOn = true;
+  umamiQueue = [];
+  const s = document.createElement("script");
+  s.defer = true;
+  s.src = UMAMI_SRC;
+  s.dataset.websiteId = UMAMI_ID;
+  s.onload = () => {
+    const q = umamiQueue ?? [];
+    umamiQueue = null;
+    for (const [event, params] of q) sendUmami(event, params);
+  };
+  s.onerror = () => {
+    // Blocked or unreachable: stop queueing.
+    umamiQueue = null;
+  };
+  document.head.appendChild(s);
+}
+
+function sendUmami(event: string, params: Params): void {
+  if (umamiQueue) {
+    if (umamiQueue.length < 50) umamiQueue.push([event, params]);
+    return;
+  }
+  window.umami?.track(event, params);
+}
+
+/** Load the configured counters once, if this build has an ID. Safe to call more than once. */
+export function startAnalytics(): void {
+  if (typeof document === "undefined") return;
+  if (UMAMI_ID && !umamiOn) startUmami();
+  if (GA_ID && !gaOn) startGa();
 }
 
 /** Count one playground action. Does nothing when analytics is off or blocked. */
 export function track(event: PlaygroundEvent, params: Params = {}): void {
-  if (!started) return;
   try {
-    window.gtag?.("event", event, params);
+    if (umamiOn) sendUmami(event, params);
+    if (gaOn) window.gtag?.("event", event, params);
   } catch {
     // An analytics failure must never affect the playground.
   }
