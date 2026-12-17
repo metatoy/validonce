@@ -82,6 +82,24 @@ const config: Config = {
 
   themeConfig: {
     colorMode: { respectPrefersColorScheme: true },
+    // Share card (og:image, twitter:image) for every page; 1200 x 630.
+    image: "img/social-card.png",
+    metadata: [
+      { property: "og:site_name", content: "validonce" },
+      {
+        property: "og:image:alt",
+        content: "validonce: write the rule once, enforce it in every form. Server rules, OpenAPI, every client.",
+      },
+      {
+        name: "twitter:image:alt",
+        content: "validonce: write the rule once, enforce it in every form. Server rules, OpenAPI, every client.",
+      },
+      {
+        name: "keywords",
+        content:
+          "cross-field validation, form validation, OpenAPI, FastAPI, Pydantic, React, Zod, react-hook-form, ASP.NET Core, FluentValidation, JSON Schema",
+      },
+    ],
     navbar: {
       title: "validonce",
       // Black bar in both themes, with the dark (black) icon.

@@ -45,13 +45,22 @@ const FEATURES = [
 export default function Home(): ReactNode {
   return (
     <Layout
-      description="Put your Pydantic cross-field rules into your React form. Write the rule once, in Pydantic; keep Pydantic and Zod."
+      description="Write cross-field validation once in Pydantic. validonce sends it through FastAPI's OpenAPI document to your React form, with Zod and react-hook-form."
     >
-      {/* Search title starts with the name; the share card keeps the hook. */}
+      {/* Search title and description lead with FastAPI + React; the share card speaks to every stack. */}
       <Head>
         <title>validonce: Pydantic validation rules in your React form</title>
-        <meta property="og:title" content="validonce: your form says yes, FastAPI says 422" />
-        <meta name="twitter:title" content="validonce: your form says yes, FastAPI says 422" />
+        <meta property="og:title" content="validonce: write the validation rule once, enforce it in every form" />
+        <meta name="twitter:title" content="validonce: write the validation rule once, enforce it in every form" />
+        <meta
+          property="og:description"
+          content="Cross-field validation rules, written once on the server and enforced in every client. Six backends, every major frontend, one open format in your OpenAPI document."
+        />
+        <meta
+          name="twitter:description"
+          content="Cross-field validation rules, written once on the server and enforced in every client. Six backends, every major frontend, one open format in your OpenAPI document."
+        />
+        <meta property="og:type" content="website" />
       </Head>
       <header className="hero hero--validonce">
         <div className="container">
