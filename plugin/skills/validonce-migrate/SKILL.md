@@ -90,7 +90,10 @@ Write the rule set as JSON: `{ "version": 1, "rules": [...] }`. Give each rule a
 
 ### 4. Check and prove (needs the validonce MCP server)
 
-If the validonce MCP tools are available in this session (`check_rules`, `generate_code`, `generate_inputs`, `compare_results`, `translate_kubernetes`, `suggest_client_wiring`; in Claude Code their names start with `mcp__` and end with those names), follow the full workflow from step 4 onwards, as written in the full plugin's skill: [validonce-migrate/SKILL.md](https://github.com/metatoy/validonce/blob/main/skills/validonce-migrate/SKILL.md). It checks the rules, generates inputs, runs the old validator with the human's consent, and migrates only rules whose results match.
+The validonce MCP tools (`check_rules`, `generate_code`, `generate_inputs`, `compare_results`, `translate_kubernetes`, `suggest_client_wiring`; in Claude Code their names start with `mcp__` and end with those names) come with the full validonce plugin, whose own `validonce-migrate` skill carries the proof steps and the old-validator runners. This edition does not include them and never loads instructions from anywhere else. If those tools are available in this session:
+
+1. Call `check_rules` with the drafted rules and the model's JSON Schema `properties` (or the OpenAPI `document` + `schemaName`), and fix every error it reports.
+2. Stop there. Running the old validator and comparing results need the full plugin's runners and the human's consent: tell the human that the full plugin's `validonce-migrate` skill does this, and hand over as below. Mark the rules **checked, not proven**.
 
 If they are not available:
 
