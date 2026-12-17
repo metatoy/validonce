@@ -27,8 +27,9 @@ export interface BackendInfo {
 }
 
 export const BACKENDS: readonly BackendInfo[] = [
-  { id: "aspnet", label: "ASP.NET Core", sub: "C#", port: 5080, doc: "getting-started-aspnet.md" },
+  // FastAPI first: the first audience is FastAPI + React.
   { id: "fastapi", label: "FastAPI", sub: "Python", port: 8010, doc: "getting-started-fastapi.md" },
+  { id: "aspnet", label: "ASP.NET Core", sub: "C#", port: 5080, doc: "getting-started-aspnet.md" },
   { id: "fastify", label: "Fastify", sub: "TypeScript", port: 8020, doc: "getting-started-fastify.md" },
   { id: "nestjs", label: "NestJS", sub: "TypeScript", port: 8030, doc: "getting-started-nestjs.md" },
   { id: "go", label: "Go", sub: "Huma", port: 8040, doc: "getting-started-go.md" },
