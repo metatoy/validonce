@@ -75,3 +75,17 @@
   color: var(--ifm-color-primary);
   text-decoration: none;
 }
+
+/* "Questions you might have" on the landing page */
+.landing-questions {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr));
+  gap: 1rem 2rem;
+  margin: 0;
+}
+.landing-questions dt {
+  font-weight: 600;
+}
+.landing-questions dd {
+  margin: 0.25rem 0 0;
+}

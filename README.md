@@ -7,7 +7,64 @@
 
 # validonce
 
-Write cross-field validation rules once, on the server, and enforce the same rules in the browser.
+**Your form says yes. FastAPI says 422.**
+
+validonce puts your Pydantic cross-field rules into your React form, so the user sees "Company is required on the Pro plan" while typing, not after a failed submit. Write the rule once, in Pydantic. You keep Pydantic and Zod; there is no new schema language.
+
+**[▶ Try FastAPI + React in the playground](https://playground.metatoy.com/?backend=fastapi&frontend=react)** · [Tutorial: one rule for FastAPI and React](https://metatoy.com/writing/fastapi-react-shared-validation-rules) · [Getting started: FastAPI](docs/getting-started-fastapi.md) · [React client](docs/client-react.md)
+
+### Before: the same rule, twice
+
+```python
+# FastAPI: a model validator. Its 422 is reported on the body, not on the company field.
+class Signup(BaseModel):
+    plan: Literal["free", "pro"]
+    company: str | None = None
+
+    @model_validator(mode="after")
+    def company_on_pro(self):
+        if self.plan == "pro" and not self.company:
+            raise ValueError("Company is required on the Pro plan")
+        return self
+```
+
+```ts
+// React: the same rule copied by hand into Zod. Change one copy and the two drift.
+const schema = z
+  .object({ plan: z.enum(["free", "pro"]), company: z.string().nullable() })
+  .superRefine((v, ctx) => {
+    if (v.plan === "pro" && !v.company) {
+      ctx.addIssue({ code: "custom", path: ["company"], message: "Company is required on the Pro plan" });
+    }
+  });
+```
+
+### After: written once, in Pydantic
+
+```python
+class Signup(ValidonceModel):
+    plan: Literal["free", "pro"]
+    company: str | None = None
+
+    __rules__ = [when(F.plan == "pro").require(F.company, key="rules.company_required")]
+```
+
+```ts
+// The rule arrives in /openapi.json. The form checks it as the user types.
+const rules = rulesFromOpenApi(await (await fetch("/openapi.json")).json(), "Signup");
+const schema = withRules(z.object({ plan: z.enum(["free", "pro"]), company: z.string().nullable() }), rules, { messages });
+```
+
+FastAPI still checks every request. If the browser check is skipped, the 422 names the `company` field, and the form shows it under that field.
+
+### Questions you might have
+
+- **"I can write one `.refine` myself."** For one rule, yes. The cost comes with the third rule, the first rule that changes, and every rule a coding agent writes on both sides.
+- **Is it stable?** The [rule format](docs/rule-format-v1.md) is v1 and stable: a valid rule never changes its result, and every change is logged with a conformance case.
+- **What if I want out?** The rules are plain data in your OpenAPI document. Remove the library and write the `.refine` by hand again; your models, API and forms stay as they are.
+- **What doesn't it do?** Five rule kinds: required when, compare, at least one of, exactly one of, all or none. Arithmetic between fields, async checks and database lookups stay on the server.
+
+### Not on FastAPI and React?
 
 Field rules such as types, lengths and patterns already travel from a backend's OpenAPI document to the frontend. Rules that involve more than one field do not: "company is required when the plan is Pro", "the end date must be on or after the start date". Teams write those twice, once in the backend and once in the form, and the two copies drift. validonce exports the rules from your backend (ASP.NET Core, FastAPI, Fastify, NestJS, Go, Spring Boot, or a Kubernetes CRD's CEL) as data in your OpenAPI document, and a small runtime applies them in the browser and in mobile apps, so React (react-hook-form or TanStack Form), React Native, Angular, Vue and plain HTML forms check the same rules and show each error on the right field.
 

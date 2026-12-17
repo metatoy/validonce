@@ -6,7 +6,26 @@ import Layout from "@theme/Layout";
 import type { ReactNode } from "react";
 import StackTabs from "../components/StackTabs";
 
-// Landing copy: a draft, reviewed before the site is announced.
+// Landing copy leads with FastAPI + React (the first audience); every other stack follows below.
+const QUESTIONS = [
+  {
+    q: "\u201cI can write one .refine myself.\u201d",
+    a: "For one rule, yes. The cost comes with the third rule, the first rule that changes, and every rule a coding agent writes on both sides.",
+  },
+  {
+    q: "Is it stable?",
+    a: "The rule format is v1 and stable: a valid rule never changes its result, and every change is logged with a conformance case.",
+  },
+  {
+    q: "What if I want out?",
+    a: "The rules are plain data in your OpenAPI document. Remove the library and write the .refine by hand again; your models, API and forms stay as they are.",
+  },
+  {
+    q: "What doesn\u2019t it do?",
+    a: "Five rule kinds: required when, compare, at least one of, exactly one of, all or none. Arithmetic between fields, async checks and database lookups stay on the server.",
+  },
+];
+
 const FEATURES = [
   {
     title: "Rules travel as data",
@@ -25,25 +44,29 @@ const FEATURES = [
 export default function Home(): ReactNode {
   return (
     <Layout
-      title="Cross-field validation, written once"
-      description="Write cross-field validation rules once on the server and enforce the same rules in the browser."
+      title="Your form says yes. FastAPI says 422."
+      description="Put your Pydantic cross-field rules into your React form. Write the rule once, in Pydantic; keep Pydantic and Zod."
     >
       <header className="hero hero--validonce">
         <div className="container">
-          <h1>Write the rule once. Enforce it everywhere.</h1>
+          <h1>Your form says yes. FastAPI says 422.</h1>
           <p className="hero__subtitle">
-            validonce takes the cross-field rules your server already checks, such as "company is
-            required when the plan is Pro", and runs the same rules in the browser.
+            validonce puts your Pydantic cross-field rules, such as "company is required on the Pro
+            plan", into your React form, so the user sees the error while typing. Write the rule once,
+            in Pydantic. You keep Pydantic and Zod; there is no new schema language.
           </p>
           <div className="hero__buttons">
-            <Link className="button button--primary button--lg" to="/quickstart">
-              Choose your stack
+            <Link
+              className="button button--primary button--lg"
+              href="https://playground.metatoy.com/?backend=fastapi&frontend=react"
+            >
+              Try FastAPI + React
             </Link>
-            <Link className="button button--secondary button--lg" to="/docs/how-it-works">
-              How it works
+            <Link className="button button--secondary button--lg" to="/docs/getting-started-fastapi">
+              Getting started: FastAPI
             </Link>
-            <Link className="button button--secondary button--lg" href="https://playground.metatoy.com">
-              Try the playground
+            <Link className="button button--secondary button--lg" to="/quickstart">
+              Another stack
             </Link>
           </div>
           <Link className="agent-pill" to="/agent-setup">
@@ -60,6 +83,15 @@ export default function Home(): ReactNode {
             </div>
           ))}
         </div>
+        <h2 className="margin-top--xl">Questions you might have</h2>
+        <dl className="landing-questions">
+          {QUESTIONS.map((x) => (
+            <div key={x.q}>
+              <dt>{x.q}</dt>
+              <dd>{x.a}</dd>
+            </div>
+          ))}
+        </dl>
         <h2 className="margin-top--xl">The same rules, in every stack</h2>
         <p>
           The four Contact rules from the playground, as each example backend writes them. Pick your
