@@ -5,7 +5,13 @@ name: ci
 
 on:
   push:
+    branches: [main, "release/**"]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -36,15 +42,10 @@ jobs:
         node: [20, 22]
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9.15.0
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup-js
         with:
           node-version: ${{ matrix.node }}
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-        working-directory: js
+          build-js: "true"
       - run: pnpm typecheck
         working-directory: js
       - run: pnpm test
@@ -101,15 +102,10 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9.15.0
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup-js
         with:
           node-version: 22
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-        working-directory: js
+          build-js: "true"
       - name: Conformance and Zod smoke test under Hermes
         run: pnpm test:hermes
         working-directory: js
@@ -125,18 +121,12 @@ jobs:
       CI: "1"
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9.15.0
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup-js
         with:
           node-version: 22
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-        working-directory: js
-      - name: Install the Playwright browser
-        run: pnpm exec playwright install --with-deps chromium
-        working-directory: examples/k8s-form
+          build-js: "true"
+          playwright-browser: chromium
+          playwright-working-directory: examples/k8s-form
       - name: End-to-end tests
         run: pnpm e2e
         working-directory: examples/k8s-form
@@ -146,19 +136,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9.15.0
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
       - uses: actions/setup-go@v7
         with:
           go-version: stable
           cache-dependency-path: tools/k8s-cel-diff/go.sum
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-        working-directory: js
+      - uses: ./.github/actions/setup-js
+        with:
+          node-version: 22
+          build-js: "true"
       - name: Kubernetes verdicts
         working-directory: tools/k8s-cel-diff
         run: go vet ./... && mkdir -p out && go run . -json > out/verdicts.json
@@ -258,15 +243,10 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: astral-sh/setup-uv@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9.15.0
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup-js
         with:
           node-version: 22
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-        working-directory: js
+          build-js: "true"
       - name: ASP.NET example tests
         run: dotnet test examples/aspnet-app.Tests -c Release
       - name: FastAPI example tests
@@ -317,20 +297,14 @@ jobs:
       CI: "1"
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9.15.0
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup-js
         with:
           node-version: 22
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-        working-directory: js
+          build-js: "true"
+          playwright-browser: chromium
+          playwright-working-directory: examples/playground/frames/e2e
       - name: Build the five frames
         run: for fw in react tanstack angular vue dom; do pnpm --filter "validonce-playground-frame-$fw" build || exit 1; done
-      - name: Install the Playwright browser
-        run: pnpm exec playwright install --with-deps chromium
-        working-directory: examples/playground/frames/e2e
       - name: End-to-end tests
         run: pnpm --filter validonce-playground-frames-e2e e2e
 
@@ -346,15 +320,10 @@ jobs:
       CI: "1"
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9.15.0
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup-js
         with:
           node-version: 22
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-        working-directory: js
+          build-js: "true"
       - name: Build the audit
         run: pnpm --filter validonce-audit build
       - name: Install the Playwright browser
@@ -394,15 +363,10 @@ jobs:
         with:
           dotnet-version: 10.0.x
       - uses: astral-sh/setup-uv@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9.15.0
-      - uses: actions/setup-node@v7
+      - uses: ./.github/actions/setup-js
         with:
           node-version: 22
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-        working-directory: js
+          build-js: "true"
       - uses: actions/setup-go@v7
         with:
           go-version: stable
@@ -463,12 +427,6 @@ jobs:
       PW_BROWSER: ${{ matrix.browser }}
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9.15.0
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22
       - uses: actions/setup-dotnet@v6
         if: matrix.backend == 'aspnet'
         with:
@@ -487,12 +445,12 @@ jobs:
           java-version: 21
       - uses: gradle/actions/setup-gradle@v6
         if: matrix.backend == 'spring'
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm build
-        working-directory: js
-      - name: Install the Playwright browser
-        run: pnpm exec playwright install --with-deps ${{ matrix.browser }}
-        working-directory: examples/${{ matrix.framework }}-form
+      - uses: ./.github/actions/setup-js
+        with:
+          node-version: 22
+          build-js: "true"
+          playwright-browser: ${{ matrix.browser }}
+          playwright-working-directory: examples/${{ matrix.framework }}-form
       - name: Start ASP.NET
         if: matrix.backend == 'aspnet'
         working-directory: examples/aspnet-app
