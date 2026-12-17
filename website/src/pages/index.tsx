@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: Apache-2.0
 // Copyright 2026 Metatoy LLC
 
+import Head from "@docusaurus/Head";
 import Link from "@docusaurus/Link";
 import Layout from "@theme/Layout";
 import type { ReactNode } from "react";
@@ -44,9 +45,14 @@ const FEATURES = [
 export default function Home(): ReactNode {
   return (
     <Layout
-      title="Your form says yes. FastAPI says 422."
       description="Put your Pydantic cross-field rules into your React form. Write the rule once, in Pydantic; keep Pydantic and Zod."
     >
+      {/* Search title starts with the name; the share card keeps the hook. */}
+      <Head>
+        <title>validonce: Pydantic validation rules in your React form</title>
+        <meta property="og:title" content="validonce: your form says yes, FastAPI says 422" />
+        <meta name="twitter:title" content="validonce: your form says yes, FastAPI says 422" />
+      </Head>
       <header className="hero hero--validonce">
         <div className="container">
           <h1>Your form says yes. FastAPI says 422.</h1>
