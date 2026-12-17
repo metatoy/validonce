@@ -7,6 +7,7 @@
 //   public/frames/<fw>/          the four built frames (build them first: pnpm -r --filter
 //                                "validonce-playground-frame-*" build)
 //   public/k8s/contact-crd.json  the Contact CRD the Kubernetes option reads
+//   public/social-card.png       from static/ (files kept in the repository)
 // Vite copies public/ into dist/, so one static site holds everything.
 
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -88,4 +89,6 @@ for (const fw of ["react", "tanstack", "angular", "vue", "dom"]) {
 }
 mkdirSync(resolve(pub, "k8s"), { recursive: true });
 cpSync(crdPath, resolve(pub, "k8s/contact-crd.json"));
+// Files kept in the repository (the share card image) go to the site root.
+cpSync(resolve(shell, "static"), pub, { recursive: true });
 console.log("prepared snippets, frames and CRD");

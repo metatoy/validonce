@@ -52,7 +52,7 @@ input:focus, select:focus { outline: 2px solid var(--accent); outline-offset: 0;
 .toggle { display: flex; gap: 8px; align-items: center; font-weight: 400; color: var(--fg); font-size: 13px; }
 .toggle input { width: auto; }
 button.submit {
-  background: var(--accent); color: var(--accent-fg); border: 0; border-radius: 6px;
+  background: #2563eb; color: #fff; border: 0; border-radius: 6px;
   padding: 9px; font: inherit; font-weight: 600; cursor: pointer;
 }
 .status { margin: 0; color: var(--accent); font-weight: 600; }

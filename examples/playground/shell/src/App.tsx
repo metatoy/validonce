@@ -45,15 +45,20 @@ function readSelection(): Selection {
   const b = p.get("backend");
   const f = p.get("frontend");
   return {
-    backend: (BACKEND_IDS as readonly string[]).includes(b ?? "") ? (b as BackendId) : "aspnet",
+    backend: (BACKEND_IDS as readonly string[]).includes(b ?? "") ? (b as BackendId) : "fastapi",
     frontend: (FRONTEND_IDS as readonly string[]).includes(f ?? "") ? (f as FrontendId) : "react",
     mode: p.get("mode") === "enforce" ? "enforce" : "report",
   };
 }
 
+/**
+ * The link "Share this setup" copies: /s/<backend>-<frontend>/, a static page whose share card shows the pair
+ * (scripts/share-cards.mjs) and which forwards to /?backend=..&frontend=.. with the rest of the query kept.
+ */
 function shareUrl(s: Selection): string {
   const u = new URL(window.location.href);
-  u.search = `?backend=${s.backend}&frontend=${s.frontend}${s.mode === "enforce" ? "&mode=enforce" : ""}`;
+  u.pathname = `/s/${s.backend}-${s.frontend}/`;
+  u.search = s.mode === "enforce" ? "?mode=enforce" : "";
   u.hash = "";
   return u.href;
 }
@@ -332,7 +337,17 @@ export function App() {
   const link = shareUrl(sel);
   const shown = link.replace(/^https?:\/\//, "");
 
-  const copy = async () => {
+  // Share: the system share sheet where there is one (phones), otherwise copy the link.
+  const share = async () => {
+    const nav = navigator as Navigator & { share?: (d: { title?: string; url?: string }) => Promise<void> };
+    if (typeof nav.share === "function" && window.matchMedia("(pointer: coarse)").matches) {
+      try {
+        await nav.share({ title: "validonce Playground", url: link });
+        return;
+      } catch (_e) {
+        // Cancelled or unavailable: fall back to copying.
+      }
+    }
     try {
       await navigator.clipboard.writeText(link);
       setCopied(true);
@@ -360,34 +375,52 @@ export function App() {
       </header>
 
       <section className="pickers" aria-label="Pick a backend and a frontend">
-        <Picker
-          title="Backend"
-          testId="backend"
-          value={sel.backend}
-          items={BACKENDS.map((b) => ({ id: b.id, label: b.label, sub: b.sub, tag: b.simulated ? "simulated server" : undefined }))}
-          onPick={(id) => choose({ backend: id as BackendId })}
-        />
-        <Picker
-          title="Frontend"
-          testId="frontend"
-          value={sel.frontend}
-          items={FRONTENDS.map((f) => ({ id: f.id, label: f.label, sub: f.sub }))}
-          onPick={(id) => choose({ frontend: id as FrontendId })}
-        />
+        <div className="pickers-head">
+          <div className="intro">
+            <h2>Write a validation rule once. Watch it run everywhere.</h2>
+            <p>
+              Pick a server and a client, then fill in the form: every error comes from one rule, written once on the
+              server and enforced in the browser.
+            </p>
+          </div>
+          <div className="share">
+            <button type="button" className="share-btn" onClick={share} data-testid="copy-link" title={shown}>
+              <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                <path d="M4 12v7a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-7" />
+                <path d="M16 6l-4-4-4 4" />
+                <path d="M12 2v13" />
+              </svg>
+              <span aria-live="polite">{copied ? "Link copied" : "Share this setup"}</span>
+            </button>
+            <code className="sr-only" data-testid="share-url">{shown}</code>
+          </div>
+        </div>
+        <div className="picker-panels">
+          <Picker
+            title="Backend"
+            step="1"
+            hint="where the rule is written"
+            testId="backend"
+            value={sel.backend}
+            items={BACKENDS.map((b) => ({ id: b.id, label: b.label, sub: b.sub, tag: b.simulated ? "simulated" : undefined }))}
+            onPick={(id) => choose({ backend: id as BackendId })}
+          />
+          <Picker
+            title="Frontend"
+            step="2"
+            hint="where the same rule runs"
+            testId="frontend"
+            value={sel.frontend}
+            items={FRONTENDS.map((f) => ({ id: f.id, label: f.label, sub: f.sub }))}
+            onPick={(id) => choose({ frontend: id as FrontendId })}
+          />
+        </div>
       </section>
-
-      <div className="share">
-        <span className="share-label">Shareable link</span>
-        <code className="share-url" data-testid="share-url">{shown}</code>
-        <button type="button" className="pill-btn" onClick={copy} data-testid="copy-link">
-          {copied ? "copied" : "copy"}
-        </button>
-      </div>
 
       <div className="stage">
         <section className="card form-card" aria-label="Contact signup">
           <div className="card-head">
-            <h2>Contact signup</h2>
+            <h2><span className="pick-step">3</span>Contact signup</h2>
             <span className="pill">{formName} · {backend.label} API</span>
           </div>
           {backend.simulated && (
@@ -478,25 +511,36 @@ export function App() {
         </div>
       </div>
 
-      <section className="flow" aria-label="How it works">
-        <Step n={1} title="Server rule" text={`written once, in ${snippets[backend.id].language}`} />
-        <span className="arrow" aria-hidden="true">→</span>
-        <Step n={2} title={backend.id === "k8s" ? "CRD x-validonce" : "OpenAPI x-validonce"} text={backend.id === "k8s" ? "translated from the CEL in the browser" : "exported in the spec"} />
-        <span className="arrow" aria-hidden="true">→</span>
-        <Step n={3} title="Browser, same 422 back" text="enforced as you type; server agrees" />
-      </section>
-
-      <footer className="foot">
+      <section className="runit" aria-label="Run it yourself">
         <strong>Run it yourself</strong>
         <a className="btn" href="https://codespaces.new/metatoy/validonce" onClick={() => track("pg_outbound", { target: "codespaces" })}>Open {backend.label} + {frontend.label} in Codespaces</a>
         <a href={`${DOCS}/docs/${backend.doc.replace(/\.md$/, "")}`} onClick={() => track("pg_outbound", { target: "docs" })}>
           {backend.id === "k8s" ? "Kubernetes guide" : `Getting started: ${backend.sub === "Huma" ? "Go" : backend.label}`} →
         </a>
-        <span className="grow" />
-        <a href={REPO} onClick={() => track("pg_outbound", { target: "github" })}>
-          github.com/metatoy/validonce
-        </a>
-        <small>Apache-2.0 · Metatoy LLC</small>
+      </section>
+
+      {/* Footer in the style of the docs site (validonce.metatoy.com). */}
+      <footer className="site-foot">
+        <div className="site-foot-cols">
+          <div>
+            <h3>Docs</h3>
+            <a href={`${DOCS}/docs/how-it-works`}>How it works</a>
+            <a href={`${DOCS}/docs/rule-format-v1`}>Rule format v1</a>
+            <a href={`${DOCS}/docs/agentic-migration`}>Agentic migration</a>
+          </div>
+          <div>
+            <h3>Project</h3>
+            <a href={REPO} onClick={() => track("pg_outbound", { target: "github" })}>GitHub</a>
+            <a href={`${REPO}/blob/main/CHANGELOG.md`}>Changelog</a>
+            <a href={DOCS}>Docs site</a>
+          </div>
+          <div>
+            <h3>For agents</h3>
+            <a href={`${DOCS}/llms.txt`}>llms.txt</a>
+            <a href={`${DOCS}/llms-full.txt`}>llms-full.txt</a>
+          </div>
+        </div>
+        <p className="site-foot-copy">Copyright 2026 Metatoy LLC. Apache-2.0.</p>
       </footer>
     </div>
   );
@@ -514,10 +558,22 @@ interface Item {
 }
 
 /** Chips on desktop, a select on mobile (the CSS shows one of them). */
-function Picker(props: { title: string; testId: string; value: string; items: Item[]; onPick: (id: string) => void }) {
+function Picker(props: {
+  title: string;
+  step: string;
+  hint: string;
+  testId: string;
+  value: string;
+  items: Item[];
+  onPick: (id: string) => void;
+}) {
   return (
     <div className="picker">
-      <h3>{props.title}</h3>
+      <h3>
+        <span className="pick-step">{props.step}</span>
+        {props.title}
+        <span className="hint">{props.hint}</span>
+      </h3>
       <div className="chips" role="radiogroup" aria-label={props.title}>
         {props.items.map((it) => (
           <button
@@ -553,15 +609,6 @@ function Picker(props: { title: string; testId: string; value: string; items: It
   );
 }
 
-function Step(props: { n: number; title: string; text: string }) {
-  return (
-    <div className="step">
-      <b>{props.n} · {props.title}</b>
-      <span>{props.text}</span>
-    </div>
-  );
-}
-
 function Num({ n }: { n: number | undefined }) {
   return n ? <b className="num" data-testid={`marker-${n}`}>{n}</b> : null;
 }
@@ -583,11 +630,14 @@ function Code({ lines, numbers }: { lines: Line[]; numbers: Map<string, number> 
   );
 }
 
-function Panel(props: { active: boolean; id: string; title: string; meta?: React.ReactNode; children: React.ReactNode }) {
+function Panel(props: { active: boolean; id: string; step?: string; title: string; meta?: React.ReactNode; children: React.ReactNode }) {
   return (
     <section className={`card panel${props.active ? " active" : ""}`} data-testid={`panel-${props.id}`} role="tabpanel">
       <div className="card-head">
-        <h2>{props.title}</h2>
+        <h2>
+          {props.step && <span className="pick-step">{props.step}</span>}
+          {props.title}
+        </h2>
         <span className="meta">{props.meta}</span>
       </div>
       {props.children}
@@ -609,7 +659,7 @@ function RulePanel(props: { active: boolean; backend: BackendId; language: strin
     return out;
   }, [props.backend, props.code, props.numbers, props.kindOf]);
   return (
-    <Panel active={props.active} id="rule" title={`Rule in ${props.language}`} meta={props.file}>
+    <Panel active={props.active} id="rule" step="4" title={`Rule in ${props.language}`} meta={props.file}>
       <Code lines={lines} numbers={props.numbers} />
     </Panel>
   );
@@ -784,7 +834,7 @@ function XPanel(props: {
   );
   const meta = props.backend === "k8s" ? "translateCrd(contact-crd.json)" : "from the OpenAPI document";
   return (
-    <Panel active={props.active} id="x" title="x-validonce" meta={meta}>
+    <Panel active={props.active} id="x" step="5" title="x-validonce" meta={meta}>
       {props.error ? (
         <p className="empty err" data-testid="x-error">Could not load the rules: {props.error}</p>
       ) : props.rules ? (
@@ -809,6 +859,7 @@ function ResponsePanel(props: { active: boolean; request: RequestRecord | null; 
     <Panel
       active={props.active}
       id="response"
+      step="6"
       title="Server response"
       meta={r && <span className={`status s${r.status >= 400 || r.status === 0 ? "bad" : "ok"}`} data-testid="status">{r.status || "network error"}</span>}
     >

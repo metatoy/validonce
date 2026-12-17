@@ -28,7 +28,7 @@ test("the pickers write the URL and load the chosen frame", async ({ page }) => 
   await page.getByTestId("backend-go").click();
   await page.getByTestId("frontend-vue").click();
   await expect(page).toHaveURL(`${origin}/?backend=go&frontend=vue`);
-  await expect(page.getByTestId("share-url")).toContainText("?backend=go&frontend=vue");
+  await expect(page.getByTestId("share-url")).toContainText("/s/go-vue/");
   const src = await page.getByTestId("frame").getAttribute("src");
   expect(src).toContain("/frames/vue/index.html");
   expect(src).toContain("api=https%3A%2F%2Fplay-go.metatoy.com");
@@ -206,7 +206,7 @@ test("the mode is part of the shareable link", async ({ page }) => {
   await page.goto(`${origin}/?backend=go&frontend=react`);
   await page.getByTestId("server-rules").getByText("Enforce").click();
   await expect(page).toHaveURL(`${origin}/?backend=go&frontend=react&mode=enforce`);
-  await expect(page.getByTestId("share-url")).toContainText("&mode=enforce");
+  await expect(page.getByTestId("share-url")).toContainText("/s/go-react/?mode=enforce");
   await page.goto(`${origin}/?backend=go&frontend=vue&mode=enforce`);
   await expect(page.getByTestId("server-rules").getByRole("radio", { name: "Enforce" })).toBeChecked();
   await page.getByTestId("server-rules").getByText("Report").click();
