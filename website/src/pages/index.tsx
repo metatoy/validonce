@@ -6,6 +6,7 @@ import Link from "@docusaurus/Link";
 import Layout from "@theme/Layout";
 import type { ReactNode } from "react";
 import StackTabs from "../components/StackTabs";
+import VideoTour from "../components/VideoTour";
 
 // Landing copy leads with FastAPI + React (the first audience); every other stack follows below.
 const QUESTIONS = [
@@ -84,10 +85,13 @@ export default function Home(): ReactNode {
               Another stack
             </Link>
           </div>
-          <Link className="agent-pill" to="/agent-setup">
-            <span aria-hidden="true" className="agent-pill__icon">🤖</span>
-            Onboard your agent to validonce <span aria-hidden="true">→</span>
-          </Link>
+          <div className="hero__pills">
+            <Link className="agent-pill" to="/agent-setup">
+              <span aria-hidden="true" className="agent-pill__icon">🤖</span>
+              Onboard your agent to validonce <span aria-hidden="true">→</span>
+            </Link>
+            <VideoTour />
+          </div>
         </div>
       </header>
       <main className="container features">
