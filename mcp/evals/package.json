@@ -21,8 +21,8 @@
     "dry-verify:vscode": "PROMPTFOO_DISABLE_TELEMETRY=1 node dry-verify-vscode.mjs"
   },
   "devDependencies": {
-    "@anthropic-ai/claude-agent-sdk": "0.3.337",
-    "@modelcontextprotocol/client": "2.4.0",
-    "promptfoo": "0.127.0"
+    "@anthropic-ai/claude-agent-sdk": "0.3.346",
+    "@modelcontextprotocol/client": "2.5.0",
+    "promptfoo": "0.128.0"
   }
 }
