@@ -63,6 +63,15 @@ function shareUrl(s: Selection): string {
   return u.href;
 }
 
+/** The playground's own address for a selection: the query form, which the app reads on load. */
+function pageUrl(s: Selection): string {
+  const u = new URL(window.location.href);
+  u.pathname = "/";
+  u.search = `?backend=${s.backend}&frontend=${s.frontend}${s.mode === "enforce" ? "&mode=enforce" : ""}`;
+  u.hash = "";
+  return u.href;
+}
+
 /** `sha256-Hj4kQ2…M+M=`: enough to tell two hashes apart; the full one is in the title. */
 function shortHash(hash: string): string {
   const b64 = hash.replace(/^sha256-/, "");
@@ -165,7 +174,7 @@ export function App() {
   // Selection <-> URL.
   const choose = (next: Partial<Selection>) => {
     const merged = { ...sel, ...next };
-    window.history.pushState(null, "", shareUrl(merged));
+    window.history.pushState(null, "", pageUrl(merged));
     setSel(merged);
     if (next.backend || next.frontend) track("pg_pick", { backend: merged.backend, frontend: merged.frontend });
   };
@@ -402,7 +411,7 @@ export function App() {
             hint="where the rule is written"
             testId="backend"
             value={sel.backend}
-            items={BACKENDS.map((b) => ({ id: b.id, label: b.label, sub: b.sub, tag: b.simulated ? "simulated" : undefined }))}
+            items={BACKENDS.map((b) => ({ id: b.id, label: b.label, sub: b.sub, tag: b.simulated ? "simulated server" : undefined }))}
             onPick={(id) => choose({ backend: id as BackendId })}
           />
           <Picker
