@@ -14,7 +14,7 @@ const QUESTIONS = [
   },
   {
     q: "Is it stable?",
-    a: "The rule format is v1 and stable: a valid rule never changes its result, and every change is logged with a conformance case.",
+    a: "The rule format is v1 and stable: a valid rule never changes its result, and every change is logged with a conformance case. It is an open format with a published JSON Schema and a JSON Schema vocabulary, listed in the official JSON Schema vocabularies registry and on SchemaStore.",
   },
   {
     q: "What if I want out?",
@@ -70,34 +70,41 @@ export default function Home(): ReactNode {
             </Link>
           </div>
           <Link className="agent-pill" to="/agent-setup">
+            <span aria-hidden="true" className="agent-pill__icon">🤖</span>
             Onboard your agent to validonce <span aria-hidden="true">→</span>
           </Link>
         </div>
       </header>
       <main className="container features">
-        <div className="row">
-          {FEATURES.map((f) => (
-            <div key={f.title} className="col col--4">
-              <h2>{f.title}</h2>
-              <p>{f.body}</p>
-            </div>
-          ))}
-        </div>
-        <h2 className="margin-top--xl">Questions you might have</h2>
-        <dl className="landing-questions">
-          {QUESTIONS.map((x) => (
-            <div key={x.q}>
-              <dt>{x.q}</dt>
-              <dd>{x.a}</dd>
-            </div>
-          ))}
-        </dl>
-        <h2 className="margin-top--xl">The same rules, in every stack</h2>
-        <p>
-          The four Contact rules from the playground, as each example backend writes them. Pick your
-          server and every code sample on the site follows.
-        </p>
-        <StackTabs />
+        <section className="landing-section">
+          <div className="feature-grid">
+            {FEATURES.map((f) => (
+              <div key={f.title} className="feature-card">
+                <h2>{f.title}</h2>
+                <p>{f.body}</p>
+              </div>
+            ))}
+          </div>
+        </section>
+        <section className="landing-section">
+          <h2 className="landing-section__title">Questions you might have</h2>
+          <dl className="landing-questions">
+            {QUESTIONS.map((x) => (
+              <div key={x.q} className="question-card">
+                <dt>{x.q}</dt>
+                <dd>{x.a}</dd>
+              </div>
+            ))}
+          </dl>
+        </section>
+        <section className="landing-section">
+          <h2 className="landing-section__title">The same rules, in every stack</h2>
+          <p className="landing-section__lead">
+            The four Contact rules from the playground, as each example backend writes them. Pick your
+            server and every code sample on the site follows.
+          </p>
+          <StackTabs />
+        </section>
       </main>
     </Layout>
   );

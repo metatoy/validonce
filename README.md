@@ -60,7 +60,7 @@ FastAPI still checks every request. If the browser check is skipped, the 422 nam
 ### Questions you might have
 
 - **"I can write one `.refine` myself."** For one rule, yes. The cost comes with the third rule, the first rule that changes, and every rule a coding agent writes on both sides.
-- **Is it stable?** The [rule format](docs/rule-format-v1.md) is v1 and stable: a valid rule never changes its result, and every change is logged with a conformance case.
+- **Is it stable?** The [rule format](docs/rule-format-v1.md) is v1 and stable: a valid rule never changes its result, and every change is logged with a conformance case. It is an open format with a published [JSON Schema](https://schemas.metatoy.com/validonce/) and a JSON Schema vocabulary, listed in the official [JSON Schema vocabularies registry](https://github.com/json-schema-org/json-schema-vocabularies) and on [SchemaStore](https://www.schemastore.org/).
 - **What if I want out?** The rules are plain data in your OpenAPI document. Remove the library and write the `.refine` by hand again; your models, API and forms stay as they are.
 - **What doesn't it do?** Five rule kinds: required when, compare, at least one of, exactly one of, all or none. Arithmetic between fields, async checks and database lookups stay on the server.
 

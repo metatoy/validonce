@@ -84,9 +84,11 @@ const config: Config = {
     colorMode: { respectPrefersColorScheme: true },
     navbar: {
       title: "validonce",
+      // Black bar in both themes, with the dark (black) icon.
+      style: "dark",
       logo: {
         alt: "validonce",
-        src: "img/icon-light.svg",
+        src: "img/icon-dark.svg",
         srcDark: "img/icon-dark.svg",
       },
       items: [

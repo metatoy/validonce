@@ -3,7 +3,7 @@
 
 // The same Contact rules in every backend, cut from the example apps at build time
 // (scripts/prepare.mjs). groupId syncs every StackTabs on the site, and the choice is kept
-// in the URL (?stack=go) and in the browser, so picking Go once shows Go everywhere.
+// in the URL (?stack=go) and in the browser, so picking Go once shows Go everywhere. FastAPI is first and the default.
 
 import CodeBlock from "@theme/CodeBlock";
 import TabItem from "@theme/TabItem";
@@ -14,10 +14,14 @@ import snippets from "../../generated/snippets.json";
 type Snippet = { label: string; file: string; language: string; code: string };
 const ALL = snippets as Record<string, Snippet>;
 
+// FastAPI leads (the site's first audience is FastAPI + React); the rest keep their order.
+const FIRST = "fastapi";
+
 export default function StackTabs(props: { only?: string[] }): ReactNode {
-  const ids = props.only ?? Object.keys(ALL);
+  const listed = props.only ?? Object.keys(ALL);
+  const ids = listed.includes(FIRST) ? [FIRST, ...listed.filter((id) => id !== FIRST)] : listed;
   return (
-    <Tabs groupId="stack" queryString="stack">
+    <Tabs groupId="stack" queryString="stack" defaultValue={ids[0]}>
       {ids.map((id) => {
         const s = ALL[id];
         if (!s) throw new Error(`StackTabs: no snippet "${id}"`);
