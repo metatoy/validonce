@@ -7,6 +7,7 @@ name: k8s
 # (a broken signup through the web pod's /api proxy must get 422, a valid one 200).
 on:
   push:
+    branches: [main, "release/**"]
     paths:
       - "deploy/**"
       - "examples/fastapi-app/**"
@@ -29,6 +30,10 @@ on:
       - ".dockerignore"
       - ".github/workflows/k8s.yml"
   workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read

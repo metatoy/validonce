@@ -5,7 +5,13 @@ name: mcp
 
 on:
   push:
+    branches: [main, "release/**"]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -19,16 +25,11 @@ jobs:
         node: [20, 22]
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9.15.0
-      - uses: actions/setup-node@v7
+      # validonce-mcp imports the built validonce package.
+      - uses: ./.github/actions/setup-js
         with:
           node-version: ${{ matrix.node }}
-      - run: pnpm install --frozen-lockfile
-      # validonce-mcp imports the built validonce package.
-      - run: pnpm build
-        working-directory: js
+          build-js: "true"
       - run: pnpm build
         working-directory: mcp
       - run: pnpm typecheck

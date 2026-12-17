@@ -5,7 +5,13 @@ name: runners
 
 on:
   push:
+    branches: [main, "release/**"]
   pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -15,12 +21,6 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: pnpm/action-setup@v6
-        with:
-          version: 9.15.0
-      - uses: actions/setup-node@v7
-        with:
-          node-version: 22 # the runners need the Node 22 permission model
       - uses: astral-sh/setup-uv@v7
       - uses: actions/setup-dotnet@v6
         with:
@@ -35,10 +35,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v6
         with:
           gradle-version: 8.14.3
-      - run: pnpm install --frozen-lockfile
-      - name: Build validonce (the reference evaluate)
-        run: pnpm build
-        working-directory: js
+      - uses: ./.github/actions/setup-js
+        # Node 22: the runners need the Node 22 permission model
+        with:
+          node-version: 22
+          build-js: "true"
       - name: Set up the Pydantic fixture venv
         run: uv sync
         working-directory: testbeds/before/pydantic
