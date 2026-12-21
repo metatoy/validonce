@@ -11,21 +11,21 @@
     "typecheck": "tsc --noEmit -p tsconfig.app.json"
   },
   "dependencies": {
-    "@angular/common": "22.3.2",
-    "@angular/compiler": "22.3.2",
-    "@angular/core": "22.3.2",
-    "@angular/forms": "22.3.2",
-    "@angular/platform-browser": "22.3.2",
+    "@angular/common": "22.3.4",
+    "@angular/compiler": "22.3.4",
+    "@angular/core": "22.3.4",
+    "@angular/forms": "22.3.4",
+    "@angular/platform-browser": "22.3.4",
     "rxjs": "7.8.2",
     "validonce": "workspace:*",
     "validonce-playground-frame-shared": "workspace:*",
     "zod": "4.6.7"
   },
   "devDependencies": {
-    "@angular/build": "22.3.0",
-    "@angular/cli": "22.3.0",
-    "@angular/compiler-cli": "22.3.2",
-    "@types/node": "22.20.7",
+    "@angular/build": "22.3.2",
+    "@angular/cli": "22.3.2",
+    "@angular/compiler-cli": "22.3.4",
+    "@types/node": "22.20.8",
     "typescript": "6.0.3"
   }
 }

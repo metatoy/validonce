@@ -15,8 +15,8 @@
     "validonce-playground-frame-shared": "workspace:*"
   },
   "devDependencies": {
-    "@types/node": "22.20.7",
+    "@types/node": "22.20.8",
     "typescript": "7.0.2",
-    "vite": "8.4.1"
+    "vite": "8.4.4"
   }
 }
