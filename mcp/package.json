@@ -27,9 +27,9 @@
     "test": "vitest run"
   },
   "devDependencies": {
-    "@modelcontextprotocol/client": "2.4.0",
-    "@modelcontextprotocol/server": "2.4.0",
-    "@types/node": "22.20.7",
+    "@modelcontextprotocol/client": "2.6.0",
+    "@modelcontextprotocol/server": "2.6.0",
+    "@types/node": "22.20.8",
     "esbuild": "0.28.2",
     "fast-check": "4.11.0",
     "typescript": "7.0.2",
