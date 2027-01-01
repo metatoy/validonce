@@ -1,8 +1,28 @@
 # Cross-field validation in Zod from an OpenAPI document
 
-Generated Zod schemas carry field rules but not cross-field ones, because JSON Schema cannot compare two fields, and generators don't carry conditional rules ("required when another field has a value") into the Zod schema they write. validonce reads the cross-field rules your server publishes under `x-validonce` and adds them to a Zod schema with `withRules`.
+Yes, but usually not from the generator alone. Zod schemas generated from OpenAPI carry the field rules: type, required, length and pattern. Most generators drop conditional required fields (`if`/`then`, "required when another field has a value"), and standard JSON Schema has no way to compare two fields. validonce publishes those rules in your OpenAPI document and adds them to the generated Zod schema.
 
 You write each rule once on the server. The Zod schema in the browser enforces the same rule, and the server's 422 lands on the same field.
+
+## Add cross-field rules to generated Zod schemas
+
+Your server publishes the rule in the OpenAPI document, next to the schema it belongs to. This one makes `company` required on the Pro plan:
+
+```json
+"x-validonce": { "version": 1, "rules": [
+  { "id": "Signup.required_when.company", "kind": "required_when", "field": "company",
+    "when": { "eq": { "field": "plan", "value": "pro" } },
+    "message": { "key": "rules.company_required" } } ] }
+```
+
+kubb, Hey API and orval each have a validonce plugin. After generation it writes one extra file, `validonce.gen.ts`, that re-exports every schema with the rules attached. With Hey API, you change one import:
+
+```ts
+// before: import { zSignup } from "./gen/zod.gen";
+import { zSignup } from "./gen/validonce.gen"; // same schema, plus the cross-field rules
+```
+
+See [Generated clients](client-codegen.md) for the kubb, Hey API and orval setups, and `npx validonce wrap` for other generators.
 
 ## The problem
 
@@ -10,9 +30,9 @@ Take a sign-up form with a plan field. Choose the Pro plan, and now a company na
 
 Zod can check this with a `refine` or `superRefine`, but someone has to write it by hand. Then there are two copies of one rule, kept by two teams. A few releases later someone changes one copy and not the other. The form tells you everything is fine, and the server says no.
 
-If you generate your Zod schemas from OpenAPI, you still hit this. Generators typically turn type, required, length, enum and `pattern` into Zod, because those are standard JSON Schema keywords. JSON Schema can express "required when the plan is Pro" with `if`/`then`, but it cannot compare two fields ("end after start"), and generators don't carry conditional rules into the Zod schema they write.
+If you generate your Zod schemas from OpenAPI, you still hit this. Generators typically turn type, required, length, enum and `pattern` into Zod, because those are standard JSON Schema keywords. JSON Schema can express "required when the plan is Pro" with `if`/`then`, but it cannot compare two fields ("end after start"), and most generators don't carry `if`/`then` into Zod. orval, for example, [lists `if`/`then`/`else` as having no Zod counterpart](https://orval.dev/docs/guides/zod/).
 
-## How validonce does it
+## Without a generator: add the rules at runtime
 
 1. **The server writes the rule once** and publishes it in its OpenAPI document under `x-validonce`. [How it works](how-it-works.md) shows the format. The FastAPI version is in [Keep frontend and backend validation in sync](sync-frontend-backend-validation.md).
 2. **The client loads the rules** for a schema with `rulesFromOpenApi`.
@@ -56,10 +76,6 @@ const schema = useMemo(
 Pass `schema` to `zodResolver` from `@hookform/resolvers/zod`. The messages are keys, so the server sends `rules.company_required` and your catalog turns it into text. The full form, with the server error handling, is in [client-react.md](client-react.md).
 
 Zod 4 skips object refinements while any field fails, so a hand-written `refine` shows errors one at a time. `withRules` always runs and evaluates the raw input, so rule errors appear together with field errors.
-
-### If your Zod schemas are generated
-
-kubb, Hey API and orval each have a validonce plugin. After generation it writes one extra file, `validonce.gen.ts`, that re-exports every schema with `withRules` attached wherever the OpenAPI schema has `x-validonce`. You change one import. See [Generated clients](client-codegen.md) for the kubb, Hey API and orval setups, and `npx validonce wrap` for other generators.
 
 ## What stays on the server
 

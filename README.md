@@ -101,7 +101,7 @@ The server always enforces the rules. The browser runs them first to give fast f
 - TypeScript client: Zod 4, react-hook-form helpers, Angular Signal Forms and Reactive Forms, Vue with VeeValidate, plain HTML and web components (`validonce/dom`), server-error mapping.
 - One shared conformance suite that every evaluator (C#, Python, TypeScript, Go, Java) passes: 131 cases for what rules do, and 43 rule sets every parser must reject.
 - Kubernetes: the CEL rules of custom resources (`x-kubernetes-validations`) translate to `x-validonce`, checked against the API server's own validation.
-- Generator plugins: the Zod schemas that kubb, Hey API and orval generate carry the cross-field rules.
+- Generator plugins: the Zod schemas that kubb, Hey API and orval generate carry the cross-field rules. See [cross-field and conditional required rules in Zod from OpenAPI](https://validonce.metatoy.com/docs/zod-cross-field-rules-from-openapi).
 - AI-assisted migration: an MCP server (`validonce-mcp`) and a Claude Code plugin find your existing cross-field checks, rewrite them as validonce rules, and check that nothing changed on generated inputs with a differential test.
 - Regex portability linter for `pattern` rules.
 
