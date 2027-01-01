@@ -1,3 +1,7 @@
+---
+description: "Most OpenAPI-to-Zod generators drop conditional required fields and can't compare two fields. validonce adds those rules from your server to the generated Zod schema."
+---
+
 # Cross-field validation in Zod from an OpenAPI document
 
 Yes, but usually not from the generator alone. Zod schemas generated from OpenAPI carry the field rules: type, required, length and pattern. Most generators drop conditional required fields (`if`/`then`, "required when another field has a value"), and standard JSON Schema has no way to compare two fields. validonce publishes those rules in your OpenAPI document and adds them to the generated Zod schema.
