@@ -89,7 +89,7 @@ Import `zSignup` from `src/gen/validonce.gen.ts` instead of `zod.gen.ts`. It is 
 ## Requirements and limits
 
 - The schemas are Zod 4. orval needs `version: 4` (Zod 3 output and the `mini` variant are rejected). Hey API stops with an error on `compatibilityVersion: 3` or `mini`.
-- kubb 5.23 or later, with a local OpenAPI JSON file as input.
+- kubb 5.46.0 or later, or kubb 6 from `6.0.0-beta.4`, with a local OpenAPI JSON file as input.
 - orval 8.
 - `@hey-api/openapi-ts` 0.99.x. Its plugin API is still 0.x, so the supported range is narrow.
 - The generators need Node 22.18 or later. The rest of validonce still supports Node 20.

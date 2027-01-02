@@ -4,7 +4,7 @@ Adds the cross-field rules from your OpenAPI document to the Zod schemas that pl
 
 ## How it works
 
-After plugin-zod has written its schemas, the plugin writes one more file, `validonce.gen.ts`, next to them. It re-exports every schema under the same name, and wraps each one whose OpenAPI schema has `x-validonce` with `withRules` from `validonce/zod`. Change one import from the plugin-zod output to `./validonce.gen`, and the form checks the server's cross-field rules before submit. plugin-zod's own files are never changed.
+After plugin-zod has generated its schemas, the plugin adds one more file, `validonce.gen.ts`, next to them. It re-exports every schema under the same name, and wraps each one whose OpenAPI schema has `x-validonce` with `withRules` from `validonce/zod`. Change one import from the plugin-zod output to `./validonce.gen`, and the form checks the server's cross-field rules before submit. plugin-zod's own files are never changed.
 
 The rules are copied at generation time, so there is no runtime fetch, and a rule change shows up in code review.
 
@@ -26,13 +26,14 @@ import { signupSchema } from './gen/validonce.gen'
 
 ## Setup
 
+- Kubb 5.46.0 or later, or Kubb 6 from `6.0.0-beta.4`.
 - plugin-zod, listed before this plugin.
 - `input` must be a path to a local OpenAPI JSON file. The plugin reads that file to find the rules.
 - The generated file imports `validonce` and `zod` (version 4), so the app needs both.
 
 ## Options
 
-- `zod`: the file or directory plugin-zod writes, relative to the output path. Defaults to `schemas.ts` when that file exists, otherwise `zod`, plugin-zod's default.
+- `zod`: the file or directory plugin-zod writes, relative to the output path. Defaults to `schemas.ts` when plugin-zod writes that file, otherwise `zod`, plugin-zod's default.
 - `output`: the file to write, relative to the output path. Defaults to `validonce.gen.ts`.
 - `map`: schema name to Zod export name, such as `{ Signup: 'signupInputSchema' }`, for exports that do not follow plugin-zod's default naming.
 

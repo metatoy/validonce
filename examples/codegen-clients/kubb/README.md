@@ -15,7 +15,7 @@ Options: `zod` (what `pluginZod` writes: one file, or its default per-schema dir
 `validonce.gen.ts`), `map` (`{ Schema: "exportName" }` for exports the kubb naming does not match).
 Both paths are relative to kubb's `output.path`. The `input` must be a local OpenAPI JSON file.
 With the per-schema layout, each wrapped schema is imported from its own file (`./zod/signupSchema`)
-and everything else is re-exported from `./zod/index`; this example sets `output.path` to one
+and every file of the directory is re-exported; this example sets `output.path` to one
 `schemas.ts` file instead.
 
 ```

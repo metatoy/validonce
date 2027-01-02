@@ -2,6 +2,15 @@
 
 All notable changes to validonce. Versions follow semantic versioning; before 1.0, minor versions may include breaking changes.
 
+## Unreleased
+
+### Changed
+- **`validonce/kubb` and `kubb-plugin-validonce` need Kubb 5.46.0 or later, and also run on Kubb 6 from `6.0.0-beta.4`.** The plugin adds `validonce.gen.ts` to the Kubb build instead of writing it afterwards. The file is therefore part of dry runs, `--check` and Kubb's list of written files, and warnings appear in Kubb's own output.
+- With plugin-zod's per-schema layout, `validonce.gen.ts` re-exports each schema file instead of `./zod/index`. The exported names are the same.
+
+### Removed
+- `writeCompanion` from `validonce/kubb`, which read the Zod output from disk. Use `pluginValidonce()`, or `npx validonce wrap` outside Kubb.
+
 ## 0.8.0 (2026-12-14)
 
 Accessible forms. Every client now tells assistive technology what the rules mean while the user fills the form: which fields are required (including the moment a rule makes one required), which are invalid and why, with errors announced and focus moved to the first problem after a failed submit.
